@@ -18,7 +18,7 @@ There are no v2 results yet.
 | [WORKFLOW.md](WORKFLOW.md) | How the work is done: the loop, the run ladder, the commands, the rules, restoring removed files |
 | [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
 | [METHODS.md](METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
-| [LITERATURE.md](LITERATURE.md) | Every paper read, as short cards numbered R001–R645, in five parts; BibTeX in [refs.bib](refs.bib) |
+| [LITERATURE.md](LITERATURE.md) | Every paper read, as cards numbered R001–R713, in six parts. 613 cards carry a number, 615 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](refs.bib) |
 
 **Reading order for a new reader:**
 1. [GLOSSARY.md](GLOSSARY.md), §6 and §8 for RL.
@@ -91,7 +91,7 @@ Every code and data file, with its serial number. The engine's design is explain
 | `figures/` | Every picture: `p1-…`, `p2-…`, `p3-…` belong to the papers; the rest to the glossary |
 | `smallrl/` | The training engine (C01–C19) |
 | `reproduce/` | Our rebuilds of the three papers, with tests (C20–C27) |
-| `knowledge/` | The index of where each kind of fact lives |
+| `LITERATURE.md` section A | The cheap index: newest work and the short list for v2, one line per paper |
 
 ## Quick find
 

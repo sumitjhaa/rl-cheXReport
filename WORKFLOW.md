@@ -134,10 +134,19 @@ Every two weeks, or before writing a section:
    clinical`, `value model policy optimization LLM`, `value-guided decoding`, `credit assignment sentence-level
    GRPO`, `reward hacking medical`, `small vision language model radiology`.
 2. For each new paper, read the abstract (not a search snippet) and add a card to the matching section of
-   LITERATURE.md, in its card format, with the next free serial number (after R645). If v2 uses the paper, put its
+   LITERATURE.md, in its card format, with the next free serial number (after R670). If v2 uses the paper, put its
    method and maths in METHODS.md as well.
-3. If it changes the plan, add or edit a row in OBJECTIVE §4, with its arXiv ID in the Evidence column.
-4. Update the counts at the top of LITERATURE.md.
+3. Add one line for it to **section A** of LITERATURE.md, which is what the next session reads first: the arXiv
+   ID, the date, and the one thing the paper does. Section A is the cheap index; the card holds the numbers. Put
+   the line in the area group that matches the paper, and if it opens a new area, add a group heading.
+4. If it changes the plan, add or edit a row in OBJECTIVE §4, with its arXiv ID in the Evidence column.
+5. Update the counts at the top of LITERATURE.md, and re-measure **section B** (what is still missing) with the
+   script in this section.
+
+**Check the card against the API, not the notes.** On 2026-12-14, seven cards named a different paper from the one
+whose ID they carried (R009, R025, R037, R046, R048, R061, R065). One `curl` of
+`https://export.arxiv.org/api/query?id_list=<ids>` returns the title, the first author and the date for every card
+at once. Compare, then fix. Do this for any block of cards that came from a search snippet.
 
 ## 8. Removed files, and how to get one back
 
@@ -156,7 +165,9 @@ The cleanup on 2026-12-14 removed or merged these. Every tracked file is still i
 | Wiki notes (thesis, rounds, competitors, baselines, base algorithms, LaTeX, study, compute rules) | `smallrl/README.md` §11, DATASETS.md, OBJECTIVE §8, LITERATURE.md, §6 above |
 
 Moved on 2026-12-14, first pass: `docs/wiki/` → `knowledge/`; `research/smallrl/` → `smallrl/`;
-`scripts/kaggle_watch.sh` → `smallrl/`.
+`scripts/kaggle_watch.sh` → `smallrl/`. Third pass, also 2026-12-14: `knowledge/` was removed, because the method
+notes there repeated the cards without their numbers. Its index became LITERATURE.md section A, and its method
+lists became Parts 1–5 of the same file.
 
 Moved on 2026-12-14, second pass (fewer folders, one file per subject):
 
@@ -170,7 +181,7 @@ Moved on 2026-12-14, second pass (fewer folders, one file per subject):
 | `papers/3-rl-acrgnet/private/` (REVIEWS, CODE-REVIEW, notebook) | `papers/private/` (one reviews file, Parts A and B; the notebook) |
 | `literature/*.md` (README and five topic files) | `LITERATURE.md`, Parts 1–5 |
 | `literature/refs.bib` | `refs.bib` |
-| `smallrl/EXPLAINED.md` and `knowledge/nodes/engine-facts.md` | `smallrl/README.md` (§11 holds the facts) |
+| `smallrl/EXPLAINED.md` (and the old `knowledge/nodes/engine-facts.md`) | `smallrl/README.md` (§11 holds the facts) |
 | `smallrl/data/iu_r2gen_split.json` | `smallrl/iu_r2gen_split.json` |
 
 ```bash
