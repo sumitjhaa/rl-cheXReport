@@ -78,7 +78,8 @@ def train_rl(w, tok, p_ids, feats, splits, book, cfg, log):
             greedy = base.generate(w, tok, p_ids, base.stack(feats, studies))[2]
             r_greedy = torch.tensor(rewards.mix(book.components(greedy, studies), 1, "sum"),
                                     dtype=torch.float32, device=_device())
-        adv = algos.advantages(r, cfg.algo, r_greedy, global_mean)
+        premixed = len(comps) > 1 and cfg.mix in ("gdpo", "dara")    # already batch-normalised by rewards.mix
+        adv = algos.advantages(r, cfg.algo, r_greedy, global_mean, by_group_std=not premixed)
         keep = algos.informative(r) if cfg.algo in {"dapo", "drgrpo", "shrink"} else \
             torch.ones(len(studies), dtype=torch.bool, device=_device())
         rows = keep.repeat_interleave(g).nonzero().flatten()

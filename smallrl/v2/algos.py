@@ -34,11 +34,12 @@ LOSS_SHAPE = {name: shape for name, (shape, _) in ALGOS.items()}
 
 
 def advantages(r: torch.Tensor, algo: str, r_greedy: torch.Tensor | None = None,
-               global_mean: torch.Tensor | None = None) -> torch.Tensor:
+               global_mean: torch.Tensor | None = None, by_group_std: bool = True) -> torch.Tensor:
     """(B, G) rewards -> (B, G) advantages under the rule named by `algo`.
 
     `global_mean` is used only by the shrinkage rule; without it, shrinkage falls back to the group mean,
-    which makes the call safe on a single group.
+    which makes the call safe on a single group. `by_group_std=False` after a multi-term GDPO/DARA mix,
+    which is already batch-normalised (`rewards.mix`).
     """
     shape, k = ALGOS[algo]
     base_name, by_std = base.ALGOS[shape][:2]
@@ -56,7 +57,7 @@ def advantages(r: torch.Tensor, algo: str, r_greedy: torch.Tensor | None = None,
         a = r - m
     else:
         a = r - r.mean(1, keepdim=True)
-    return a / (r.std(1, keepdim=True) + base.STD_EPS) if by_std else a
+    return a / (r.std(1, keepdim=True) + base.STD_EPS) if by_std and by_group_std else a
 
 
 def loss(new: torch.Tensor, old: torch.Tensor, adv: torch.Tensor, mask: torch.Tensor, algo: str,

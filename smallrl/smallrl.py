@@ -609,11 +609,24 @@ def nlg_metrics(hyps, refs):
 
 
 def label_metrics(h, r):
-    from sklearn.metrics import f1_score
-    return {"CheXbert-F1-micro-14": float(f1_score(r, h, average="micro", zero_division=0)),
-            "CheXbert-F1-macro-14": float(f1_score(r, h, average="macro", zero_division=0)),
-            "CheXbert-F1-micro-5": float(f1_score(r[:, TOP5], h[:, TOP5], average="micro", zero_division=0)),
-            "CheXbert-example-F1": float(example_f1(h, r).mean())}
+    """CheXbert precision, recall and F1, micro and macro, over 14 and 5 labels (reviewer 1 asked for all three)."""
+    from sklearn.metrics import precision_recall_fscore_support
+    out = {}
+    for name, cols in (("14", list(range(14))), ("5", TOP5)):
+        for avg in ("micro", "macro"):
+            p, rc, f, _ = precision_recall_fscore_support(r[:, cols], h[:, cols], average=avg, zero_division=0)
+            out[f"CheXbert-P-{avg}-{name}"], out[f"CheXbert-R-{avg}-{name}"] = float(p), float(rc)
+            out[f"CheXbert-F1-{avg}-{name}"] = float(f)
+    out["CheXbert-example-F1"] = float(example_f1(h, r).mean())
+    return out
+
+
+def per_label(h, r):
+    """{label: P, R, F1, positives in the references}: the 14-abnormality table and the error analysis."""
+    from sklearn.metrics import precision_recall_fscore_support
+    p, rc, f, n = precision_recall_fscore_support(r, h, average=None, labels=list(range(14)), zero_division=0)
+    return {lab: {"P": float(p[k]), "R": float(rc[k]), "F1": float(f[k]), "n_ref": int(n[k])}
+            for k, lab in enumerate(CHEXBERT_14)}
 
 
 def evaluate(scorer, hyps, studies, train_reports):
@@ -627,15 +640,25 @@ def evaluate(scorer, hyps, studies, train_reports):
     rng, idx = np.random.default_rng(0), np.arange(len(hyps))
     boots = [rng.choice(idx, len(idx)) for _ in range(N_BOOT)]
     ci = lambda fn: [float(np.percentile(v := [fn(b) for b in boots], 2.5)), float(np.percentile(v, 97.5))]  # noqa
+    per_study = {}
     if scorer is not None and scorer.cx is not None:
+        from sklearn.metrics import f1_score
         h, r = scorer.labels(hyps), np.stack(scorer.ref(studies)[0])
         out.update(label_metrics(h, r))
-        out["CI95_CheXbert-F1-micro-14"] = ci(lambda b: label_metrics(h[b], r[b])["CheXbert-F1-micro-14"])
+        out["per_label"] = per_label(h, r)
+        out["CI95_CheXbert-F1-micro-14"] = ci(lambda b: f1_score(r[b], h[b], average="micro", zero_division=0))
+        per_study.update(labels_hyp=h.astype(int).tolist(), labels_ref=r.astype(int).tolist())
     if scorer is not None and scorer.rg is not None:
         rg = scorer.radgraph(hyps, studies)
         out["RadGraph-F1-partial"], out["CI95_RadGraph-F1-partial"] = float(rg.mean()), ci(lambda b: float(rg[b].mean()))
+        per_study["radgraph"] = [round(float(x), 4) for x in rg]
     if "BLEU-4" in out:
-        out["CI95_BLEU-4"] = ci(lambda b: nlg_metrics([hyps[i] for i in b], [refs[i] for i in b])["BLEU-4"])
+        # BLEU alone: re-running nlg_metrics here restarted METEOR's Java process per resample (7.9 h on a T4, 2026-12-09)
+        from pycocoevalcap.bleu.bleu import Bleu
+        gts, res = [[norm_text(t) or "empty"] for t in refs], [[norm_text(t) or "empty"] for t in hyps]
+        out["CI95_BLEU-4"] = ci(lambda b: Bleu(4).compute_score({k: gts[i] for k, i in enumerate(b)},
+                                                               {k: res[i] for k, i in enumerate(b)}, verbose=0)[0][3])
+    out["per_study"] = per_study
     return out
 
 

@@ -12,6 +12,7 @@ Three ideas from the December sweep live here:
 from __future__ import annotations
 
 import re
+import zlib
 
 import numpy as np
 import torch
@@ -104,7 +105,7 @@ class Book:
                 out[name] = np.array([base.unigram_f1(h, r) for h, r in zip(hyps, refs)], np.float32)
             elif name == "random":
                 # Deterministic in the uid and the seed, so a re-run of the control reproduces exactly.
-                gen = np.random.default_rng([self.seed, int(studies[0]["uid"]) if studies else 0])
+                gen = np.random.default_rng([self.seed, zlib.crc32(str(studies[0]["uid"]).encode()) if studies else 0])
                 out[name] = gen.random(len(hyps)).astype(np.float32)
             else:
                 raise ValueError(f"unknown reward term {name!r}; known: chexbert radgraph setdist unigram random")
@@ -120,25 +121,28 @@ def activity(comps: dict, g: int) -> dict:
     return out
 
 
-def mix(comps: dict, g: int, mode: str = "gdpo", eps: float = 1e-4) -> np.ndarray:
+def mix(comps: dict, g: int, mode: str = "gdpo", eps: float = 1e-4, w_max: float = 5.0) -> np.ndarray:
     """Combine terms into one reward per sample.
 
-    `sum`   - plain addition (only valid for one term, or for SCST's greedy baseline).
-    `gdpo`  - z-score each term within its group, then add (2601.05242).
-    `dara`  - GDPO, then each term scaled by 1/sqrt(activity) and renormalised, so a rare term is not
-              drowned by a term that is active in every group (2610.00574).
+    `sum`   - plain addition (one term, SCST's greedy baseline, or a value-head critic that needs a fixed scale).
+    `gdpo`  - z-score each term within its group, add, then normalise over the batch (2601.05242, Eq. 6).
+    `dara`  - GDPO with each term weighted by min(w_max, sqrt(pi_ref / pi_k)), pi_k the share of groups where
+              term k varies, so a rare term is not drowned by one active everywhere (2610.00574, Eq. 8).
+    The result is already batch-normalised: the caller must not divide by the group's std again, or DARA's
+    weight cancels in every group where only one term varies (METHODS §5.5, found 2026-12-14).
     """
-    if len(comps) == 1 or mode == "sum":
+    if len(comps) == 1 or mode == "sum" or g == 1:
         return np.sum(list(comps.values()), axis=0)
-    z, weights = {}, {}
     act = activity(comps, g)
+    ref = max(act.values())
+    total = 0.0
     for name, v in comps.items():
         v = np.asarray(v, np.float64).reshape(-1, g)
-        z[name] = (v - v.mean(1, keepdims=True)) / (v.std(1, ddof=1, keepdims=True) + eps)
-        weights[name] = 1.0 / np.sqrt(max(act[name], 1.0 / max(g, 1))) if mode == "dara" else 1.0
-    total = sum(w * z[name] for name, w in weights.items())
-    scale = np.mean(list(weights.values()))
-    return (total / scale).reshape(-1)
+        z = (v - v.mean(1, keepdims=True)) / (v.std(1, ddof=1, keepdims=True) + eps)
+        w = min(w_max, float(np.sqrt(ref / act[name]))) if mode == "dara" and act[name] > 0 else 1.0
+        total = total + w * z
+    total = total.reshape(-1)
+    return (total - total.mean()) / (total.std() + eps)
 
 
 def stuffing_penalty(hyps: list, refs: list, limit: float = 1.6) -> np.ndarray:
