@@ -21,8 +21,9 @@ For the three papers: what each trains and tests on, and how you can get it. Cou
 
 ## IU-Xray as v2 uses it (checked 2026-12-08)
 
-- **Split:** R2Gen's, 2,069 / 296 / 590 studies, in `smallrl/iu_r2gen_split.json` (taken from a Hugging Face
-  copy; the source URL and sha256 are inside). Every study is present in Kaggle's copy,
+- **Split:** R2Gen's, 2,069 / 296 / 590 studies, in `data/iu_r2gen_split.json` (taken from a Hugging Face
+  copy; the source URL and sha256 are inside). The notebook carries the same split inside itself, so a Kaggle run
+  needs no extra upload; `scripts/test_notebook.py` checks that the two copies match. Every study is present in Kaggle's copy,
   `raddar/chest-xrays-indiana-university`.
 - **Text:** findings only. R2Gen's report text equals the findings section exactly, for all 2,955 studies.
 - **Views:** frontal and lateral, both used.
@@ -50,5 +51,5 @@ For the three papers: what each trains and tests on, and how you can get it. Cou
 
 - **No data in git.** BrixIA and MIMIC-CXR forbid sharing, IU-Xray's licence probably forbids derivatives, and the
   remote is public.
-- **Merged datasets can teach shortcuts.** P1's Cov-Pneum merges three sources. If the classes are mixed differently in each source, a model can learn the source instead of the disease. See [P1 §8](papers/1-multifusionnet.md#8-reading-it-critically).
+- **Merged datasets can teach shortcuts.** P1's Cov-Pneum merges three sources. If the classes are mixed differently in each source, a model can learn the source instead of the disease. See [P1 §8](../papers/1-multifusionnet.md#8-reading-it-critically).
 - **Use the same splits to compare.** P3 says it follows Nguyen et al. (2021) for splits and pre-processing. Its baselines' numbers come from their own papers, which used their own splits.

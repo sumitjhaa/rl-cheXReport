@@ -18,3 +18,6 @@ rl_acrgnet_out/
 papers/private/
 # Publisher's copy (© IEEE, personal use only); the arXiv PDFs of papers 1 and 3 are CC BY 4.0 and stay tracked
 papers/2-cnn-o-elmnet.pdf
+
+# Kaggle kernel outputs downloaded for reading (results.json, curves); not committed
+runs/
