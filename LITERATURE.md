@@ -1,0 +1,2389 @@
+# Literature: every paper read, as short cards
+
+Every paper this project has read, as short cards: 645 papers in five parts. It replaces the paper PDFs and
+the eleven rounds of searching (2026-12-07 to 2026-12-14). Read a card, not the paper. Open the paper only when
+a number in it matters.
+
+| Part | Papers |
+|---|---|
+| [Part 1. RL for report generation](#part-1-rl-for-report-generation) | 75 |
+| [Part 2. RL methods: algorithms, rewards and decoding](#part-2-rl-methods-algorithms-rewards-and-decoding) | 172 |
+| [Part 3. Report generators, evaluation and reviews](#part-3-report-generators-evaluation-and-reviews) | 117 |
+| [Part 4. Models and training: encoders, small LMs, efficiency](#part-4-models-and-training-encoders-small-lms-efficiency) | 182 |
+| [Part 5. Other (not used by v2)](#part-5-other-not-used-by-v2) | 99 |
+
+BibTeX for the paper: [refs.bib](refs.bib) (177 entries, including the three source papers). The methodology and maths of the methods v2 uses: [METHODS.md](METHODS.md).
+
+## How to read a card
+
+```
+- `R123` · **[Short name](link)** · authors, venue · arXiv ID (month) · in v2: E24
+  - *Full title*
+  - **What:** what the paper does, in one or two sentences
+  - **Result:** its headline numbers, as the paper reports them (not reproduced by us)
+  - **Watch:** the caveat: small test set, maths only, abstract only, and so on
+```
+
+- **in v2: E…** marks the 78 cards that an enhancement in [OBJECTIVE.md](OBJECTIVE.md) §4 draws on. In each
+  section they come first; the rest follow, newest first.
+- 288 cards end with *"One-line note from an earlier round"*, *"Read from a search snippet only"* or *"abstract only"*: the paper
+  was not read in full. Read its abstract before relying on it.
+- **Serial numbers.** Every card has one, R001 to R645, given in document order on 2026-12-14. A number never
+  changes: a new card takes the next free number wherever it is placed. Find a card with `grep -n R123 LITERATURE.md`.
+- Each paper appears once, in the section that matches its main contribution. Find one with
+  `grep -n "2605.07579" LITERATURE.md` or `grep -in "value head" LITERATURE.md`.
+
+## Warnings
+
+- **A reading list we were given on 2026-12-14 is unreliable.** Several of its arXiv IDs point to unrelated papers
+  (checked 2026-12-14): 1711.08195 is a different report-generation paper (Jing, Xie and Xing, ACL 2018);
+  1904.10201, 1805.08680, 2101.03692 and 2008.06761 are not about report generation; R2Gen is 2010.16056;
+  DeepMRMP was not found. Cite from the cards, not from that list.
+- The PDFs were removed on 2026-12-14: many arXiv licences do not allow redistribution, and the repository is
+  public. Each card links to its paper.
+
+Search terms and the upkeep routine: [WORKFLOW.md](WORKFLOW.md) §7.
+
+---
+
+## Part 1. RL for report generation
+
+Papers that train a radiology report writer with reinforcement learning or preference optimisation: the direct rivals and the source of most v2 reward and credit ideas. **75 papers.**
+
+- `R001` · **[Beyond Language Optimization](https://arxiv.org/abs/2611.29783)** · Zuo et al., 22 Nov 2026 · arXiv 2611.29783 (Nov 2026) · **in v2: E46**
+  - **What:** Shows that GRPO improves clinical accuracy of text but yields limited improvement in the visual representation for abnormality recognition, i.e. the reward fixes the wording more than the seeing.
+  - **Cost:** a teacher plus an adapter; the verification loop costs ablation passes, not GPU-days.
+  - **Watch:** abstract-only; "limited improvement in visual representations" is measured how, on which split, is the number the paper turns on.
+- `R002` · **[From Reward Signal to Visual Utility: A Controlled Audit of Medical …](https://arxiv.org/abs/2609.31450)** · Jingxin, 25 Sep 2026 · arXiv 2609.31450 (Sep 2026) · **in v2: E47**
+  - **What:** A controlled study on Qwen2.5-VL-3B / PMC-VQA: SFT with LoRA restricted to the language model, SFT with broader multimodal adaptation, answer-only GRPO, and a counterfactual evidence objective — all evaluated on 2,000 clean-test questions plus paired and sample-level analyses.
+  - **Cost:** one 3B model, one VQA benchmark — i.e. reproducible in a week.
+  - **Watch:** single model, single VQA benchmark, VQA not free-text generation; the numbers are a caution, not a law.
+- `R003` · **[REVA-PO](https://arxiv.org/abs/2607.10147)** · Guo et al., ECCV 2026 (per arXiv comment), 2026 · arXiv 2607.10147 (Jul 2026) · **in v2: E20**
+  - *Stabilizing Reinforcement Learning for Chest X-ray Report Generation*
+  - **What:** A three-stage pipeline: warm-up, SFT guided by disease tokens from a frozen classifier, then GRPO-style RL. It adds two fixes for long RL runs.
+  - **Result:** IU-Xray (7B) → BLEU-4 0.199, METEOR 0.216, ROUGE-L 0.406 (Table 1). MIMIC-CXR (7B) → BLEU-4 0.143, METEOR 0.170, ROUGE-L 0.293 (Table 1); CheXpert P/R/F1 0.569/0.455/0.506, RadGraph-F1 0.246 (Table 2).
+  - **Watch:** Its final RL reward is BLEU-4 alone, which Appendix A.3 justifies as a surrogate. It plausibly works only because the classifier-guided SFT already injects disease labels (my inference), so it does …
+- `R004` · **[Precision-recall control at inference](https://arxiv.org/abs/2606.21447)** · 2026 · arXiv 2606.21447 (Jun 2026) · **in v2: E38**
+  - *Precision Recall Controllable Radiology Report Generation via Hybrid …*
+  - **What:** A continuous control parameter that adjusts the precision/recall balance at inference time, without retraining or changing the decoding strategy; the clinical reward supervises presence and absence of findings.
+  - **Result:** one trained model serves multiple operating points; reports improved clinical efficacy over language-only optimisation. (Size/cost: one scalar input.)
+  - **Watch:** P/R control is not a guarantee; the realised error still needs calibration.
+- `R005` · **[ESC-RL](https://arxiv.org/abs/2604.13598)** · Zhou et al., 15 Apr 2026 · arXiv 2604.13598 (Apr 2026) · **in v2: E19**
+  - *Enhancing Reinforcement Learning for Radiology Report Generation with …*
+  - **What:** Two components. GEAR (Group-wise Evidence-aware Alignment Reward) gives group-wise feedback that reinforces grounding for true positives, recovers missed findings for false negatives, and suppresses unsupported content for false positives.
+  - **Cost:** unchanged inference cost — both components are training-time.
+  - **Watch:** abstract-only; SPL's LLM-synthesised preferences have no published contamination or reward-hacking audit.
+- `R006` · **[DiTPO/DEER](https://arxiv.org/abs/2603.04022)** · Lu et al., preprint, 2026 · arXiv 2603.04022 (Mar 2026) · **in v2: E4, E28**
+  - *Rethinking the Efficiency and Effectiveness of Reinforcement Learning for Radiology Report Generation*
+  - **What:** Two ideas, tested on Qwen2.5-VL-3B. First, diagnostic-diversity sampling chooses the RL training subset, based on the finding that data quality matters more than quantity.
+  - **Result:** MIMIC-CXR, P/R/F1 · BLEU-4 · METEOR · ROUGE-L · GREEN · RadGraph-F1 (Table 1): GRPO baseline with 100% of RL data 0.503/0.576/0.507 · 0.074 · 0.131 · 0.249 · 0.261 · 0.246; DiTPO with 100% 0.519/0.576/0.516 · 0.125 · 0.164 · 0.285 · 0.311 · 0.289;
+  - **Watch:** A clinical-F1-only reward wrecks fluency (BLEU-4 0.046, below SFT's 0.094), so an NLG term is still needed. Preprint with no code.
+- `R007` · **[UniRG-CXR](https://arxiv.org/abs/2601.17151)** · Liu et al., preprint, 2026 · arXiv 2601.17151 (Jan 2026) · **in v2: E14**
+  - *Scaling medical imaging report generation with multimodal reinforcement learning*
+  - **What:** SFT on public CXR data, then GRPO on Qwen3-VL-8B in two steps. Step 1 optimises a composite reward of BERTScore, SembScore and RadGraph-F1, weighted with the RadCliQ coefficients 0.370/0.253/0.377.
+  - **Result:** MIMIC findings + impression → 1/RadCliQ = 0.625 base, 0.962 SFT, 0.950 RL only, 1.110 SFT + RL; RadGraph-F1 = 0.236 SFT, 0.198 RL only, 0.267 SFT + RL (Appendix Table 2). MIMIC test → 1/RadCliQ = 1.23 for UniRG-CXR vs 0.77 for a Dr.
+  - **Watch:** 8B is the top of our size range, and 16 rollouts × batch 256 will not fit one 24 GB GPU without large cuts. Ablations are reported only as relative drops in one metric.
+- `R008` · **[Self-consistent RL](https://arxiv.org/abs/2601.03321)** · 2026 · arXiv 2601.03321 (Jan 2026) · **in v2: E26**
+  - *Aligning Findings with Diagnosis*
+  - **What:** Five-term composite reward; the core term is a "Self-Check" Clinical F1 Score between the CheXbert labels of the generated narrative and of the generated conclusion, enforcing internal consistency.
+  - **Result:** motivated by SFT failing to bind text to visual evidence and by existing RL being either too costly or too weakly exploring; reports improved clinical accuracy and format compliance. (Size/cost: one extra labeler pass per rollout.)
+  - **Watch:** the weighting across the five terms is ad hoc; no conformal calibration of the consistency claim.
+- `R009` · **[Known and decisive](https://arxiv.org/abs/2512.16201)** · arXiv 2512.16201 (Dec 2025) · **in v2: E16**
+  - **What:** already uses image–text similarity as an RL reward for reports
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R010` · **[Enhancing Radiology Report Generation and Visual Grounding using …](https://arxiv.org/abs/2512.10691)** · Gundersen et al., 11 Dec 2025 · arXiv 2512.10691 (Dec 2025) · **in v2: E14, E22, E49**
+  - **What:** Large-scale CXR SFT to build an updated RadVLM on Qwen3-VL, a cold-start SFT stage to install basic thinking, then GRPO with clinically grounded task-specific rewards for report generation *and* visual grounding, with matched experiments on domain-specific vs general-domain backbones, with and without thinking.
+  - **Cost:** Qwen3-VL class; matched arms, so the ablation cost is doubled.
+  - **Watch:** abstract-only; "unified evaluation pipeline" is its own, so its SOTA cannot be placed in a ReXrank row.
+- `R011` · **[RadHiera](https://arxiv.org/abs/2511.10065)** · arXiv 2511.10065 (Nov 2025) · **in v2: E18**
+  - **What:** Base reward = linguistic quality + medical factuality; then a severity-aware Impression reward weighting errors on critical conditions (e.g. pneumothorax) above lexical deviations; then cross-section consistency via expert-model label sets with subset constraints and hallucination penalties.
+  - **Result:** improves diagnostic accuracy and inter-section consistency on three public CXR benchmarks; transfers to ultrasound. (Size/cost: a frozen classifier for labels; no extra parameters in the writer.)
+  - **Watch:** severity weights are hand-set and unaudited; "critical" differs by guideline.
+- `R012` · **[EditGRPO](https://arxiv.org/abs/2509.22812)** · Zhang et al., AACL 2025 (arXiv comment "AACL 2025"; · arXiv 2509.22812 (Sep 2025) · **in v2: E26**
+  - *Reinforcement Learning with Post-Rollout Edits for Clinically Accurate Chest X-Ray Report Generation*
+  - **What:** A mixed-policy GRPO for report generation. Within each prompt's group it interleaves the model's own rollouts with "minimally edited counterparts", in which sentences that conflict with the reference report are deleted or replaced (sentence-level, similarity-matched), then recomputes their log-probabilities and …
+  - **Result:** Qwen2.5-VL-3B, MIMIC-CXR → "Avg." column over seven clinical metrics (four CheXbert F1s, RadGraph F1, RaTE, GREEN): SFT (epoch 3) 0.4401; GRPO without SFT 0.1735; SFT (ep2) + GRPO 0.4228; SFT (ep2) + Dr. GRPO 0.4528; SFT (ep2) + EditGRPO 0.4716;
+  - **Watch:** It was run on four A100s with no measure of forgetting; on one 24 GB GPU the group size, image resolution and step count must shrink (untested).
+- `R013` · **[OraPO](https://arxiv.org/abs/2509.18600)** · Chen et al., CVPR 2026, 2026 · arXiv 2509.18600 (Sep 2025) · **in v2: E31**
+  - *Oracle-educated Reinforcement Learning for Data-efficient and Factual Radiology Report Generation*
+  - **What:** Trains a small VLM in one stage with RL only (GRPO), with no SFT stage. The FactS reward extracts atomic clinical facts from the generated report and checks entailment against ground-truth labels, which gives dense, sentence-level rewards.
+  - **Result:** CheXpert Plus → macro P/R/F1 over 14 CheXpert labels = 0.237/0.832/0.341 with 1K training studies, vs MambaXray-L 0.377/0.319/0.335 with 1.27M (Table 1). MIMIC-CXR → 0.242/0.891/0.357 with 1K, vs MambaXray-L 0.371/0.321/0.340 (Table 3).
+  - **Watch:** Precision is low and recall very high (0.24 vs 0.83–0.89), which suggests the policy over-reports findings (my inference). Evaluation is label F1 only.
+- `R014` · **[CheXalign](https://arxiv.org/abs/2410.07025)** · Hein et al., ACL 2025 (long), 2025 · arXiv 2410.07025 (Oct 2024) · **in v2: E33**
+  - *Preference fine-tuning in chest X-ray interpretation models without human feedback*
+  - **What:** Builds preference pairs without radiologists. It samples several reports per training image, scores each against the reference with a judge metric (GREEN or BERTScore), and keeps the highest and lowest as chosen and rejected.
+  - **Result:** MIMIC-CXR, GREEN judge → GREEN = 0.249 (CheXagent SFT) → 0.325 with DPO (+30.6%) and 0.328 with KTO (+31.9%); LC-GREEN 0.218 → 0.293 with KTO (Table 3). CheXagent-2 → GREEN 0.326 → 0.387 with DPO (+18.9%) (Table 3).
+  - **Watch:** The judge (GREEN) is also the headline metric, which flatters the gains. Length exploitation is large (2.51×) unless it is controlled.
+- `R015` · **[KERM](https://arxiv.org/abs/2601.15745)** · Zhao, Xia and Li · arXiv 2601.15745 (Jan 2026) · **in v2: E26**
+  - *Hallucination Mitigating for Medical Report Generation*
+  - **What:** retrieves medical facts (MedCLIP, top 5 of a 100k-fact corpus) for LLaVA-1.5-7B and trains with cross-entropy plus REINFORCE on R = 0.6·disease-level F1 + 0.4·GPT-3.5 sentence similarity. Maths: METHODS §4.1.
+  - **Result:** MIMIC-CXR clinical-efficacy F1 0.415 against 0.371 for the best prior method, recall 0.436; but precision 0.394 against 0.458, and BLEU-4 0.109 against 0.115.
+  - **Watch:** its REINFORCE has no baseline; GPT-3.5 sits inside the reward.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R016` · **[RadXAI](https://arxiv.org/abs/2612.14150)** · Shahira K C et al. · arXiv 2612.14150 (Dec 2026)
+  - *RadXAI: Evidence-Grounded and Verifiable Reasoning for Medical VLMs Using Radiology Data*
+  - **What:** LLaVA-1.5-7B with retrieval of similar studies (CheXzero embeddings, FAISS top 3); GRPO (G = 3, R = correctness − λ·retrieved) learns when to retrieve.
+  - **Result:** CheXpert Plus finding precision 0.549 → 0.844; hallucination rate 45.1% → 15.6% (abstract).
+  - **Watch:** RL decides only whether to retrieve, and that rate collapsed to zero (from a summary); report metrics were mixed.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R017` · **[ARIVE](https://arxiv.org/abs/2611.14018)** · Huang et al. · arXiv 2611.14018 (Nov 2026)
+  - *Interleaving anatomical inspection and diagnostic reasoning for explainable radiology report generation*
+  - **What:** 159K chain-of-thought trajectories over 29 Chest ImaGenome regions; SFT, then GRPO with four rewards (boxes, CheXbert on the reasoning, CheXbert on the report, RadGraph); the model requests regions at inference.
+  - **Result:** MIMIC-CXR CheXbert macro-F1 (14) 0.437, RadGraph-F1 0.271, GREEN 0.360, each just above the best comparator; BLEU-4 lower (0.139 against 0.175).
+  - **Watch:** about 4.85B parameters; the RL details come from a summary.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R018` · **[G-CARL](https://arxiv.org/abs/2608.20331)** · arXiv 2608.20331 (Aug 2026)
+  - *G-CARL: Grounded Checklist-Aligned Reward Learning for Patient-Oriented Medical Report Interpretation*
+  - **What:** an RL reward from retrieval-grounded checks of atomic claims, for explaining reports to patients.
+  - *Read from a search snippet only (round 11); check the abstract before relying on it.*
+- `R019` · **[FT-GRPO](https://arxiv.org/abs/2612.06666)** · arXiv 2612.06666 (Dec 2026)
+  - **What:** GRPO-trained VLMs can repeat themselves until the generation budget runs out, as attention drifts away from the image. An attention probe used only to break reward ties gives +3.4 in-domain and +2.4 out-of-domain on Qwen3-VL-8B-Thinking.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R020` · **[Not as Specialized as You Think](https://arxiv.org/abs/2611.38139)** · arXiv 2611.38139 (Nov 2026)
+  - **What:** a leave-one-task-out audit of in-domain retention. SFT shows severe negative transfer, GRPO limits degradation, and on-policy self-distillation is mixed (abstract).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R021` · **[Sage-Med](https://arxiv.org/abs/2611.34575)** · Sage-Med Team et al., preprint (101-page technical report), 2026 · arXiv 2611.34575 (Nov 2026)
+  - *Scaling Medical Multimodal Intelligence*
+  - **What:** A 35B-A3B medical MLLM initialised from Intern-S2-Preview, trained with staged SFT and then "Adaptive RL" (GRPO). Closed-form tasks use task verifiers.
+  - **Result:** Report generation (Section 3, Table 7): CheXpert Plus RaTEScore 53.20%, best of 13 models (Intern-S2-Preview-35B-A3B 53.10%); MIMIC-CXR RaTEScore 54.63%, ahead of 11 of 12 comparators; MIMIC-CXR ROUGE-L 33.37% vs 31.90% for Intern-S2-Preview.
+  - **Watch:** I found no ablation that isolates the RL stage's effect on CXR. On CheXpert Plus, the RaTEScore gain over its own base model is 0.1 points. The reference replay is an SFT–RL hybrid;
+- `R022` · **[MedVLThinker](https://arxiv.org/abs/2611.28719)** · arXiv 2611.28719 (Nov 2026)
+  - **What:** Fathom-Vaidya (2609.24480), ConRub-Med (2608.10996), MedCBR (2610.39835, MMAsia 2026): API records or abstracts only. VQA or text-medical recipes with no CXR report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R023` · **[MedVLThinker](https://arxiv.org/abs/2610.39835)** · arXiv 2610.39835 (Oct 2026)
+  - **What:** API records or abstracts only. VQA or text-medical recipes with no CXR report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R024` · **[Framework inclusion](https://arxiv.org/abs/2610.28027)** · Pan et al. · arXiv 2610.28027 (Oct 2026)
+  - *From RL Papers to Framework Code: Inclusion and Review in Seven Open-Source Training Frameworks*
+  - **What:** Traces seven frameworks (verl, TRL, OpenRLHF, NeMo-RL, ROLL, slime, AReaL) through their commit histories and links them to 6,939 arXiv papers from January 2025 to June 2026. It measures which RL methods actually became config options, and which ones the reports of 13 large open-weight models say they used.
+  - **Result:** 37 of 1,598 papers proposing a general RL method reached any framework (abstract). Table 1 counts the frameworks that include each method:
+  - **Watch:** Single-author preprint. Inclusion measures adoption, not quality, and favours papers at 30B scale and above.
+- `R025` · **[RRI](https://arxiv.org/abs/2610.21040)** · arXiv 2610.21040 (Oct 2026)
+  - **What:** LLM-written rubric rewards for open-ended clinical tasks get gamed ("naming the expected topics without the substance"). Generic RL, but a warning about LLM-judge rewards.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R026` · **["Unmentioned Checklist Findings…"](https://arxiv.org/abs/2610.05425)** · arXiv 2610.05425 (Oct 2026)
+  - **What:** abstract only. In CXR, coding unmentioned findings as absent changed how large the RL gains looked.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R027` · **[MedVLThinker](https://arxiv.org/abs/2609.24480)** · arXiv 2609.24480 (Sep 2026)
+  - **What:** API records or abstracts only. VQA or text-medical recipes with no CXR report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R028` · **[DualRead](https://arxiv.org/abs/2609.06419)** · Xie et al., 6 Sep 2026 · arXiv 2609.06419 (Sep 2026)
+  - *Separating Capability from Confidence*
+  - **What:** Shows that jointly optimising answer and verbalized confidence with GRPO can interfere with answer learning and drive confidence to near-binary values, and that verbalized confidence says nothing about *visual* support.
+  - **Cost:** a frozen actor plus a small read-out; the reward stays untouched.
+  - **Watch:** abstract-only; VQA, not free-text reports, so the counterfactual substitution has a clean correct/incorrect flip that a report does not.
+- `R029` · **[MedVLThinker](https://arxiv.org/abs/2608.10996)** · arXiv 2608.10996 (Aug 2026)
+  - **What:** API records or abstracts only. VQA or text-medical recipes with no CXR report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R030` · **[DPO-Clin](https://arxiv.org/abs/2608.08494)** · arXiv 2608.08494 (Aug 2026)
+  - **What:** entity-level preference pairs plus multimodal DPO; an alternative to A3's way of building pairs.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R031` · **[CuRe](https://arxiv.org/abs/2607.05150)** · Gao et al., preprint, 2026 · arXiv 2607.05150 (Jul 2026)
+  - *Claim-Level Rubric Rewards for Video Caption Reinforcement Learning*
+  - **What:** A reward for dense visual description, the task closest to report writing in this set. An LLM decomposer splits both the rollout and the reference caption into typed atomic claims.
+  - **Result:** Ablation on DREAM-1K, precision / recall / F1; every RL row starts from the same SFT checkpoint and uses the same GRPO setup (Table 4). SFT only 31.37 / 38.75 / 34.67. Holistic whole-caption reward 36.53 / 38.35 / 37.42.
+  - **Watch:** Video domain with a large policy. The reference captions were themselves generated by a proprietary model. The results come from one run, with no compute figures.
+- `R032` · **[CXRMate-2](https://arxiv.org/abs/2604.18967)** · Nicolson et al., preprint, 2026 · arXiv 2604.18967 (Apr 2026)
+  - *Structured Multimodal Temporal Embeddings and Tractable Reinforcement Learning for Clinically Acceptable Chest X-ray Radiology Report Generation*
+  - **What:** The successor to CXRMate, whose 2023 version introduced an SCST reward based on CXR-BERT semantic similarity. A query-based adapter compresses high-resolution features from a frozen RAD-DINO encoder.
+  - **Result:** RL ablation, RaTEScore/GREEN/BERTScore/BLEU-4 (Table 6): SFT 58.3/41.1/41.0/16.8; SCST + LoRA 58.7/41.5/42.0/17.4; GRPO + LoRA with the same reward 58.8/41.7/42.2/17.4; GRPO + LoRA with RaTEScore added 59.3/42.3/42.5/17.8;
+  - **Watch:** The model conditions on the prior study and its report, so its NLG scores are not comparable with single-image models. ARN is not defined in the parts I read.
+- `R033` · **[CAPO](https://arxiv.org/abs/2604.12632)** · arXiv 2604.12632 (Apr 2026)
+  - **What:** keeps a GRPO-trained model calibrated. Relevant if v2 reports confidence.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R034` · **[CheXOne](https://arxiv.org/abs/2604.00493)** · first author UNVERIFIED (the arXiv page was not opened) et al. · arXiv 2604.00493 (Apr 2026)
+  - *A Reasoning-Enabled Vision-Language Foundation Model for Chest X-ray Interpretation*
+  - **What:** Qwen2.5-VL-3B-Instruct trained first with instruction tuning (CheXinstruct-v2, CheXReason), then with GRPO, after filtering out low-variance samples using 8 stochastic runs per candidate. It covers VQA, report generation and grounding, with a reasoning mode and an instruct mode (README).
+  - **Result:** ReXrank, MIMIC-CXR findings block (rexrank.ai): 1/RadCliQ-v1 = 1.023, BLEU-2 = 0.215, RadGraph = 0.234, RaTEScore = 0.519, GREEN = 0.314, CRIMSON = 0.080. IU-Xray: 1/RadCliQ-v1 = 1.515. ReXGradient: 1.056. ReXVQA overall accuracy = 0.8803.
+  - **Watch:** The README does not state the reward. Its low CRIMSON score (0.080) despite a good 1/RadCliQ-v1 suggests the gains are partly specific to that metric.
+- `R035` · **[ConRad](https://arxiv.org/abs/2603.29492)** · Bani-Harouni et al., v1 31 Mar 2026 · arXiv 2603.29492 (Mar 2026)
+  - *Calibrated Confidence Expression for Radiology Report Generation*
+  - **What:** Fine-tunes medical LVLMs with GRPO so they emit calibrated verbalized confidence alongside the report, at two granularities: one score per report, and one per sentence/claim. The reward is the logarithmic scoring rule, which penalises miscalibration and "guarantees optimal calibration under reward maximisation".
+  - **Cost:** no inference overhead beyond a few extra tokens.
+  - **Watch:** abstract-only; "guarantees optimal calibration" holds under reward maximisation, which is exactly the assumption a finite-sample RL run does not satisfy.
+- `R036` · **[MRG-R1](https://arxiv.org/abs/2512.16145)** · Wang et al., v1 18 Dec 2025 · arXiv 2512.16145 (Dec 2025)
+  - **What:** Argues that token-level likelihood training rewards surface-form agreement and leaves clinical correctness unspecified, then introduces semantic-driven RL (SRL) with a clinical, report-level reward that reinforces semantic agreement on clinically relevant findings.
+  - **Cost:** not in the abstract.
+  - **Watch:** abstract-only; "clinically aligned" is defined by its own reward, and two systems with different clinical rewards cannot be compared on the same table without a held-out metric for both.
+- `R037` · **[Rubric Anchors](https://arxiv.org/abs/2511.19399)** · arXiv 2511.19399 (Nov 2025)
+  - **What:** API records only. Large-scale rubric RL; A2 reports that a DR-Tulu-style LLM-judge reward underperformed on CXR.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R038` · **[MedVLThinker](https://arxiv.org/abs/2510.08668)** · arXiv 2510.08668 (Oct 2025)
+  - **What:** MedGemma 1.5 (2604.05081), KMed-31B (2611.28719), Fathom-Vaidya (2609.24480), ConRub-Med (2608.10996), MedCBR (2610.39835, MMAsia 2026): API records or abstracts only. VQA or text-medical recipes with no CXR report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R039` · **[RDPO](https://arxiv.org/abs/2509.21351)** · arXiv 2509.21351 (Sep 2025)
+  - **What:** random contrastive pairs, no reward model
+- `R040` · **[Rubric Anchors](https://arxiv.org/abs/2508.12790)** · arXiv 2508.12790 (Aug 2025)
+  - **What:** API records only. Large-scale rubric RL; A2 reports that a DR-Tulu-style LLM-judge reward underperformed on CXR.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R041` · **[CHORD](https://arxiv.org/abs/2508.11408)** · arXiv 2508.11408 (Aug 2025)
+  - **What:** SFT as a dynamically weighted auxiliary loss inside on-policy RL, with a global schedule and token-wise weights. Not kept: tested on report distillation in I3 (0.913 vs 0.931 for AdaOPD).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R042` · **[MedVLThinker](https://arxiv.org/abs/2508.02669)** · arXiv 2508.02669 (Aug 2025)
+  - **What:** Hulu-Med (2510.08668), MedGemma 1.5 (2604.05081), KMed-31B (2611.28719), Fathom-Vaidya (2609.24480), ConRub-Med (2608.10996), MedCBR (2610.39835, MMAsia 2026): API records or abstracts only. VQA or text-medical recipes with no CXR report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R043` · **[RLPR](https://arxiv.org/abs/2506.18254)** · arXiv 2506.18254 (Jun 2025)
+  - **What:** API records only. These reference-likelihood rewards need a reason-then-answer format, and our writer emits the report directly.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R044` · **[RLPR](https://arxiv.org/abs/2506.13351)** · arXiv 2506.13351 (Jun 2025)
+  - **What:** API records only. These reference-likelihood rewards need a reason-then-answer format, and our writer emits the report directly.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R045` · **[Lingshu](https://arxiv.org/abs/2506.07044)** · Xu et al., IEEE TPAMI (accepted, per the arXiv comment), 2025 (v5 2026-09-21) · arXiv 2506.07044 (Jun 2025)
+  - *A Generalist Foundation Model for Unified Multimodal Medical Understanding and Reasoning*
+  - **What:** An open medical MLLM (renamed Lingshu-Med in v5) trained by multi-stage SFT on curated medical multimodal and text data. The data include synthesised long-form medical captions, and the MIMIC-CXR "Findings" sections are used as image captions (Table VII).
+  - **Result:** MIMIC-CXR report generation, ROUGE-L / CIDEr / RaTE / SembScore / RadCliQ column, all ×100 (Table III; I did not check the RadCliQ transform): Lingshu-Med-7B 30.8 / 109.4 / 52.1 / 30.0 / 69.2; Lingshu-Med-32B 28.8 / 96.4 / 50.8 / 30.1 / 67.1;
+  - **Watch:** It reports no RadGraph F1, GREEN or CheXbert F1, so comparison needs re-scoring. The RL experiment covered only VQA, not reports.
+- `R046` · **[QoQ-Med](https://arxiv.org/abs/2506.00711)** · arXiv 2506.00711 (Jun 2025)
+  - **What:** DRPO rescales rewards by domain rarity and difficulty (HTML read). Diagnosis QA, not report generation.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R047` · **[RLPR](https://arxiv.org/abs/2505.21493)** · arXiv 2505.21493 (May 2025)
+  - **What:** API records only. These reference-likelihood rewards need a reason-then-answer format, and our writer emits the report directly.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R048` · **[RLPR](https://arxiv.org/abs/2505.16022)** · arXiv 2505.16022 (May 2025)
+  - **What:** API records only. These reference-likelihood rewards need a reason-then-answer format, and our writer emits the report directly.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R049` · **[OISA](https://arxiv.org/abs/2505.11983)** · arXiv 2505.11983 (May 2025)
+  - **What:** online iterative self-alignment with multi-objective preference data, from the same group as A8. Heavier than A8.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R050` · **[ChestX-Reasoner](https://arxiv.org/abs/2504.20930)** · arXiv 2504.20930 (Apr 2025)
+  - **What:** process rewards mined from reports, SFT + RL, evaluated on RadRBench-CXR (59K VQA samples, 301K reasoning steps). Diagnosis VQA, not report RL.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R051` · **[BoxMed-RL](https://arxiv.org/abs/2504.18453)** · Jing et al., v1 25 Apr 2025 · arXiv 2504.18453 (Apr 2025)
+  - *Reason Like a Radiologist*
+  - **What:** Two phases on a large VLM. (1) Pretraining: medical concept learning with CoT supervision to internalise the radiologist's workflow, then spatially verifiable RL that aligns findings with bounding boxes.
+  - **Cost:** a large VLM plus an adapter; the box annotations are the hidden cost.
+  - **Watch:** abstract-only; the box annotation source and its inter-annotator agreement are the thing to check before adopting the reward.
+- `R052` · **[TTRL](https://arxiv.org/abs/2504.16084)** · arXiv 2504.16084 (Apr 2025)
+  - **What:** uses a majority vote as the reward on unlabeled test data, raising Qwen-2.5-Math-7B's AIME 2024 pass@1 by about 211%. Not kept: free-text reports have no majority vote.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R053` · **[LUFFY](https://arxiv.org/abs/2504.14945)** · arXiv 2504.14945 (Apr 2025)
+  - **What:** mixed-policy GRPO with off-policy reasoning traces and regularised importance sampling. On Qwen2.5-Math-1.5B it averages 38.0, against 31.9 for SFT and 30.0 for on-policy RL (Table 3).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R054` · **[Med-R1](https://arxiv.org/abs/2503.13939)** · arXiv 2503.13939 (Mar 2025)
+  - **What:** GRPO on Qwen2-VL-2B across eight modalities (+29.94% average accuracy); the variant without thinking generalises better. VQA, not reports.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R055` · **[MedVLM-R1](https://arxiv.org/abs/2502.19634)** · arXiv 2502.19634 (Feb 2025)
+  - **What:** GRPO on a 2B VLM with 600 VQA samples (accuracy 55.11% → 78.22%). VQA with checkable answers, not free-text reports.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R056` · **[Kimi k1.5](https://arxiv.org/abs/2501.12599)** · Kimi Team, v1 Jan 2025 · arXiv 2501.12599 (Jan 2025)
+  - **What:** A multimodal LLM trained with RL on long chain-of-thought, with curriculum over context length, length penalties, and a critic-free objective; reports that RL without a value network scales, and that "reflection" patterns emerge.
+  - **Result:** reported to match or exceed GPT-4o/Claude-3.5 on several reasoning benchmarks (see its tables); the paper's own framing is a training-practice report, not an ablation-per-claim study. (Size/cost: large-scale; not a 24 GB recipe.)
+  - **Watch:** pre-training-scale claims; its RL details are a practice report and were partly superseded by R16 (DeepSeek-V3.2) inside this log.
+- `R057` · **[MPO](https://arxiv.org/abs/2412.08901)** · Xiao et al., AAAI 2025 (per arXiv comment), 2025 · arXiv 2412.08901 (Dec 2024)
+  - *Radiology Report Generation via Multi-objective Preference Optimization*
+  - **What:** Conditions an R2Gen-style generator (ImageNet ResNet-101 + a Transformer trained from scratch) on a preference vector, which is fused with the visual features through attention and a residual connection.
+  - **Result:** MIMIC-CXR, rewards BLEU-1 and clinical F1 (Table 2): weights (1,0) → BLEU-4 0.139, F1 0.316; weights (0,1) → BLEU-4 0.125, F1 0.353. Best reported (Tables 3–4): IU-Xray BLEU-4 0.209, METEOR 0.224, ROUGE-L 0.415;
+  - **Watch:** The headline BLEU-4 (0.139) and F1 (0.353) come from opposite preference vectors (Table 2), so no single setting achieves both.
+- `R058` · **[CXRMate-RRG24](https://arxiv.org/abs/2408.03500)** · first author UNVERIFIED (the paper is named on the card but was not opened) et al. · arXiv 2408.03500 (Aug 2024)
+  - *e-Health CSIRO at RRG24: Entropy-Augmented Self-Critical Sequence Training for Radiology Report Generation*
+  - **What:** A 0.2B vision encoder–decoder trained with Entropy-Augmented Self-Critical Sequence Training (EAST): SCST plus an entropy regulariser, with RadGraph as the reward. It writes findings and impression, with special tokens for missing sections (card).
+  - **Result:** ReXrank, MIMIC-CXR findings block (rexrank.ai): 1/RadCliQ-v1 = 0.887, BLEU-2 = 0.198, BERTScore = 0.38, SembScore = 0.424, RadGraph = 0.22, RaTEScore = 0.521, GREEN = 0.338, CRIMSON = 0.153.
+  - **Watch:** Only the leaderboard numbers were seen; I did not open the BioNLP paper or its RRG24 results. The card lists the RRG24 test sets under "datasets used to train", which is probably a tagging error (my …
+- `R059` · **[CXRMate-ED](https://arxiv.org/abs/2406.13181)** · Nicolson et al., ACL 2025 · arXiv 2406.13181 (Jun 2024)
+  - **What:** A 0.2B report generator trained with SFT, then SCST with a CXR-BERT + BERTScore + ARN reward.
+  - **Result:** GREEN 0.327, RadGraph 0.223 (one protocol); GREEN 0.518 (PSB-2026 protocol).
+- `R060` · **[Banerjee et al.](https://arxiv.org/abs/2406.06496)** · arXiv 2406.06496 (Jun 2024)
+  - **What:** targeted DPO (Llama2-Chat-7B + LoRA, 19,806 training studies) that suppresses a single behaviour; expert check on 33 studies. Useful only if prior-exam hallucination shows up.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R061` · **[Citations of RL-ACRGNet and Ren et al.](https://arxiv.org/abs/2402.03754)** · arXiv 2402.03754 (Feb 2024)
+  - **What:** . arXiv abstract searches for "actor-critic" or "embedding reward" with report generation or radiology (2023+) found nothing. I found no 2025–2026 paper that cites or extends either.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R062` · **[CXRMate](https://arxiv.org/abs/2307.09758)** · arXiv 2307.09758 (Jul 2023)
+  - **What:** SCST with a CXR-BERT semantic-similarity reward plus longitudinal priors. Superseded by A4, which tests the same reward family under both SCST and GRPO.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R063` · **[On-policy-distillation](https://arxiv.org/abs/2306.13649)** · Lu et al. (Thinking Machines), blog, 2025 (27 Oct 2025). · arXiv 2306.13649 (Jun 2023)
+  - *On-Policy Distillation*
+  - **What:** The student samples its own outputs and the teacher scores every token, with a per-token reverse-KL loss and a discount of 0. This gives on-policy data, as in RL, with dense supervision, as in SFT.
+  - **Result:** AIME'24, figures from the Qwen3 report quoted in the post: RL reaches 67.6% using 17,920 GPU-hours, on-policy distillation 74.4% using 1,800 GPU-hours.
+  - **Watch:** A blog post. The method needs a teacher with the same tokenizer and an extra teacher forward pass per token. Results are text reasoning, not radiology.
+- `R064` · **[RadGraph reward](https://arxiv.org/abs/2210.12186)** · Delbrouck et al., Findings of EMNLP 2022, 2022 · arXiv 2210.12186 (Oct 2022)
+  - *Improving the Factual Correctness of Radiology Report Generation with Semantic Rewards*
+  - **What:** Pre-2023, kept because it is the direct origin of the entity/relation reward we would use. It runs the released RadGraph model (PubMedBERT) on the generated and reference reports and rewards their overlap in entities (RG_E) or in entities and relations (RG_ER, plus a third variant).
+  - **Result:** MIMIC-CXR (Table 1): NLL training → BLEU-4 10.5, ROUGE-L 25.3, F1-CheXbert 44.8, RG_ER 20.2; SCST with the RG_ER reward → BLEU-4 11.4, ROUGE-L 26.5, F1-CheXbert 62.2, RG_ER 34.7; prior best RL (Miura et al., fact_ENTNLI reward) F1-CheXbert 56.7.
+  - **Watch:** 2022 work against old baselines. RadGraph is also an evaluation metric, so report an independent clinical metric (GREEN or RaTEScore) as well.
+- `R065` · **[Citations of RL-ACRGNet and Ren et al.](https://arxiv.org/abs/1704.03899)** · arXiv 1704.03899 (Apr 2017)
+  - **What:** the only 2023-or-later radiology titles are RL-ACRGNet itself, a 2024 review and two 2023 models (one is arXiv:2402.03754). arXiv abstract searches for "actor-critic" or "embedding reward" with report generation or radiology (2023+) found nothing. I found no 2025–2026 paper that cites or extends either.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R066` · **[CARE-X](https://proceedings.mlr.press/v340/porya26a.html)** · Porya et al., ML4H 2026 (PMLR 340:1537–1580), 2026
+  - *Towards Clinically Useful Radiology VLMs with Auxiliary Supervision, Reward-Aligned Learning, and Tool-Augmented Measurement*
+  - **What:** A chest X-ray VLM whose language model is co-trained with auxiliary heads: a focal-loss classification head and a composite-loss grounding head. RL then uses DAPO with task-specific rewards for reports, VQA and grounding (PMLR).
+  - **Result:** ReXrank, MIMIC-CXR findings block (rexrank.ai): CRIMSON = 0.225, 1/RadCliQ-v1 = 1.213, BLEU-2 = 0.267, RadGraph = 0.283, RaTEScore = 0.607, GREEN = 0.388 (the best GREEN on MIMIC findings). ReXGradient: 1/RadCliQ-v1 = 1.635, CRIMSON = 0.438.
+  - **Watch:** No weights or code, and the report rewards are not named publicly. The blog claims the highest CRIMSON on every dataset, but the December 2026 site shows XONE (0.299) and Deepwise-RG (0.260) above …
+- `R067` · **CheXOne-R1** · ReXrank entry, 2026
+  - **What:** GRPO-tuned 3B chest X-ray reporter.
+  - **Result:** 1/RadCliQ-v1 1.023 (best open at ≤3B), RadGraph 0.234, GREEN 0.314, RaTEScore 0.519, CRIMSON 0.080, BLEU-2 0.215. (Size/cost: ≈3B; open weights.)
+  - **Watch:** CRIMSON 0.080 shows a model can rank well on a composite and badly on clinical errors.
+- `R068` · **CURV** · NeurIPS 2025.
+  - *coherent uncertainty-aware reasoning for X-ray reports*
+  - **What:** Uncertainty modelling + a structured reasoning module + a coherence-driven RL strategy, so the report expresses diagnostic confidence.
+  - **Result:** qualitative claims of superior interpretability and clinically accurate reports; no digits in the excerpt.
+  - **Watch:** coherence-driven RL is not formal risk control.
+- `R069` · **CXRMate-RRG24 / CXRMate-2** · ReXrank entry and round-1 notes A4/B5
+  - **What:** Small encoder–decoder (0.2B) with SCST and a RadGraph reward; CXRMate-2 is a 3B decoder on frozen RAD-DINO that conditions on the prior study.
+  - **Result:** RRG24 1/RadCliQ-v1 0.887, RadGraph 0.22, GREEN 0.338, RaTEScore 0.521, BLEU-2 0.198. CXRMate-2: BLEU-4 0.245, ROUGE-L 0.421, RadGraph-XL 40.3, CheXbert 48.3, GREEN 46.6, RaTEScore 67.6. (Size/cost: 0.2B and 3B.)
+  - **Watch:** CXRMate-2 uses priors, so its numbers belong in a separate column.
+- `R070` · **Expert Systems with Applications** · Mar 2026, S0957417425042484
+  - **What:** Section-aware pretraining (Findings → Impression), then PPO with the CheXbert F1 of the Impression as the reward, controlled decoding that completes Findings first, and a ViT multi-view encoder. Inference uses next-token forcing plus report-level re-ranking.
+  - **Result:** "state-of-the-art clinical efficacy on MIMIC-CXR" (the abstract gives no digits in the excerpt read). (Size/cost: not stated in the excerpt.)
+  - **Watch:** an Impression-only CheXbert reward is exactly the over-reporting risk OraPO showed (precision 0.24 vs recall 0.83); report precision and recall separately.
+- `R071` · **FiR-rad** · Mei et al., IEEE TMI 2026
+  - **What:** Fine-grained reinforcement with structured reasoning for chest X-ray report generation. Per this repo's earlier note, segment-level GRPO rewards tied to disease-specific findings (PMID 41701595).
+  - **Watch:** Suggested to us as a baseline. The method summary was not re-checked: no web page was found on 2026-12-14.
+- `R072` · **GRAIL** · Findings of EMNLP 2026, `2026.findings-emnlp.536`.
+  - *grounded visual alignment for medical VLMs*
+  - **What:** Uses a frozen expert's anatomical/label priors to rank candidate reports by image consistency, combined with textual and clinical rewards. LoRA r=16, α=32 on the decoder's self-attention and MLP.
+  - **Result:** Covered-label F1 55.8 → 57.2; uncovered-label F1 42.1 → 42.4, i.e. no degradation outside the expert's label space (−0.3 drop). (Size/cost: LoRA on a medical VLM; 80 GB A100; batch 8, 3 epochs.)
+  - **Watch:** the expert's label space is CheXpert's top-5, which is narrower than our 14.
+- `R073` · **GSPO and SAPO** · round-1 note C6; Qwen's SAPO note for Qwen3-VL.
+  - **What:** GSPO — one sequence-level probability ratio per report, claimed to stabilise MoE RL. SAPO — a soft gate instead of a hard clip.
+  - **Result:** GSPO's MoE stability claim is contested by R4, which saw it diverge. (Size/cost: one policy.)
+  - **Watch:** if we use it, report the divergence check, not just the final score.
+- `R074` · **LHR-RFL** · Yi et al., IEEE TMI 44(3):1494–1504, 2025
+  - **What:** Linear hybrid-reward reinforced focal learning for automatic radiology report generation.
+  - **Watch:** Suggested to us as a baseline. Only the citation was checked.
+- `R075` · **Phrase-grounded APO** · CVPR 2026.
+  - **What:** Phrase-grounded automatic preference optimisation for chest X-ray report generation, evaluated across several generators (RGRG, XrayGPT, GPT4-inhouse, R2GenGPT, CV2DisGPT2) and datasets (MIMIC-CXR, CheXpert, VinDr, Chest ImaGenome Gold).
+  - **Result:** Improvements of 8–42% across evaluation measures on the main datasets and 13.5–78.29% (mean 39.98%) on Chest ImaGenome Gold. (Size/cost: applies to any generator; the APO stage is model-agnostic.)
+  - **Watch:** gains are metric-specific and the baselines are weaker than 2026 leaders.
+
+---
+
+## Part 2. RL methods: algorithms, rewards and decoding
+
+General methods that v2's training and decoding draw on, mostly tested outside medicine. **172 papers.**
+
+### Policy optimisation, critics and credit assignment
+
+- `R076` · **[S3AC](https://arxiv.org/abs/2610.35518)** · Shen et al., 2026-10-26 · arXiv 2610.35518 (Oct 2026) · **in v2: E24**
+  - **What:** a recipe for training the critic (token-level advantages, prompt baselines) plus difficulty-aware prompt sampling that skips wasted prompts before generation. Tested from 1.5B to 397B.
+- `R077` · **[RL or Data?](https://arxiv.org/abs/2610.25812)** · arXiv 2610.25812 (Oct 2026) · **in v2: E33**
+  - **What:** Pre-registered 6-arm comparison, GRPO vs RFT with a 27-run hyperparameter sweep, Qwen3-4B-Base, LoRA
+- `R078` · **[DARA](https://arxiv.org/abs/2610.00574)** · arXiv 2610.00574 (Oct 2026) · **in v2: E17**
+  - **What:** Density-aware aggregation: inverse-sqrt correction for how often each objective is active, after per-reward normalisation.
+  - **Result:** Up to 26% fewer steps for format compliance, 65% fewer for length, vs GDPO.
+- `R079` · **[QGLAS](https://arxiv.org/abs/2609.34718)** · arXiv 2609.34718 (Sep 2026) · **in v2: E20**
+  - **What:** Length control that isolates the length signal, restricts where it acts, and scales it to local quality.
+  - **Result:** Better quality–length trade-off across models and reward sources.
+- `R080` · **[SD-GRPO](https://arxiv.org/abs/2606.09871)** · Kim et al., 2026-06-02 · arXiv 2606.09871 (Jun 2026) · **in v2: E26**
+  - **What:** per-segment verifiable rewards, z-normalised across the group, give a vector of advantages instead of one scalar. Tested on long-form vision-language tasks.
+- `R081` · **[POISE](https://arxiv.org/abs/2605.07579)** · Choi et al., 2026-05-08, NeurIPS 2026 · arXiv 2605.07579 (May 2026) · **in v2: E24**
+  - **What:** a small probe on the policy's own hidden states predicts the baseline. Predicting across rollouts keeps the gradient unbiased.
+- `R082` · **[GenAC](https://arxiv.org/abs/2604.10701)** · Shan et al., 2026-04-12 · arXiv 2604.10701 (Apr 2026) · **in v2: E24**
+  - **What:** the critic reasons step by step before it outputs a value, and in-context conditioning keeps it calibrated to the current actor. No number in the abstract.
+- `R083` · **[PGPO](https://arxiv.org/abs/2604.01840)** · Ye et al., 2026-04-02 · arXiv 2604.01840 (Apr 2026) · **in v2: E27**
+  - **What:** reweights each token's advantage by how much it depends on the image (the KL between outputs with and without the image). +18.7% on average across seven benchmarks on Qwen2.5-VL.
+- `R084` · **[OAPL](https://arxiv.org/abs/2602.19362)** · Ritter et al., 2026-02-22 · arXiv 2602.19362 (Feb 2026) · **in v2: E41**
+  - **What:** off-policy RL with a lagged inference policy and no importance sampling. Matches DeepCoder with 3× fewer generations.
+- `R085` · **[AERO](https://arxiv.org/abs/2602.14338)** · arXiv 2602.14338 (Feb 2026) · **in v2: E29**
+  - **What:** Adaptive rollout reallocation with Bayesian estimation to avoid group-gradient dead zones.
+  - **Result:** ~2× fewer FLOPs, ~1.9× faster, better Pass@8.
+- `R086` · **[AT-RL](https://arxiv.org/abs/2602.11455)** · arXiv 2602.11455 (Feb 2026) · **in v2: E27**
+  - **What:** attention-graph connectivity between modalities rescales sequence advantages.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R087` · **[Plasticity vs Rigidity](https://arxiv.org/abs/2601.06677)** · arXiv 2601.06677 (Jan 2026) · **in v2: E10**
+  - **What:** Micro-budget (24 h, one A40) study of adapter rank vs base-model specialisation.
+  - **Result:** High rank (r=256) makes generalists improve; specialised Qwen3-0.6B collapses.
+- `R088` · **[Shrinkage baselines](https://arxiv.org/abs/2511.03710)** · arXiv 2511.03710 (Nov 2025) · **in v2: E30**
+  - **What:** Stein-type shrinkage estimator mixes the per-prompt mean with the cross-prompt mean as the RLVR baseline.
+  - **Result:** Provably lower-variance gradient; drop-in, no new hyperparameters.
+- `R089` · **[AsyPPO](https://arxiv.org/abs/2510.01656)** · Liu et al., 2025-10-02 · arXiv 2510.01656 (Oct 2025) · **in v2: E24, E25**
+  - **What:** several mini-critics, each trained on its own shard of prompts. Where they disagree, advantages are masked.
+- `R090` · **[GRPO](https://arxiv.org/abs/2402.03300)** · Shao et al., preprint, 2024 · arXiv 2402.03300 (Feb 2024) · **in v2: E23**
+  - *DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models*
+  - **What:** Introduces Group Relative Policy Optimization, a PPO variant that "foregoes the critic model, instead estimating the baseline from group scores". It samples a group of outputs per prompt and uses the group's reward statistics as the baseline.
+  - **Result:** DeepSeekMath-Instruct 7B before → after GRPO: GSM8K 82.9% → 88.2%, MATH 46.8% → 51.7%, using only a subset of the instruction-tuning data (Sec. 1, contributions).
+  - **Watch:** The 2024 loss has length and difficulty biases (C3), and its KL term needs a frozen reference copy. Use the corrected 2025 forms (C2, C3), not the original.
+- `R091` · **[PAC](https://arxiv.org/abs/2612.10857)** · Shan et al. · arXiv 2612.10857 (Dec 2026) · **in v2: E24**
+  - *Proximal Actor-Critic*
+  - **What:** trains an LLM critic with binary cross-entropy on a [0, 1] reward, anchored to its previous predictions (soft target (β·v_old + R)/(1 + β), β = 3), with GAE at λ = 0.9. Maths: METHODS §3.3.
+  - **Result:** in-distribution accuracy 97.2% against GRPO's 93.9%; 2.1–3.7× fewer rollouts and 1.5–2.4× fewer H100-hours to reach GRPO's level (multi-turn search, Qwen3).
+  - **Watch:** one task family (search agents); large models.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R092` · **[GRPO's policy-gradient foundations](https://arxiv.org/abs/2606.29238)** · Mishra · ICML 2026 FoGen workshop · arXiv 2606.29238 (Jun 2026) · **in v2: E26**
+  - *On the Policy Gradient Foundations of Group Relative Policy Optimization: Credit Assignment, Gradient Sparsity, and Rank Collapse*
+  - **What:** derives GRPO from the policy-gradient theorem: with an outcome-only reward every token of a sample shares one advantage; the advantages sum to zero with covariance −σ²/G; a group's gradient has low effective rank. Maths: METHODS §4.
+  - **Result:** effective gradient rank about 2 for G = 2, 4 and 8 (Nemotron-4B, GSM8K, 3 seeds); no accuracy comparison.
+  - **Watch:** theory first; one model, one dataset.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R093` · **[ARG](https://arxiv.org/abs/2612.11646)** · Zhang et al. · arXiv 2612.11646 (Dec 2026) · **in v2: E27**
+  - *Outcome-Gated Reread Credit: Zero-Hyperparameter Token-Level Credit Assignment for Grounded RLVR*
+  - **What:** in failed but well-formed samples, scales each token's negative advantage by a frozen tagger's probability that the token is unsupported (w = 1 + p − p̄), so the correct facts of a failed answer are penalised less. Maths: METHODS §4.4.
+  - **Result:** Qwen2.5-1.5B, 12 paired seeds: all-fact accuracy 75.29% against 67.88% for Dr. GRPO, commission errors 18.83% against 27.42%; 1.39% overhead.
+  - **Watch:** not significant on Qwen2.5-3B, worse on Llama-3.2-3B (from a summary); needs a trained tagger.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R094` · **[OAR](https://arxiv.org/abs/2601.07408)** · Li et al. · arXiv 2601.07408 (Jan 2026) · **in v2: E27**
+  - *Outcome-Grounded Advantage Reshaping for Fine-Grained Credit Assignment in Mathematical Reasoning*
+  - **What:** reweights GRPO's advantage per token by the token's influence on the final answer, by masking (OAR-P) or by an embedding gradient (OAR-G), through PGPO's gate (τ 0.4, β 2). Maths: METHODS §4.3.
+  - **Result:** Qwen2.5-Math-7B average 59.5 (OAR-P) and 59.2 (OAR-G) against GRPO's 57.3; 4.2× and 1.4× the cost per token.
+  - **Watch:** maths only; a report has no single final answer.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R095` · **[FRPO](https://arxiv.org/abs/2601.10201)** · Yao et al. · arXiv 2601.10201 (Jan 2026) · **in v2: E32**
+  - *Future-KL Regularized GRPO: Process-Level Credit Assignment from f-Divergence Regularization*
+  - **What:** moves the KL penalty from the loss into the advantage, as the summed KL of the current and all later tokens (A − β Σ_(j≥t) δ_j). Maths: METHODS §2.9.
+  - **Result:** Qwen3-30B-A3B pass@16 on AIME25 45.23 against 27.45 for GRPO without KL; higher entropy and less drift (from a summary).
+  - **Watch:** large models and maths only.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R096` · **[Reward-dependent sampling](https://arxiv.org/abs/2612.14065)** · Zhang · arXiv 2612.14065 (Dec 2026) · **in v2: E29**
+  - *Which Way Does the Bias Go? The Implied Objectives of Reward-Dependent Sampling in RLVR*
+  - **What:** uses Wald's identity to find the objective each sampling rule climbs: sampling until both outcomes appear climbs logit(p) − p, DAPO's refill keeps the relative weights, GRPO without ÷std climbs (G − 1)p. Maths: METHODS §6.1.
+  - **Result:** GSM8K sampled accuracy 0.726 against GRPO's 0.672; MATH500 pass@1 0.463 against 0.382 under a sample cap (Qwen2.5-Math-1.5B with LoRA; from a summary).
+  - **Watch:** binary rewards; v2's are continuous.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R097` · **[Base vs RL contributions](https://arxiv.org/abs/2612.00364)** · Sikora · arXiv 2612.00364 (Nov 2026) · **in v2: E33, E21**
+  - *Separating Base-Model and RL Contributions to Math Reasoning Gains*
+  - **What:** controls for GRPO's gain: weight noise of matched size, the base model's alternative tokens, RFT, and an entropy gate that lets GRPO change only the base model's most uncertain positions.
+  - **Result:** the 20% entropy gate keeps 67–85% of GRPO's GSM8K gain (random positions: 25–38%); RFT gains at most a third as much as GRPO (Qwen2.5-1.5B, Gemma-3-1B, Llama-3.2-1B).
+  - **Watch:** GSM8K only.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R098` · **[Carat](https://arxiv.org/abs/2612.05757)** · Nguyen et al. · arXiv 2612.05757 (Dec 2026) · **in v2: E41**
+  - *Carat: Contrast-Aware Token-Normalized Rollout Allocation for Efficient Group-Relative Policy Optimization*
+  - **What:** spends rollouts in waves on the prompts with the most expected contrast per generated token (C = k(n − k)/n, a Beta posterior on each success rate). Maths: METHODS §6.2.
+  - **Result:** +5.0 to +6.1 points over GRPO across four backbones and six maths benchmarks; 2.4–3.0× faster to GRPO's accuracy.
+  - **Watch:** pass/fail rewards; continuous rewards need the group variance instead.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R099` · **[LOCAL](https://arxiv.org/abs/2612.04462)** · Huo et al. · arXiv 2612.04462 (Dec 2026)
+  - *Local: Local-Curvature Advantage Logit Regression for Scalable Policy Optimization*
+  - **What:** fits the policy's logits to a mirror-descent target (old logits plus η times the advantage), with the per-state offset solved in closed form.
+  - **Result:** strong on Atari and Procgen; on language models only comparable to PPO and GRPO (Llama-3.2-3B MATH500 60.68 against 58.77, from a summary).
+  - **Watch:** no clear gain for language models.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R100` · **[GRPO-VPS](https://arxiv.org/abs/2604.20659)** · Wang et al. · arXiv 2604.20659 (Apr 2026)
+  - *GRPO-VPS: Enhancing Group Relative Policy Optimization with Verifiable Process Supervision for Effective Reasoning*
+  - **What:** adds to each segment's advantage the change in the policy's probability of the reference answer (α = 1.2); segments are cut at high-entropy tokens. Maths: METHODS §4.5.
+  - **Result:** Pass@1 43.6 against GRPO's 41.0 on Qwen2.5-Math-1.5B, with 11% fewer tokens; AIME24 lower (15.0 against 18.3).
+  - **Watch:** needs a short reference answer, so it does not suit reports.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R101` · **[CSPO](https://arxiv.org/abs/2610.25092)** · arXiv 2610.25092 (Oct 2026)
+  - *Conformal Prediction-Enabled Sequence-level Policy Optimization for Reasoning Language Models*
+  - **What:** sets sequence-level clipping bounds adaptively from recent training statistics, with conformal prediction.
+  - *Read from a search snippet only (round 11); check the abstract before relying on it.*
+- `R102` · **[Distribution-Guided Policy Optimization](https://arxiv.org/abs/2605.03327)** · arXiv 2605.03327 (May 2026)
+  - **What:** fine-grained credit assignment guided by the output distribution.
+  - *Read from a search snippet only (round 11); check the abstract before relying on it.*
+- `R103` · **[Execution-grounded credit](https://arxiv.org/abs/2603.16158)** · arXiv 2603.16158 (Mar 2026)
+  - *Execution-Grounded Credit Assignment for GRPO in Code Generation*
+  - **What:** concentrates GRPO's advantage on the first semantically divergent span; no critic, auxiliary loss or learned verifier.
+  - *Read from a search snippet only (round 11); check the abstract before relying on it.*
+- `R104` · **[GRPO in classical RL](https://arxiv.org/abs/2511.03527)** · arXiv 2511.03527 (Nov 2025)
+  - *Learning Without Critics? Revisiting GRPO in Classical Reinforcement Learning Environments*
+  - **What:** finds that group-normalised episode scores can only centre the return distribution, so critic-free methods struggle to assign credit within a trajectory.
+  - *Read from a search snippet only (round 11); check the abstract before relying on it.*
+- `R105` · **[GRPO-λ](https://arxiv.org/abs/2510.00194)** · arXiv 2510.00194 (Oct 2025)
+  - *GRPO-λ: Credit Assignment improves LLM Reasoning*
+  - **What:** eligibility traces for token-level credit inside critic-free GRPO; reports 30–40% more improvement than GRPO on maths benchmarks.
+  - *Read from a search snippet only (round 11); check the abstract before relying on it.*
+- `R106` · **[Critical batch size](https://arxiv.org/abs/2612.07110)** · arXiv 2612.07110 (Dec 2026)
+  - **What:** for on-policy GRPO, adding prompts sustains near-linear step savings "to substantially larger batch sizes" than adding generations per prompt. Used in the Takeaways.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R107` · **[RFPO](https://arxiv.org/abs/2611.38446)** · arXiv 2611.38446 (Nov 2026)
+  - **What:** GRPO "degrades" when batches are reused or rollouts come from a separate engine, and "collapses on coding". It replaces the ratio with reward-weighted maximum likelihood plus z-score advantages, negative samples and a per-token trust region.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R108` · **[TARS](https://arxiv.org/abs/2611.37281)** · arXiv 2611.37281 (Nov 2026)
+  - **What:** GRPO's gains do not reach tail classes; it rescales advantages for under-represented classes. Relevant to rare findings; passed to the medical-RL researcher.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R109` · **["Beyond Sharpening"](https://arxiv.org/abs/2611.37158)** · arXiv 2611.37158 (Nov 2026)
+  - **What:** argues that GRPO's sharpening comes from its own pass@1 objective.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R110` · **[MSPO](https://arxiv.org/abs/2611.32687)** · arXiv 2611.32687 (Nov 2026)
+  - **What:** trains the vision encoder on its own perception-based advantage instead of the outcome advantage. Relevant only if we unfreeze the encoder.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R111` · **["What Broke & Why"](https://arxiv.org/abs/2611.10844)** · arXiv 2611.10844 (Nov 2026)
+  - **What:** a practitioner reference on GRPO failures, MoE and rollout engines. Not a study.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R112` · **[C-GRPO](https://arxiv.org/abs/2611.05591)** · NeurIPS 2026, round-1 note C-list. · arXiv 2611.05591 (Nov 2026)
+  - **What:** conformal stopping rules for adaptive rollout budgets, with a finite-sample coverage guarantee. For the conformal-prediction researcher.
+  - **Result:** not extracted. (Size/cost: free at inference.)
+  - **Watch:** it controls the *stopping* decision, not the output's correctness.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R113` · **[L2RR](https://arxiv.org/abs/2611.00586)** · arXiv 2611.00586 (Nov 2026)
+  - **What:** Learns the prompt-sampling distribution from limited feedback to cut rollout cost.
+  - **Result:** Qwen2.5-Math-1.5B: 47.7 → 50.3 with rollouts cut 7.6M → 3.0M.
+- `R114` · **[P2T](https://arxiv.org/abs/2610.18704)** · Wu et al., CVPR 2026 · arXiv 2610.18704 (Oct 2026)
+  - **What:** attributes a process reward to individual tokens with one gradient pass and no reward-model training. +11.5% on AIME24 (Qwen2.5-Math-7B).
+- `R115` · **[TAPO](https://arxiv.org/abs/2610.13020)** · arXiv 2610.13020 (Oct 2026)
+  - **What:** Trajectory-aware ratio plus length-aware dynamic clipping
+- `R116` · **[GPPO](https://arxiv.org/abs/2610.13015)** · arXiv 2610.13015 (Oct 2026)
+  - **What:** Trust region as a general f-divergence (KL, χ², TV, Hellinger); DAPO and DPPO are special cases
+- `R117` · **[KLPO](https://arxiv.org/abs/2610.08963)** · arXiv 2610.08963 (Oct 2026)
+  - **What:** anchors the KL term at the sampler and needs no importance weights. Built for asynchronous agents, so not kept.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R118` · **[Sampling-SFT](https://arxiv.org/abs/2610.02140)** · arXiv 2610.02140 (Oct 2026)
+  - **What:** MCMC resampling of expert traces, then plain SFT
+- `R119` · **[StepRS-GRPO](https://arxiv.org/abs/2610.00661)** · arXiv *, * v2, Oct 2026 · arXiv 2610.00661 (Oct 2026)
+  - *2610.00661*
+  - **What:** For diffusion LLMs, varies the risk coefficient of the group-advantage transformation across denoising states; for binary rewards this is a prompt- and state-dependent rescaling of centred advantages.
+  - **Result:** Improves pass@1 and pass@k coverage over centred GRPO while increasing answer diversity, across several dLLM backbones. (Size/cost: same trainer.)
+  - **Watch:** diffusion LMs only.
+- `R120` · **[CorrGRPO](https://arxiv.org/abs/2609.36820)** · arXiv 2609.36820 (Sep 2026)
+  - **What:** Decorrelates per-reward advantages before aggregation.
+  - **Result:** 63.38 → 67.61 all-exact on RLLA-4K; +2.7 avg points.
+- `R121` · **[ACPO](https://arxiv.org/abs/2609.36816)** · arXiv 2609.36816 (Sep 2026)
+  - **What:** Clips ratio × advantage instead of the ratio; equivalent to gradient clipping, with a proof
+- `R122` · **[2609.29664](https://arxiv.org/abs/2609.29664)** · arXiv 2609.29664 (Sep 2026)
+  - **What:** when to spend reasoning tokens and when not. Background for keeping the writer's thinking off.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R123` · **[DSec](https://arxiv.org/abs/2609.22978)** · arXiv 2609.22978 (Sep 2026)
+  - **What:** 19 Sep 2026). Sandbox infrastructure for agentic RL; I read the metadata only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R124` · **[DeepSeek-V4.1-Flash](https://arxiv.org/abs/2609.19969)** · DeepSeek-AI et al. · arXiv 2609.19969 (Sep 2026)
+  - *DeepSeek-V4.1-Flash: Pushing the Limits of KV Cache Compression*
+  - **What:** A multimodal MoE with a 552B backbone. A Causal Encoder-Decoder design activates 16B parameters per token in decoding and 8B in prefill.
+  - **Result:** global KV cache → 890 bytes/token, about 1/4 of V4-Flash · persistent KV cache → about 1/8 of V4-Flash · pre-training → 45T multimodal tokens (abstract).
+  - **Watch:** These are descriptions of infrastructure; I captured no ablations. A 9× token cut on chest X-rays is untested.
+- `R125` · **[TIAO](https://arxiv.org/abs/2609.16748)** · arXiv 2609.16748 (Sep 2026)
+  - **What:** weights advantages by token importance for summarization, the closest text-generation analogue to reports. Not kept: early work on one dataset.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R126` · **[BPO](https://arxiv.org/abs/2609.15987)** · arXiv 2609.15987 (Sep 2026)
+  - **What:** Bellman-form critic-free, trajectory-level: 50.5 avg vs CISPO 47.4
+- `R127` · **[SA-MRPO](https://arxiv.org/abs/2608.16072)** · arXiv 2608.16072 (Aug 2026)
+  - **What:** Standardise each reward, then discount saturated objectives by batch-level headroom.
+  - **Result:** Beats GDPO on the harder objective in 12/15 comparisons, up to +5 AIME24.
+- `R128` · **[u-OPSD](https://arxiv.org/abs/2608.06296)** · arXiv 2608.06296 (Aug 2026)
+  - **What:** Majority vote as privileged context, distil on disagreements only
+- `R129` · **[Pass@k inversion](https://arxiv.org/abs/2607.20543)** · arXiv 2607.20543 (Jul 2026)
+  - **What:** ordinary GRPO loses rare correct trajectories on boundary prompts; Per-Problem Base Anchoring keeps them. Single author.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R130` · **[Canon](https://arxiv.org/abs/2607.13643)** · arXiv 2607.13643 (Jul 2026)
+  - **What:** Consensus-anchored self-distillation, no labels
+- `R131` · **[RIPO](https://arxiv.org/abs/2607.10169)** · arXiv 2607.10169 (Jul 2026)
+  - **What:** Isometric update on the policy manifold instead of Euclidean clipping
+- `R132` · **[DSpark](https://arxiv.org/abs/2607.05147)** · arXiv 2607.05147 (Jul 2026)
+  - **What:** 6 Jul 2026; DeepSpec, MIT; Qwen3-4B drafter). Semi-autoregressive speculative drafting with confidence-scheduled verification; per-user generation 60–85% faster than MTP-1 at matched throughput in V4 serving (abstract).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R133` · **[EAPO](https://arxiv.org/abs/2606.30420)** · Lu et al., 2026-06-29 · arXiv 2606.30420 (Jun 2026)
+  - **What:** injects actions from an earlier RL-trained policy at critical rollout points. Gains over RLVR baselines with Qwen-2.5-Math-7B and Qwen-3-8B.
+- `R134` · **[A Survey of Reinforcement Learning for LLMs under Data Scarcity](https://arxiv.org/abs/2606.21943)** · ACL 2026 long, aclangthology 2026.acl-long.1045; · arXiv 2606.21943 (Jun 2026)
+  - **What:** -
+  - **Result:** curriculum table (E2H, Re-Schedule, DARS, R³, MARGE, FR3E, DELTA-Code, SRL) with the mechanism of each. (Size/cost: —)
+  - **Watch:** surveys; the RL-for-RRG slot is nearly empty in both, which is itself the gap this paper fills.
+- `R135` · **[DeepSeek-V4](https://arxiv.org/abs/2606.19348)** · DeepSeek-AI et al. · arXiv 2606.19348 (Jun 2026)
+  - *DeepSeek-V4: Towards Highly Efficient Million-Token Context Intelligence*
+  - **What:** The architecture mixes Compressed Sparse Attention with Heavily Compressed Attention, uses mHC residuals and the Muon optimiser, and supports a 1M-token context (abstract). In post-training:
+  - **Result:** V4-Pro → 1.6T total / 49B active; V4-Flash → 284B / 13B; pre-training → >32T tokens; at 1M context, V4-Pro needs 27% of the single-token FLOPs and 10% of the KV cache of V3.2 (abstract). I captured no ablation numbers for OPD or the GRM.
+  - **Watch:** OPD is close to an SFT/distillation objective, which other researchers cover; it is listed here only as DeepSeek's merge step.
+- `R136` · **[Overtraining lens](https://arxiv.org/abs/2606.15455)** · arXiv 2606.15455 (Jun 2026)
+  - **What:** restricting updates to problems with zero observed successes lifts Pass@256 above the base model; proposes Bayesian Boundary Gating.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R137` · **[OWPO](https://arxiv.org/abs/2605.22156)** · Yang et al., PMLR v306, 2026. · arXiv 2605.22156 (May 2026)
+  - *One-Way Policy Optimization for Self-Evolving LLMs*
+  - **What:** Decouples optimisation direction (set by the verifier) from magnitude (set by the reference policy): accelerates alignment where the policy lags the reference, locks gains where it leads. Iterative reference updates create a "ratchet effect".
+  - **Result:** Beats DAPO, OPD and MOPD; breaks the "fixed prior" bottleneck without an external reference model. (Size/cost: one policy, no reference kept.)
+  - **Watch:** brand-new, text-only, no replication yet.
+- `R138` · **[RDPO](https://arxiv.org/abs/2605.13641)** · arXiv 2605.13641 (May 2026)
+  - **What:** Magnitude-aware quantile normalisation plus Mahalanobis whitening per reward subspace, for binary/fractional/continuous rewards.
+  - **Result:** Best IFEval/SOP-Maze among compared models.
+- `R139` · **[2605.10325](https://arxiv.org/abs/2605.10325)** · arXiv 2605.10325 (May 2026)
+  - **What:** `SC-GRPO` (2606.18810), `SMOPD` (2608.03092), `Self-Credit` (2610.28388),
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R140` · **[Perceval](https://arxiv.org/abs/2604.24583)** · arXiv 2604.24583 (Apr 2026)
+  - **What:** a perception-centred process reward model with token-level error grounding.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R141` · **[Replay study](https://arxiv.org/abs/2604.08706)** · arXiv 2604.08706 (Apr 2026)
+  - **What:** Systematic study of replay buffers: staleness–variance vs diversity vs generation cost.
+  - **Result:** A good buffer saves up to 40% of the compute to a given accuracy.
+- `R142` · **[RL over a controlled vocabulary](https://arxiv.org/abs/2603.11938)** · arXiv 2603.11938 (Mar 2026)
+  - **What:** Rad-ReStruct F1 34.4). RadHiera (2511.10065) constrains label *sets* but still writes free text.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R143` · **[GR³](https://arxiv.org/abs/2603.10535)** · arXiv 2603.10535 (Mar 2026)
+  - **What:** Multiplicative group-relative reward rescaling with advantage-aware calibration against length inflation.
+  - **Result:** 7B: 39.4 → 46.9 while tokens fall 14,032 → 8,582.
+- `R144` · **[VCPO](https://arxiv.org/abs/2602.17616)** · arXiv 2602.17616 (Feb 2026)
+  - **What:** Variance-controlled policy optimisation: LR scales with effective sample size, plus a closed-form minimum-variance baseline for off-policy data.
+  - **Result:** Stable at 128 off-policy steps; matches synchronous accuracy 2.5× faster.
+- `R145` · **[LACONIC](https://arxiv.org/abs/2602.14468)** · arXiv 2602.14468 (Feb 2026)
+  - **What:** Length-aware constrained RL: a length cost whose scale is a dual variable adapted online, with a guarantee.
+  - **Result:** 50.28 vs 51.06 pass@1 at −52% length; −71% on another model.
+- `R146` · **[iGRPO](https://arxiv.org/abs/2602.09000)** · arXiv 2602.09000 (Feb 2026)
+  - **What:** GRPO with the model's own drafts as self-feedback. Maths benchmarks only.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R147` · **[DPPO](https://arxiv.org/abs/2602.04879)** · arXiv 2602.04879 (Feb 2026)
+  - **What:** Total-variation trust ball with a sequence-level divergence estimate; SOTA AlpacaEval 2.0
+- `R148` · **[GBMPO](https://arxiv.org/abs/2602.04380)** · arXiv 2602.04380 (Feb 2026)
+  - **What:** Bregman mirror maps instead of KL: GSM8K 86.7 vs 81.2 for Dr. GRPO, with 36% shorter responses
+- `R149` · **[TinyLoRA](https://arxiv.org/abs/2602.04118)** · arXiv 2602.04118 (Feb 2026)
+  - **What:** LoRA below rank 1, down to a single trained parameter, for GRPO.
+  - **Result:** Qwen2.5-7B GSM8K 76 → 95 training 10k params.
+- `R150` · **[SDPO](https://arxiv.org/abs/2601.20802)** · Hübotter et al., PMLR v306, 2026 ("Reinforcement Learning via Self-Distillation"). · arXiv 2601.20802 (Jan 2026)
+  - *Reinforcement Learning via Self-Distillation*
+  - **What:** Treats the current model conditioned on tokenised feedback as a self-teacher and distils its feedback-informed next-token predictions back into the policy, converting feedback into a dense signal with no external teacher or reward model.
+  - **Result:** Improves sample efficiency and final accuracy over strong RLVR baselines on scientific reasoning, tool use and LiveCodeBench v6. (Size/cost: one extra conditioned forward pass per rollout.)
+  - **Watch:** needs feedback text; the mechanism overlaps with R12 and S4 — pick one.
+- `R151` · **[DeepSeek-OCR 2](https://arxiv.org/abs/2601.20552)** · arXiv 2601.20552 (Jan 2026)
+  - **What:** 28 Jan 2026; code, Apache-2.0). The new encoder swaps CLIP for Qwen2-0.5B with causal queries that reorder visual tokens.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R152` · **[OPSD](https://arxiv.org/abs/2601.18734)** · arXiv 2601.18734 (Jan 2026)
+  - **What:** Per-token KL to the same model conditioned on a verified trace
+- `R153` · **[Engram](https://arxiv.org/abs/2601.07372)** · arXiv 2601.07372 (Jan 2026)
+  - **What:** v2 12 Jul 2026; code, Apache-2.0). A hashed N-gram lookup memory with context-aware gating.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R154` · **[mHC](https://arxiv.org/abs/2512.24880)** · arXiv 2512.24880 (Dec 2025)
+  - **What:** 31 Dec 2025). Sinkhorn-Knopp projects the residual mixing matrices onto doubly stochastic matrices; 6.7% extra time at n = 4; ahead of the baseline on most of 8 benchmarks at 27B (Table 4 caption); used in V4/V4.1.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R155` · **[GRPO stabilisers](https://arxiv.org/abs/2512.02556)** · DeepSeek-AI et al. · arXiv 2512.02556 (Dec 2025)
+  - *DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models*
+  - **What:** It adds four fixes to GRPO:
+  - **Result:** post-training budget → >10% of the pre-training cost (§1) · agentic task synthesis → >1,800 environments, 85,000 prompts (§1) · §3.1 gives no ablation numbers for the four fixes.
+  - **Watch:** The evidence is descriptive and comes from a 685B MoE at very long lengths. On a dense 4B with one on-policy update per batch, the masking and Keep Routing may have no effect.
+- `R156` · **[Variance-aware baselines](https://arxiv.org/abs/2511.23310)** · arXiv 2511.23310 (Nov 2025)
+  - **What:** Theory of baseline choice under a KL term, plus an SNR-driven adaptive learning rate.
+  - **Result:** Identifies when the prompt-mean baseline and a fixed LR are suboptimal.
+- `R157` · **[Self-verification](https://arxiv.org/abs/2511.22570)** · Shao et al., technical report (arXiv), 2025 · arXiv 2511.22570 (Nov 2025)
+  - *DeepSeekMath-V2: Towards Self-Verifiable Mathematical Reasoning*
+  - **What:** A verifier is trained with GRPO to list the issues in a proof and then score it 1, 0.5 or 0 against rubrics, matching expert scores (§2.1.1). A verifier can earn full reward with the right score while inventing issues.
+  - **Result:** verifier analyses on the validation split → meta-verifier quality score = 0.85 → 0.96, with unchanged score accuracy (§2.1.2) · Putnam 2024 → 118/120 (abstract) · IMO 2025 → P1–P5 solved, 83.3% of points; CMO 2024 → 73.8% (§3.3.3, high-compute search table).
+  - **Watch:** Their models are 685B and trained on expert-labelled proofs. Ours would be ≤4B and trained on automatic labels, so the verifier is weaker and easier to game (see J3, R1 Suppl. B.5).
+- `R158` · **[Qwen's later SAPO](https://arxiv.org/abs/2511.20347)** · arXiv 2511.20347 (Nov 2025)
+  - **What:** replaces GSPO's hard clip with a soft gate.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R159` · **[CuMa](https://arxiv.org/abs/2511.04902)** · arXiv 2511.04902 (Nov 2025)
+  - **What:** Label-free RL for weak small models: difficulty-binned curriculum + majority-vote masking.
+  - **Result:** Qwen2.5-0.5B Math500 23.4 → 32.8; TTRL collapses to 0.0 at 0.5B.
+- `R160` · **[FP16 vs BF16](https://arxiv.org/abs/2510.26788)** · arXiv 2510.26788 (Oct 2025)
+  - **What:** BF16 rounding breaks the consistency between training and inference, and switching to FP16 removes the mismatch. Cheap to try, but a single study.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R161` · **[Ring-1T](https://arxiv.org/abs/2510.18855)** · arXiv 2510.18855 (Oct 2025)
+  - **What:** the source of masked importance sampling (MIS), which is in 6 frameworks (C9). Not kept: trillion-parameter scale.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R162` · **[Visual-token compression](https://arxiv.org/abs/2510.18234)** · Wei et al., technical report (arXiv), 2025 · arXiv 2510.18234 (Oct 2025)
+  - *DeepSeek-OCR: Contexts Optical Compression*
+  - **What:** It measures how many text tokens can be decoded from a given number of vision tokens. The encoder, DeepEncoder (≈380M), chains SAM-base (80M, window attention) → a 16× convolutional compressor → CLIP-large (300M, global attention), so a high-resolution page yields few tokens.
+  - **Watch:** Reading printed text is not the same as spotting subtle findings; small nodules, lines and tubes may be lost under heavy compression.
+- `R163` · **[ScaleRL](https://arxiv.org/abs/2510.13786)** · Khatri et al., ICLR 2026 · arXiv 2510.13786 (Oct 2025)
+  - *The Art of Scaling Reinforcement Learning Compute for LLMs*
+  - **What:** A study of more than 400,000 GPU-hours that fits sigmoidal compute–performance curves to RL runs. It ablates loss type, logit precision, loss aggregation, advantage normalisation, filtering, curriculum and the asynchronous off-policy setup, and finds that most of these choices change compute efficiency rather than the …
+  - **Result:** Each leave-one-out ablation costs 16,000 GPU-hours, and one run is scaled to 100,000 GPU-hours with predicted validation performance (abstract, Sec. 4). App. A.17 compares the losses:
+  - **Watch:** The rewards are verifiable math and code, at 8B and above. The conclusions about the ceiling may not carry over to a 1–4B report generator trained on dense similarity rewards.
+- `R164` · **[R3](https://arxiv.org/abs/2510.11370)** · arXiv 2510.11370 (Oct 2025)
+  - **What:** R3 (ICML 2026) reports beating GSPO on MoE stability.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R165` · **[SFPO](https://arxiv.org/abs/2510.04072)** · arXiv 2510.04072 (Oct 2025)
+  - **What:** GRPO with a reposition-before-update step. Maths benchmarks only.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R166` · **["Group-Relative REINFORCE Is Secretly an Off-Policy Algorithm"](https://arxiv.org/abs/2509.24203)** · arXiv 2509.24203 (Sep 2025)
+  - **What:** derives a native off-policy reading of group-relative REINFORCE, with two principles: regularise the updates and shape the data distribution. Theory; relevant if we reuse old samples.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R167` · **[2509.09177](https://arxiv.org/abs/2509.09177)** · arXiv 2509.09177 (Sep 2025)
+  - **What:** `VPR` (2605.10325), `SC-GRPO` (2606.18810), `SMOPD` (2608.03092), `Self-Credit` (2610.28388),
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R168` · **[Towards High Data Efficiency in Reinforcement Learning with Verifiable Reward](https://arxiv.org/abs/2509.01321)** · arXiv 2509.01321 (Sep 2025)
+  - **What:** Towards High Data Efficiency in Reinforcement Learning with Verifiable Reward
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R169` · **[ReST-RL](https://arxiv.org/abs/2508.19576)** · arXiv 2508.19576 (Aug 2025)
+  - **What:** ReST-EM / expert iteration as a baseline for GRPO and DAPO
+- `R170` · **["Tricks or Traps?"](https://arxiv.org/abs/2508.08221)** · arXiv 2508.08221 (Aug 2025)
+  - **What:** "a minimalist combination of two techniques" with the vanilla PPO loss beats GRPO and DAPO. Which two techniques was n/c.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R171` · **[GMPO](https://arxiv.org/abs/2507.20673)** · arXiv 2507.20673 (Jul 2025)
+  - **What:** No | n/c | token clip; the geometric mean keeps ratios in "a more stable range" | token (geometric mean) | policy (+ reference) | instability from outlier ratios; custom code
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R172` · **[GSPO](https://arxiv.org/abs/2507.18071)** · Zheng et al. (Qwen), preprint, 2025 · arXiv 2507.18071 (Jul 2025)
+  - *Group Sequence Policy Optimization*
+  - **What:** Replaces GRPO's per-token importance ratios with one sequence-likelihood ratio per response, and does "sequence-level clipping, rewarding, and optimization" (abstract). The ratio is length-normalised "to reduce the variance" (Sec. 4).
+  - **Result:** The fraction of clipped tokens differs by "two orders of magnitude" between GSPO and GRPO (GSPO clips more), yet GSPO trains more efficiently (Sec. 5, Fig. 2). Results are curves only. The abstract credits GSPO for the gains in Qwen3.
+  - **Watch:** The MoE claim is contested:
+- `R173` · **["The Invisible Leash"](https://arxiv.org/abs/2507.14843)** · arXiv 2507.14843 (Jul 2025)
+  - **What:** in their framework, which tracks which questions keep a verified solution, "the shrinkage of observed support outweighs its expansion".
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R174` · **[MGPO ablation](https://arxiv.org/abs/2507.05920)** · arXiv 2507.05920 (Jul 2025)
+  - **What:** SFT vs GRPO on vision-centric VLM tasks
+- `R175` · **[CISPO](https://arxiv.org/abs/2506.13585)** · arXiv 2506.13585 (Jun 2025)
+  - **What:** "There is no KL penalty term in CISPO" | clips the IS weights; every token keeps its gradient | token | policy only | robust default; ScaleRL's choice
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R176` · **["Beyond the 80/20 Rule"](https://arxiv.org/abs/2506.01939)** · arXiv 2506.01939 (Jun 2025)
+  - **What:** updating only the 20% of tokens with the highest entropy matches full updates on Qwen3-8B and beats them on Qwen3-32B (+11.04 AIME'25, +7.71 AIME'24). Not kept: the gain grows with model size, so little is expected at our scale.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R177` · **[NSR](https://arxiv.org/abs/2506.01347)** · arXiv 2506.01347 (Jun 2025)
+  - **What:** training only on negative samples improves the whole pass@k spectrum up to k = 256, while positive-only training improves pass@1 but hurts high k.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R178` · **[ProRL](https://arxiv.org/abs/2505.24864)** · arXiv 2505.24864 (May 2025)
+  - **What:** prolonged RL with KL control and reference resets "consistently outperform[s] base models across a wide range of pass@k". The main counterpoint to C7.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R179` · **[Entropy Mechanism](https://arxiv.org/abs/2505.22617)** · arXiv 2505.22617 (May 2025)
+  - **What:** fits R = −a·e^H + b, i.e. performance is bought by spending entropy; proposes Clip-Cov and KL-Cov. Not kept: covered by clip-higher and TRL's entropy controls.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R180` · **[DeepSeek-Prover-V2](https://arxiv.org/abs/2504.21801)** · arXiv 2504.21801 (Apr 2025)
+  - **What:** . Subgoal-decomposition cold start plus RL for Lean 4; MiniF2F-test 88.9%, PutnamBench 49/658 (abstract).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R181` · **[S-GRPO / T-SPMO](https://arxiv.org/abs/2504.20834)** · arXiv 2504.20834 (Apr 2025)
+  - **What:** Critic-free RL on a small, informative subset of output tokens, for LoRA-only memory budgets.
+  - **Result:** Qwen2-1.5B SVAMP 46 → >70; full-token GRPO under LoRA failed to beat base.
+- `R182` · **[1-shot RLVR](https://arxiv.org/abs/2504.20571)** · arXiv 2504.20571 (Apr 2025)
+  - **What:** a single example lifts Qwen2.5-Math-1.5B on MATH500 from 36.0% to 73.6%, matching a 1.2k-example set; an entropy loss helps. Not kept: math only, but it supports using a small, curated RL set.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R183` · **[RLVR boundary](https://arxiv.org/abs/2504.13837)** · Yue et al., NeurIPS 2025 (Oral), 2025 · arXiv 2504.13837 (Apr 2025)
+  - *Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?*
+  - **What:** Measures pass@k at large k across model families, six RLVR algorithms, and math, code and visual-reasoning benchmarks (abstract):
+  - **Result:** n/a. The results are pass@k curves; the claims above come from the abstract.
+  - **Watch:** Contested. ProRL (2505.24864) reports that prolonged RL with KL control and reference resets expands the boundary. 2606.15455 attributes the decline at high k to overtraining.
+- `R184` · **[RAFT / Reinforce-Rej](https://arxiv.org/abs/2504.11343)** · arXiv 2504.11343 (Apr 2025)
+  - **What:** Ablate GRPO's parts
+- `R185` · **[VL-Rethinker](https://arxiv.org/abs/2504.08837)** · arXiv 2504.08837 (Apr 2025)
+  - **What:** abstract page opened (RL for self-reflection in VLMs). Not kept: math-reasoning focus.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R186` · **[VLM-R1](https://arxiv.org/abs/2504.07615)** · Shen et al., preprint, 2025 · arXiv 2504.07615 (Apr 2025)
+  - *A Stable and Generalizable R1-style Large Vision-Language Model*
+  - **What:** A GRPO framework for VLMs, using rule-based rewards on referring-expression comprehension (REC) and open-vocabulary detection (OVD). The RL model generalises out of domain better than SFT.
+  - **Result:** Qwen2.5-VL-3B, RL vs SFT (Sec. 1; Table 2):
+  - **Watch:** The rewards are box/IoU-style and verifiable. A report reward is softer and easier to hack.
+- `R187` · **[VAPO](https://arxiv.org/abs/2504.05118)** · round-1 "checked, not kept" list. · arXiv 2504.05118 (Apr 2025)
+  - **What:** Yes, with fixes for value bias, mixed lengths and sparse reward | n/c | PPO-clip | token (GAE) | policy, critic | when a critic is affordable (60.4 on AIME 2024, Qwen 32B)
+  - **Result:** SPIRE reports VAPO retaining an advantage on Qwen2.5-7B AIME-2024 (60.4 vs 58.6) at the cost of a separate critic. (Size/cost: a critic of comparable size — the thing group RL removed.)
+  - **Watch:** irrelevant on 24 GB.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R188` · **[GPG](https://arxiv.org/abs/2504.02546)** · arXiv 2504.02546 (Apr 2025)
+  - **What:** a minimal policy-gradient baseline. Not kept: not widely included in frameworks.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R189` · **[Open-Reasoner-Zero](https://arxiv.org/abs/2503.24290)** · arXiv 2503.24290 (Mar 2025)
+  - **What:** "vanilla PPO with GAE (λ=1, γ=1) … without any KL regularization" scales on Qwen2.5-32B. Evidence for dropping KL; critic-based.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R190` · **[Dr. GRPO](https://arxiv.org/abs/2503.20783)** · Liu et al., COLM 2025 · arXiv 2503.20783 (Mar 2025)
+  - *Understanding R1-Zero-Like Training: A Critical Perspective*
+  - **What:** Shows that GRPO's objective has two biases:
+  - **Result:** AIME 2024 = 43.3% with a 7B base model, then the state of the art (abstract). All experiments ran on 8 A100 GPUs, each finishing in "about one day" (App. G).
+  - **Watch:** The evidence comes from R1-Zero-style math RL on base models. Without std scaling, advantage size follows the reward's scale, so the reward terms must be normalised (C4).
+- `R191` · **[DAPO](https://arxiv.org/abs/2503.14476)** · Yu et al., NeurIPS 2025 · arXiv 2503.14476 (Mar 2025)
+  - *An Open-Source LLM Reinforcement Learning System at Scale*
+  - **What:** Four fixes turn naive GRPO into a stable recipe for long outputs:
+  - **Result:** AIME 2024 avg@32, Qwen2.5-32B base (Table 1): naive GRPO 30 → +overlong filtering 36 → +clip-higher 38 → +soft overlong punishment 41 → +token-level loss 42 → +dynamic sampling (DAPO) 50. The reference, DeepSeek-R1-Zero-Qwen-32B, scores 47;
+  - **Watch:** Shown on math with a binary reward at 32B. With a continuous report reward, groups rarely tie exactly, so dynamic sampling matters less.
+- `R192` · **[Vision-R1](https://arxiv.org/abs/2503.06749)** · arXiv 2503.06749 (Mar 2025)
+  - **What:** 200K cold-start multimodal chain-of-thought examples, then GRPO with Progressive Thinking Suppression Training on 10K math problems; Vision-R1-7B scores 73.5% on MathVista. Not kept: needs a large cold-start set and focuses on math.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R193` · **[Visual-RFT](https://arxiv.org/abs/2503.01785)** · arXiv 2503.01785 (Mar 2025)
+  - **What:** verifiable perception rewards (e.g. IoU) with GRPO; +24.3% on one-shot fine-grained classification.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R194` · **[Sparse and compressed attention](https://arxiv.org/abs/2502.11089)** · arXiv 2502.11089 (Feb 2025)
+  - **What:** Feb 2025), DSA (V3.2), CSA+HCA (V4) and CSA2 (V4.1), built for 64k–1M-token contexts. Not kept: one study plus 1–3 priors is a few thousand tokens, and all of them need (continued) pre-training.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R195` · **[REINFORCE++](https://arxiv.org/abs/2501.03262)** · Hu et al., v1 Jan 2025 (v9 retitled *...with Global Normalization*) · arXiv 2501.03262 (Jan 2025)
+  - **What:** Keeps the critic-free REINFORCE shape but replaces prompt-level (local) advantage normalisation with batch-level global normalisation, arguing local normalisation gives inaccurate advantages, overfits, and is a biased estimator; adds a token-level KL penalty for stability.
+  - **Result:** reported more stable than GRPO and RLOO across RLHF benchmarks at 7B (see its tables). (Size/cost: no critic, no reference-model forward beyond the KL term.)
+  - **Watch:** the bias claim is about sample-level normalisation under a particular estimator; verify before repeating it as fact.
+- `R196` · **[VinePPO](https://arxiv.org/abs/2410.01679)** · Kazemnejad et al., ICML 2025 · arXiv 2410.01679 (Oct 2024)
+  - **What:** Replaces a learned value network with Monte-Carlo value estimates: from intermediate states, resample continuations and average their returns, giving per-step advantages that a single trajectory cannot provide.
+  - **Result:** better credit assignment and higher sample efficiency than PPO/GRPO at matched compute on maths (see its tables); the cost is the extra rollouts. (Size/cost: k extra rollouts per step — expensive for a 300-token report, cheap for a 3–6 step tool trajectory.)
+  - **Watch:** variance from few continuations; the estimates are biased for long horizons.
+- `R197` · **[Back to Basics](https://arxiv.org/abs/2402.14740)** · Ahmadian et al., v1 Feb 2024 · arXiv 2402.14740 (Feb 2024)
+  - **What:** Shows a REINFORCE with leave-one-out baseline over k samples per prompt — RLOO — is simpler than PPO and competitive or better on RLHF, removing the critic *and* the value-function machinery, with a token-level KL regulariser.
+  - **Result:** competitive with PPO at lower memory across TL;DR/Gemma-7B-scale experiments (see the paper's tables). (Size/cost: k forward samples per prompt, no critic.)
+  - **Watch:** RLHF preference rewards, not multi-term clinical rewards.
+- `R198` · **[PPO](https://arxiv.org/abs/1707.06347)** · arXiv 1707.06347 (Jul 2017)
+  - **What:** Yes | usual in RLHF (n/c) | token ratio clip | token (GAE) | policy, critic of "comparable size" (C1), plus reference and reward models if used | only with ample compute (see VAPO)
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R199` · **[SCST](https://arxiv.org/abs/1612.00563)** · arXiv 1612.00563 (Dec 2016)
+  - **What:** greedy-decode baseline | No | No | sequence | policy | origin of critic-free captioning RL; the baseline to beat
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R200` · **CISPO and the ScaleRL study** · round-1 note C5; MiniMax ScaleRL et al.
+  - **What:** CISPO clips importance weights so every token keeps a gradient. ScaleRL compares recipes at scale and recommends CISPO, FP32 logits at the LM head, and zero-variance filtering.
+  - **Result:** 400k GPU-hours of comparison; GSPO diverged in their runs and the MoE run did not recover. (Size/cost: cluster-scale study; the recommendations are cheap.)
+  - **Watch:** its scale is 100× ours, so only the cheap recommendations transfer.
+- `R201` · **DAPO and Dr. GRPO** · round-1 notes C2 (DAPO), C3 (Dr. GRPO).
+  - **What:** DAPO — token-level loss averaging plus clip-higher (ε_low 0.2, ε_high 0.28). Dr.
+  - **Result:** DAPO's fixes take a 32B model from 30 to 50 on AIME. TRL labels GRPO's std normalisation "not recommended". (Size/cost: one policy.)
+  - **Watch:** no VLM-with-long-text evidence; both were tuned on maths.
+- `R202` · **Forward KL predicts forgetting** · round-1 note F2.
+  - **What:** Label-free monitor — forward KL between the tuned and base policy on the new task's inputs.
+  - **Result:** R² 0.96 on a toy task, 0.71 for LLMs. (Size/cost: free under LoRA (adapter off = the base).)
+  - **Watch:** weaker for LLMs than the toy task; a monitor, not a guarantee.
+- `R203` · **HiCCR** · NeurIPS 2026 poster
+  - **What:** Reassigns credit at two levels: more weight for visually grounded tokens and for rollouts with stronger grounding.
+  - **Watch:** Search snippet only; no arXiv ID found.
+- `R204` · **JANUSPO** · AACL 2026 long papers (`2026.aacl-long.200`).
+  - **What:** Drop-in GRPO modification with asymmetric PPO clipping (ε⁺ < ε⁻, tolerating larger downward than upward updates), an asymmetric KL schedule (β_pos < β_neg) that doubles as a free entropy regulator, and a turn-weighted terminal-reward decomposition generalising single-turn CoT to multi-turn rollouts.
+  - **Result:** Qwen2.5-3B-Instruct / GSM8K: 74.8% → 84.3 ± 0.2 across 14 ablations; 7B: 85.3% → 93.6 with no hyper-parameter retuning. Reduces to GRPO exactly when n = 1. (Size/cost: one policy; no extra memory.)
+  - **Watch:** single-turn text evidence only; no VLM test.
+- `R205` · **MRPO** · Han et al., PMLR v306, 2026.
+  - **What:** Enforces an L1 constraint on policy updates instead of a KL: tolerant of low-probability actions, strictly suppressing small probability perturbations, with sparse updates and a TRPO-style monotonic improvement bound.
+  - **Result:** Doubles GRPO's gains in preference alignment; beats DAPO on mathematical reasoning; beats DPO offline using only binary rewards. (Size/cost: one policy.)
+  - **Watch:** no vision or generation evidence.
+- `R206` · **PAC** · EMNLP 2026 main, aclanthology 2026.emnlp-main.1127
+  - **What:** Task-level curriculum combining *advantage-derived learnability* with *recent reward gains*, allocated by a Bayesian Thompson-sampling controller during GRPO.
+  - **Result:** matching validation scores with fewer rollout steps, and higher final averages than random and advantage-only curricula, in both multi-level and multi-domain settings.
+  - **Watch:** needs several tasks to be worth it; two tasks may be too few.
+- `R207` · **Risk-Sensitive RL for Alleviating Exploration Collapse** · ICLR 2026
+  - **What:** Replaces the mean-reward advantage with an objective interpolating between mean and maximum reward — a drop-in change to the advantage computation.
+  - **Result:** improves pass@k on six maths benchmarks across five–six LLMs while maintaining or improving pass@1. The paper's motivating figure: from a sharply peaked policy concentrated on suboptimal rewards, standard RL collapses further and fails to reach the optimum;
+  - **Watch:** maths only; pass@k has no direct report analogue — use distinct-finding coverage at k samples as the surrogate.
+- `R208` · **SC-GRPO** · Findings of EMNLP 2026, `2026.findings-emnlp.1766`.
+  - **What:** Conditions the model on its own verified trajectories, measures the per-token KL between the original and conditioned distributions, and uses that KL as a multiplicative weight on GRPO gradients.
+  - **Result:** +8.1% over GRPO and +5.9% over DAPO across five benchmarks (maths, code, agentic), with stronger OOD; beats OPD. (Size/cost: one extra forward pass per group.)
+  - **Watch:** needs a verified trajectory, i.e. a reliable reward; with a noisy reward the "verified" set is wrong.
+- `R209` · **SFT forgets more than RL** · round-1 note F3.
+  - **What:** Compares forgetting after SFT and after GRPO at similar target gains.
+  - **Result:** Llama-3.1-8B IFEval −27.8 (SFT) vs −3.4 (GRPO); Qwen-2.5-7B MMLU −14.6 vs −0.2. Regenerating SFT data each epoch shows mild-to-no forgetting. Protection comes from on-policy data, not the KL term. (Size/cost: text models.)
+  - **Watch:** no report-generation measurement.
+- `R210` · **SPIRE** · EMNLP 2026 main (`2026.emnlp-main.1613`).
+  - **What:** Unifies partial rollouts, replay and asynchrony with segment-wise prefix importance sampling and a variance-aware Rényi-2 clip per segment; one code change (replace the per-token PPO clip), plus a 5-line online variance update.
+  - **Result:** Best in 13 of 15 method-controlled cells at 1.5B and 7B. Llama-3.1-8B: +4.9 on MATH-500 and +5.2 on AIME-2024 over GRPO; gains largest where the off-policy fraction is largest. 6.8k GPU-hours on 8×H100. (Size/cost: 1.5B and 7B;
+  - **Watch:** the clip is tuned for long CoTs; report length differs.
+- `R211` · **TOOL-CURE** · WSDM 2026
+  - **What:** Proficiency-Scaled Curriculum (easy→hard) plus Online Policy Guarding via Sample Screening, which continuously assesses rollout quality and masks dirty samples before they produce gradients.
+  - **Result:** addresses GRPO's instability from conflicting reward signals and learning from weak signals. (Size/cost: a screening pass per batch.)
+  - **Watch:** tool selection; the "dirty" definition is task-specific.
+- `R212` · **Towards High Data Efficiency in Reinforcement Learning with …** · Tang et al., ICLR 2026
+  - **What:** Data-Efficient Policy Optimization — coordinated offline and online data selection for RLVR.
+  - **Result:** using only 20% of the data, DEPO matches full-dataset training; beats Random and LearnAlign at every sampling ratio. (Size/cost: selection overhead only.)
+  - **Watch:** the selection signal is built for a binary verifiable reward; it must be rebuilt for a 7-term composite (use per-term variance, not correctness).
+
+
+### Rewards and reward hacking
+
+- `R213` · **[Rubric Dropout](https://arxiv.org/abs/2608.11669)** · arXiv 2608.11669 (Aug 2026) · **in v2: E22**
+  - **What:** Training judge up, gold judge down 3 pts (HealthBench-Hard) and 22 pts (ResearchQA)
+- `R214` · **[SDR](https://arxiv.org/abs/2606.00440)** · Gulluk et al., preprint, 2026 · arXiv 2606.00440 (Jun 2026) · **in v2: E15**
+  - *Set-Distance Rewards for Radiology Report Generation*
+  - **What:** Treats a report as an unordered set of sentence embeddings from a frozen sentence transformer. The set-to-set distance to the reference (Chamfer or Hausdorff, over cosine distance) serves as a continuous, order-independent GRPO reward.
+  - **Result:** MIMIC-CXR findings, mean over three models and 5 seeds, BERTScore / RadGraph-F1 / CheXbert-F1 (Table 2): SFT 0.316/0.202/0.495; GRPO with an exact-match reward 0.287/0.172/0.473; Chamfer reward 0.333/0.218/0.498; Hausdorff reward 0.336/0.219/0.515.
+  - **Watch:** Absolute gains are small (mean RadGraph-F1 0.202 → 0.219), BLEU, ROUGE and METEOR appear only in appendix tables, and there is no code.
+- `R215` · **[Rubric-based RL](https://arxiv.org/abs/2605.12474)** · arXiv 2605.12474 (May 2026) · **in v2: E22**
+  - **What:** With a weak verifier, reward keeps rising while true quality plateaus; exploitation rate P(incorrect \
+  - **Result:** newly credited) rises 39% → 65%
+- `R216` · **[Spurious Rewards](https://arxiv.org/abs/2506.10947)** · arXiv 2506.10947 (Jun 2025) · **in v2: E21**
+  - **What:** Random reward, Qwen2.5-Math-7B
+- `R217` · **[FORK](https://arxiv.org/abs/2610.33512)** · Ryu et al., preprint, 2026 · arXiv 2610.33512 (Oct 2026)
+  - *Eat Your Precision: Precision Objective Mitigates Reward Hacking in Rubric-based RL*
+  - **What:** It shows that a rubric-coverage reward is a recall objective. Under RL it makes answers longer and fills them with content that is unnecessary or wrong, so they lose to the base model.
+  - **Result:** Medical results (Table 1; Qwen2.5-7B-Instruct policy; evaluation graded by GPT-5.4). RubricHub-Medical test set, recall / precision / F1, win rate vs base, average length (unit not stated in the table): base 22.6 / 46.6 / 26.3, length 2,432.
+  - **Watch:** The setting is text-only medical QA with a 35B-A3B grader, which is far beyond our GPU budget inside the loop.
+- `R218` · **[GenRM scaling](https://arxiv.org/abs/2610.30765)** · Raychev et al., preprint, 2026 · arXiv 2610.30765 (Oct 2026)
+  - *Scaling Laws for Generative Reward Models*
+  - **What:** A controlled study of small generative reward models used as the online reward inside policy training (online DPO, creative writing). Judges are Qwen3 at 0.6B–14B and policies Qwen3 at 0.6B–8B.
+  - **Result:** Table 3: Answer-Only gives the higher peak policy Elo in 7 of 8 matched cells. The exception is the 0.6B policy with a 4B judge (Thinking 1048 vs Answer-Only 1013).
+  - **Watch:** Creative writing with online DPO, not GRPO on clinical text. The "gold" is a learned 32B evaluator, not humans.
+- `R219` · **[ProRubric](https://arxiv.org/abs/2609.38847)** · Liu et al., preprint (under review), 2026 · arXiv 2609.38847 (Sep 2026)
+  - *Scoring Higher, Answering Worse: Mitigating Reward Hacking in Rubric-Based RL via Protocol-Level Rubrics*
+  - **What:** It shows that additive aggregation of rubric verdicts is the weak point of rubric RL. Under a weighted sum, criteria compensate for one another, so a policy that misses the one decision that matters buys the points back with advice nobody asked for.
+  - **Result:** Section 3: "Coverage rises by five points, while appropriateness falls by twenty-eight, to less than half of where the untrained model started." Medical ablations at 4B, appropriateness / coverage, mean of 3 seeds with the second printed number read as the …
+  - **Watch:** The evidence comes from text consultation tasks, not reports. ProRubric's appropriateness is still below the untrained base, which the paper calls a Pareto trade-off. Evaluation uses LLM judges.
+- `R220` · **[CXR-RL verification](https://arxiv.org/abs/2609.31911)** · arXiv 2609.31911 (Sep 2026)
+  - **What:** Joint answer + reasoning verification: RadGraph-F1 27.9 vs 21.0 answer-only, 23.2 reasoning-only
+- `R221` · **[Medical checker trainability](https://arxiv.org/abs/2605.25988)** · arXiv 2605.25988 (May 2026)
+  - **What:** An LLM log-prob checker labelled >97% of claims "neutral" → zero gradient
+- `R222` · **[GDPO](https://arxiv.org/abs/2601.05242)** · Liu et al. (NVIDIA), technical report (preprint), 2026 · arXiv 2601.05242 (Jan 2026)
+  - *Group reward-Decoupled Normalization Policy Optimization for Multi-reward RL Optimization*
+  - **What:** Standard GRPO with several rewards sums them, then normalises within the group. The paper shows this collapses distinct reward combinations into identical advantages, which lowers the resolution of the training signal and sometimes causes early training failure.
+  - **Result:** Up to 6.3% (DeepSeek-R1-1.5B) and 2.3% (Qwen3-4B-Instruct) higher AIME accuracy than GRPO, "while keeping more responses short" (Sec. 1). GDPO also removes a GRPO training collapse in math reasoning (Fig. 5).
+  - **Watch:** NVIDIA report, not peer-reviewed. Tested on tool calling, math and code, not on text-similarity rewards.
+- `R223` · **[GDPO](https://arxiv.org/abs/2601.05242)** · Liu et al., PMLR v306, 2026 (also round-1 note C4). · arXiv 2601.05242 (Jan 2026)
+  - **What:** Shows that applying GRPO's normalisation to distinct multi-reward combinations collapses them into identical advantage values, destroying training-signal resolution and sometimes causing early failure. GDPO decouples per-reward normalisation before summing.
+  - **Result:** Consistently beats GRPO on tool calling, maths reasoning and coding reasoning, on both correctness and constraint-adherence metrics. (Size/cost: free — it is a change to the advantage computation.)
+  - **Watch:** evidence is text-only; report-like rewards untested.
+- `R224` · **[GTPO and GRPO-S](https://arxiv.org/abs/2508.04349)** · Tan et al., PMLR v306, 2026. · arXiv 2508.04349 (Aug 2025)
+  - **What:** Dynamic entropy weighting — distribute reward across tokens (GTPO) or sequences (GRPO-S) in proportion to policy entropy, giving token-specific advantages.
+  - **Result:** New SOTA on AIME and MATH-500, beating prior entropy-guided baselines. (Size/cost: small change to the advantage computation.)
+  - **Watch:** entropy-weighted rewards interact with the length guard.
+- `R225` · **[DeepSeek-R1](https://arxiv.org/abs/2501.12948)** · DeepSeek-AI et al. · arXiv 2501.12948 (Jan 2025)
+  - *DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning*
+  - **What:** R1-Zero is trained with GRPO (C1) using only rule-based accuracy and format rewards, with no SFT first (§2.2). R1 adds SFT stages and two RL stages; the second adds model-based helpful and safety rewards (§3).
+  - **Result:** R1-Zero LR 3e-6, KL 0.001, 16 samples/question, 32k→64k length. Cost 147K H800 GPU-hours total (R1-Zero 101K). Reward hacking: with a helpful reward model, reward rises while CodeForces falls (Suppl. B.5).
+  - **Watch:** All the evidence is maths and code at the ~670B scale. ε = 10 and 64k lengths are not settings to copy for short LoRA-trained reports. English-only reports may not need a language-consistency reward.
+- `R226` · **MRACL** · AAAI 2026
+  - **What:** Builds a multi-dimensional reward space by offline inference to profile each sample, then prioritises samples by capability distance, optimisation direction and historical evolution; algorithm-agnostic; the reward space is re-estimated each iteration.
+  - **Result:** 1.62× faster convergence than the best curriculum method and 2.55× faster than non-curriculum; better win rate and rule-based score. (Size/cost: an offline profiling pass plus per-iteration scoring.)
+  - **Watch:** alignment tasks; profiling cost grows with sample count.
+
+
+### Decoding and test-time methods
+
+- `R227` · **[CCS](https://arxiv.org/abs/2605.30131)** · 2026 · arXiv 2605.30131 (May 2026) · **in v2: E35**
+  - **What:** Decoder-agnostic inference-time selection. Samples a rollout pool, scores every candidate by its mean consensus with the rest of the pool under a radiology-adapted multimodal embedder (Qwen3-VL-Embed), and returns the winner.
+  - **Result:** beats single-path decoding and generic best-of-N across three datasets and several radiology MLLMs, with the clearest gains on clinical metrics. The image-grounded utility is shown to be a selection axis distinct from textual consensus.
+  - **Watch:** consensus is not correctness — a pool that is confidently wrong agrees with itself. Report selection accuracy against an oracle top-1.
+- `R228` · **[CWCD](https://arxiv.org/abs/2604.10410)** · arXiv 2604.10410 (Apr 2026) · **in v2: E36**
+  - **What:** CWCD category-wise contrastive decoding
+  - **Result:** F1-RadGraph 24.06 → 27.96, BLEU-4 4.74 → 6.60 over LLaVA-Rad; transfers to IU-Xray
+- `R229` · **[Med-VCD](https://arxiv.org/abs/2512.01922)** · arXiv 2512.01922 (Dec 2025) · **in v2: E36**
+  - **What:** Med-VCD sparse contrastive decoding
+  - **Result:** +13% factual accuracy, +6% hallucination accuracy; avoids the 2× cost
+- `R230` · **[Sentence-level process reward model](https://arxiv.org/abs/2510.23217)** · arXiv 2510.23217 (Oct 2025) · **in v2: E35**
+  - **What:** weighted BoN +7.4% relative CheXbert-F1
+- `R231` · **[CCD](https://arxiv.org/abs/2509.23379)** · arXiv 2509.23379 (Sep 2025) · **in v2: E36**
+  - **What:** CCD clinical contrastive decoding
+  - **Result:** up to +17% RadGraph-F1 on MAIRA-2, training-free, no retrieval
+- `R232` · **[MAVIS](https://arxiv.org/abs/2508.13415)** · Carleton et al., 2025-08-19 · arXiv 2508.13415 (Aug 2025) · **in v2: E34, E38**
+  - **What:** one small value model per objective, mixed with user weights at inference.
+- `R233` · **[CLARIFID](https://arxiv.org/abs/2507.17234)** · arXiv 2507.17234 (Jul 2025) · **in v2: E37**
+  - **What:** CLARIFID section forcing
+  - **Result:** Findings CheXbert-F1 0.536; next-token forcing saturates at about 10 tokens
+- `R234` · **[EGD](https://arxiv.org/abs/2503.02368)** · Liu et al., ACL 2026 · arXiv 2503.02368 (Mar 2025) · **in v2: E34**
+  - **What:** a value function trained on a narrow distribution misguides decoding. Iterative value refinement widens it.
+- `R235` · **[CheXPoT](https://arxiv.org/abs/2611.00785)** · Guo et al. · arXiv 2611.00785 (Oct 2026) · **in v2: E35**
+  - *CheXPoT: Post-Hoc Visual Verification and Correction of VLM-Generated Radiology Reports*
+  - **What:** splits a report into claims (RadGraph and an LLM), checks each against a DenseNet-121 and Grad-CAM evidence table with program-of-thought code, deletes unsupported claims and rewrites the report; no training.
+  - **Result:** MedGemma-4B micro-precision 19.2% → 46.8% and micro-F1 23.0% → 49.4% (14 CheXpert classes, 4,145 images).
+  - **Watch:** label metrics only.
+  - *Round 11: read from the abstract only (no HTML version), 2026-12-14.*
+- `R236` · **[RadFusion](https://arxiv.org/abs/2608.10505)** · arXiv 2608.10505 (Aug 2026)
+  - **What:** RadFusion threshold control
+  - **Result:** +6.9% sensitivity at matched specificity, +20.7% specificity at matched sensitivity
+- `R237` · **[Transition-aware best-of-N](https://arxiv.org/abs/2606.28393)** · 2026 · arXiv 2606.28393 (Jun 2026)
+  - *Transition-Aware best-of-N sampling for Longitudinal Chest X-ray …*
+  - **What:** First training-free longitudinal best-of-N. Each report becomes an unordered sentence set; each (prior, current) pair is reduced to a directional vector via four set-to-set distances (mean-shift, novelty residual, directed-Hausdorff anchor, cost-weighted optimal transport);
+  - **Result:** beats random selection across the board on a multi-visit AP/PA cohort, three prompts, three generators; largest relative gains on the Impression section — the section where change is stated. (Size/cost: no training; a cached bank of transition vectors.)
+  - **Watch:** multi-visit AP/PA cohort; the transition bank is MIMIC-specific.
+- `R238` · **[Value-filtered decoding](https://arxiv.org/abs/2605.14746)** · Einbinder et al., 2026-05-14 · arXiv 2605.14746 (May 2026)
+  - **What:** tokens are filtered by a value threshold, with a bound on false interventions.
+- `R239` · **[Imperfect verifier](https://arxiv.org/abs/2604.07666)** · arXiv 2604.07666 (Apr 2026)
+  - **What:** Explicit sensitivity table
+- `R240` · **[Med-PRM / MAPLE | 2506.11474](https://arxiv.org/abs/2603.08987)** · arXiv 2603.08987 (Mar 2026)
+  - **What:** +13.5% on medical QA; gains saturate at 16–32 rollouts
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R241` · **[Thought Graph Traversal](https://arxiv.org/abs/2506.11989)** · Yao et al., Pattern Recognition 2026 · arXiv 2506.11989 (Jun 2025)
+  - **What:** organ-ordered prior prompts plus budget forcing scale a frozen CXR model at test time.
+- `R242` · **[Med-PRM / MAPLE](https://arxiv.org/abs/2506.11474)** · arXiv 2506.11474 (Jun 2025)
+  - **What:** +13.5% on medical QA; gains saturate at 16–32 rollouts
+- `R243` · **[RA-RRG](https://arxiv.org/abs/2504.07415)** · arXiv 2504.07415 (Apr 2025)
+  - **What:** RA-RRG cheap retrieval
+  - **Result:** SOTA CheXbert on MIMIC and IU-Xray with 18 GPU-hours of training vs >200 for comparable MLLMs
+- `R244` · **[Generative reward model](https://arxiv.org/abs/2504.02495)** · Liu et al., preprint ("under review", arXiv comment), 2025 · arXiv 2504.02495 (Apr 2025)
+  - *Inference-Time Scaling for Generalist Reward Modeling (DeepSeek-GRM / SPCT)*
+  - **What:** A pointwise generative reward model that writes principles suited to the query, then critiques the responses and outputs scores, so it can rate one or many responses (abstract, Table 1).
+  - **Result:** RM benchmarks, Overall = mean of Reward Bench, PPE-Preference, PPE-Correctness and RMB (Table 2):
+  - **Watch:** Without voting, the gain over a same-size pairwise RM is small (69.9 vs 69.0), and voting multiplies judge cost by k. I took the column order from the paper's list of benchmarks;
+- `R245` · **Best-of-N Verification for Radiology Report Generation** · MSc/FA thesis, University of Stuttgart, 12 Aug 2026
+  - **What:** Quantifies the oracle best-of-N upper bound on LLaVA-Rad candidate pools using CheXbert clinical efficacy and RadEval, then builds a verifier mapping N candidates to one report.
+  - **Result:** the thesis's stated premise is that best-of-N quality is bounded by the verifier, not the generator; oracle ceiling computed per pool size. (Size/cost: a fixed candidate pool, freely subsampleable to any N.)
+  - **Watch:** a thesis, not peer-reviewed; LLaVA-Rad pools only.
+- `R246` · **Radiology Report Generation via Self-Critical Multisource Knowledge …** · Allaberdiev et al., IET Software, 2026
+  - **What:** Self-critical thought prompting: multi-stage candidate generation → LLM self-critique → CheXbert-guided clinical selection, with structured clinical knowledge and pathology-aware visual evidence in the prompt.
+  - **Result:** reported improvements in accuracy, interpretability and clinical consistency over baselines on public CXR benchmarks. (Size/cost: several LLM calls per study.)
+  - **Watch:** no gradient; cost per study is high; numbers are not on ReXrank splits.
+- `R247` · **Solve-Detect-Verify** · ACL 2026 long, aclanthology 2026.acl-long.2190
+  - **What:** Trains a generative verifier that flexibly judges partial solutions; at inference, a likelihood probe detects when a solution is complete (curbing overthinking) and the verifier gives targeted correction.
+  - **Result:** new open-source SOTA on ProcessBench, beating GenPRM-32B with ~2.3× fewer TFLOPS and 15× less training data. Full pipeline reaches 83.3% on AIME 2024 with significantly fewer tokens. (Size/cost: small verifier, cheap inference.)
+  - **Watch:** maths; the "completeness probe" has no direct report analogue.
+
+---
+
+## Part 3. Report generators, evaluation and reviews
+
+The systems v2 is compared with, how reports are scored, and the existing reviews of the field. **117 papers.**
+
+### Report generators and baselines
+
+**For the comparison table (OBJECTIVE E51).** Numbers other papers tabulated, with the table they come from
+(quote them as second-hand; WORKFLOW §5):
+- R2Gen: IU-Xray CIDEr 0.398 / BLEU-4 0.165 / ROUGE-L 0.371 / METEOR 0.187; MIMIC-CXR 0.253 / 0.103 / 0.277 / 0.142 (CoFE, ECCV 2024, Table 1).
+- PPKED: IU-Xray 0.351 / 0.168 / 0.376 / 0.190; MIMIC-CXR 0.237 / 0.106 / 0.284 / 0.149 (CoFE Table 1).
+- RGRG: MIMIC-CXR CIDEr 0.495 / BLEU-4 0.126 / ROUGE-L 0.264 / METEOR 0.168 (CoFE Table 1).
+- MIMIC-CXR BLEU-4 / ROUGE-L / RadGraph-F1: KiUT 0.113 / 0.285 / 0.321; METransformer 0.124 / 0.291 / 0.311; CoFE 0.125 / 0.304 / 0.405 (MLRG, arXiv 2502.20056, Table 2).
+- Name traps: "CoFE" is *CounterFactual Explanations* (ECCV 2024), not "contrastive feature-level evidence fusion".
+  "M2TR" in report-generation tables is Nooralahzadeh's progressive transformer, not the deepfake detector with the same acronym.
+
+- `R248` · **[RA-HVM](https://arxiv.org/abs/2612.08974)** · Ziaullah et al., 2026-12-05 · arXiv 2612.08974 (Dec 2026) · **in v2: E59**
+  - **What:** Vision Mamba over a Hilbert-curve patch order, plus regions from a frozen lesion detector, a Q-Former and a GPT-2 decoder. Best on most language metrics on IU-Xray, MIMIC-CXR and CheXpert Plus.
+- `R249` · **[Qure-VL](https://arxiv.org/abs/2612.04873)** · Sahil et al., 2026-12-03 · arXiv 2612.04873 (Dec 2026) · **in v2: E12**
+  - **What:** Qwen3.5-2B plus a 132-label ML-Decoder head, classification first. CheXbert micro-F1 0.539 (95% CI 0.536–0.543), 2.73B parameters.
+- `R250` · **[CheXTR](https://arxiv.org/abs/2611.40339)** · Seibold et al., 2026-11-30 · arXiv 2611.40339 (Nov 2026) · **in v2: E12**
+  - **What:** predicts findings as a set of instances (name, location, attributes), resolves them, then writes with a template or a language model. With a template, 110M parameters and 0.17M training pairs beat generators up to 85× larger on clinical efficacy.
+- `R251` · **[ViTAS](https://arxiv.org/abs/2603.29901)** · arXiv 2603.29901 (Mar 2026) · **in v2: E7**
+  - **What:** segments the lungs, fuses frontal and lateral views with a dual SwinV2 encoder and Shapley view weights.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R252` · **[EVOKE](https://arxiv.org/abs/2411.10224)** · arXiv 2411.10224 (Nov 2024) · **in v2: E7**
+  - **What:** multi-view contrastive learning plus the patient's indication.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R253` · **[CMCL](https://arxiv.org/abs/2206.14579)** · arXiv 2206.14579 (Jun 2022) · **in v2: E4**
+  - **What:** competence-based easy-to-hard curriculum for report generation (supervised, 2022).
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R254` · **[R2Gen](https://arxiv.org/abs/2010.16056)** · Chen et al., EMNLP 2020 · arXiv 2010.16056 (Oct 2020) · **in v2: E1**
+  - *Generating Radiology Reports via Memory-driven Transformer*
+  - **What:** A CNN encoder plus a transformer decoder with a relational memory that carries cross-sample knowledge; the first strong end-to-end CXR reporter, and the paper that made IU-Xray/MIMIC "findings-only" evaluation standard.
+  - **Cost:** ResNet-101 + 3+3 layers; hours on one GPU.
+  - **Watch:** no clinical metrics in the original; the numbers above are second-hand and split-dependent.
+- `R255` · **[Decision-first CT](https://arxiv.org/abs/2611.36668)** · Lee et al. · arXiv 2611.36668 (Nov 2026) · **in v2: E12**
+  - *Closing the Perception-Report Gap in Chest CT Reporting through Autoregressive Finding Decisions*
+  - **What:** Qwen3-VL-8B first answers yes or no for 18 findings, then writes the report; a cost-weighted loss puts each finding's decision at a chosen threshold. Maths: METHODS §9.
+  - **Result:** CT-RATE report-label macro-F1 0.625 against 0.391 when writing directly; RadGraph-F1 0.191 against 0.237, and BLEU-4 lower.
+  - **Watch:** CT, not chest X-ray; supervised training only.
+  - *Round 11: read from the arXiv HTML on 2026-12-14.*
+- `R256` · **[CARE](https://arxiv.org/abs/2612.05878)** · Zhu et al., MICCAI 2026 · arXiv 2612.05878 (Dec 2026)
+  - **What:** retrieval with a momentum memory queue plus a disease-aware alignment objective against repeated-report collapse. Trained on IU-Xray and tested on MIMIC-CXR-RRG, it "nearly doubles" clinical entity extraction with no further training.
+- `R257` · **[RAR²](https://arxiv.org/abs/2611.39795)** · arXiv 2611.39795 (Nov 2026)
+  - **What:** RankBuffer (2609.36652), Rubric Curriculum RL (2611.06244, ICML 2026), OPD Before RL (2610.02781), length control for open-ended RL (2609.34718), Multimodal Reward Hacking (2607.09492), Debate Training Reduces Reward Hacking (2608.17776): abstracts only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R258` · **[MiniMax-M1](https://arxiv.org/abs/2611.20771)** · arXiv 2611.20771 (Nov 2026)
+  - **What:** API records or abstracts only. Architecture or very large-scale recipes that do not plug into a LoRA on Qwen3.5-4B.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R259` · **[RadRef](https://arxiv.org/abs/2611.13168)** · arXiv 2611.13168 (Nov 2026)
+  - **What:** Nov 2026). Reference-free; agreement on a par with GREEN; model not stated.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R260` · **[RG-MVR](https://arxiv.org/abs/2611.09993)** · Fan et al., 2026-11-03 · arXiv 2611.09993 (Nov 2026)
+  - **What:** retrieval plus multi-view evidential reasoning. MIMIC-CXR clinical F1 0.483, BLEU-4 0.118.
+- `R261` · **[RAR²](https://arxiv.org/abs/2611.06244)** · arXiv 2611.06244 (Nov 2026)
+  - **What:** ICML 2026), OPD Before RL (2610.02781), length control for open-ended RL (2609.34718), Multimodal Reward Hacking (2607.09492), Debate Training Reduces Reward Hacking (2608.17776): abstracts only. Ideas: reliability-aware rubric weights, cheaper ranking judges, rubric curricula, length control.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R262` · **[RadCarve](https://arxiv.org/abs/2610.29165)** · arXiv 2610.29165 (Oct 2026)
+  - **What:** Oct 2026). Generation units built from anatomical region sets, with fewer than 1/6 of the large baselines' parameters; claims the lead on Chest ImaGenome and PadChest-GR, but the abstract gives no report numbers.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R263` · **[CPVB-RG](https://arxiv.org/abs/2610.28289)** · 2026 · arXiv 2610.28289 (Oct 2026)
+  - **What:** Cross-Prior Visual Bridge with *Progression-Guided Focus Attention* (contrast progression-difference attention against shared-spatial attention) plus two cross-attention units connecting longitudinal evidence to clinical semantics.
+  - **Cost:** 82M decoder.
+  - **Watch:** 82M is the *decoder*, not the total; RadGraph-favouring architectures look better on RadGraph.
+- `R264` · **[HuatuoGPT-o1](https://arxiv.org/abs/2610.05966)** · arXiv 2610.05966 (Oct 2026)
+  - **What:** RL-only adaptation that uses teacher outputs, an SFT–RL hybrid and out of scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R265` · **[2610.04499](https://arxiv.org/abs/2610.04499)** · arXiv 2610.04499 (Oct 2026)
+  - **What:** homogeneous semantic alignment with hierarchical expert routing.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R266` · **[TrustMed-RL](https://arxiv.org/abs/2610.04387)** · arXiv 2610.04387 (Oct 2026)
+  - **What:** a 13-level difficulty curriculum for RL diagnosis.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R267` · **[RAR²](https://arxiv.org/abs/2610.02781)** · arXiv 2610.02781 (Oct 2026)
+  - **What:** length control for open-ended RL (2609.34718), Multimodal Reward Hacking (2607.09492), Debate Training Reduces Reward Hacking (2608.17776): abstracts only. Ideas: reliability-aware rubric weights, cheaper ranking judges, rubric curricula, length control.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R268` · **[RAR²](https://arxiv.org/abs/2609.36652)** · arXiv 2609.36652 (Sep 2026)
+  - **What:** Rubric Curriculum RL (2611.06244, ICML 2026), OPD Before RL (2610.02781), length control for open-ended RL (2609.34718), Multimodal Reward Hacking (2607.09492), Debate Training Reduces Reward Hacking (2608.17776): abstracts only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R269` · **[CheXagent](https://arxiv.org/abs/2609.27607)** · arXiv 2609.27607 (Sep 2026)
+  - **What:** seen only in search snippets, UNVERIFIED.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R270` · **[MAC-RRG](https://arxiv.org/abs/2609.26124)** · Wang et al., 2026-09-20 · arXiv 2609.26124 (Sep 2026)
+  - **What:** a draft report, then knowledge-graph and knowledge agents refine it over several rounds.
+- `R271` · **[2609.20826](https://arxiv.org/abs/2609.20826)** · arXiv 2609.20826 (Sep 2026)
+  - **What:** TALON
+  - **Result:** —
+- `R272` · **[RadMatch](https://arxiv.org/abs/2609.01470)** · arXiv 2609.01470 (Sep 2026)
+  - **What:** Sep 2026). The best radiologist agreement found (see Q3), but its judge is 31B: evaluation only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R273` · **[CheXGround](https://arxiv.org/abs/2608.30758)** · arXiv 2608.30758 (Aug 2026)
+  - **What:** anatomical region tokens for grounded longitudinal reading.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R274` · **[DRRG](https://arxiv.org/abs/2608.24105)** · 2026 · arXiv 2608.24105 (Aug 2026)
+  - **What:** Formulates RRG as iterative masked-token denoising with a diffusion LLM; adds a clinical-entities-aware complementary mask (better supervision coverage of clinically important tokens) and a concept-conditioning module injecting image-derived concepts.
+  - **Result:** MIMIC-CXR BLEU-4 0.210, CheXpert-F1 0.549, RadGraph-F1 0.281, GREEN 0.360, RaTEScore 0.604 — beating compared methods on most metrics despite a substantially smaller LLM decoder. Also run on CheXpert Plus. (Size/cost: many denoising steps unless distilled;
+  - **Watch:** green 0.360 while Green is precision-degenerate (see N3); RL on discrete diffusion LMs is very young (round-2 note: StepRS-GRPO is diffusion-only and untested here).
+- `R275` · **[UR²-MLLM](https://arxiv.org/abs/2608.22217)** · Findings of EMNLP 2026, `2026.findings-emnlp.696`. · arXiv 2608.22217 (Aug 2026)
+  - *uncertainty-aware revisit reasoning*
+  - **What:** Three stages on Qwen2.5-VL-3B: uncertainty-aware perception, grounded reasoning, then GRPO.
+  - **Result:** SOTA on MIMIC/IU-Xray vs MAIRA-2 7B and HuatuoGPT-Vision-7B.
+  - **Watch:** no numbers captured; read the tables before citing.
+- `R276` · **[RAR²](https://arxiv.org/abs/2608.17776)** · arXiv 2608.17776 (Aug 2026)
+  - **What:** reliability-aware rubric weights, cheaper ranking judges, rubric curricula, length control.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R277` · **[DobicVLM](https://arxiv.org/abs/2607.18988)** · arXiv *, *, 2026 · arXiv 2607.18988 (Jul 2026)
+  - *2607.18988*
+  - **What:** SFT on MedGemma-4B then GRPO with rule-based rewards: structural verification, an anatomical checklist, semantic similarity and length constraints — no neural reward model.
+  - **Result:** Trained on 1,000 image–report pairs from a private dataset; blinded expert review on 69 held-out cases; best impression accuracy 27.2% and medical terminology 86.5%, beating Gemini 2.5 Flash and the MedGemma-4B baseline on most criteria, with minor losses in …
+  - **Watch:** private data, 69 cases, no public split. Not reproducible; cite as a design precedent only.
+- `R278` · **[RAR²](https://arxiv.org/abs/2607.09492)** · arXiv 2607.09492 (Jul 2026)
+  - **What:** abstracts only. Ideas: reliability-aware rubric weights, cheaper ranking judges, rubric curricula, length control.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R279` · **[STAR3](https://arxiv.org/abs/2607.02024)** · 2026 · arXiv 2607.02024 (Jul 2026)
+  - *Spatio-Temporal and Clinical Conditioning for Fine-Grained Radiology …*
+  - **What:** Object detector identifies anatomical regions; retrieves relevant report sentences conditioned on current clinical indication and the change between prior and current.
+  - **Result:** outperforms current retrieval-based methods on retrieval, NLP and clinical metrics on MIMIC-CXR. (Size/cost: detector + retriever; no decoder training.)
+  - **Watch:** MIMIC only.
+- `R280` · **[DiffusionGemma-26B](https://arxiv.org/abs/2607.01436)** · 2026 · arXiv 2607.01436 (Jul 2026)
+  - *Discrete Diffusion Language Models for Interactive Radiology Report …*
+  - **What:** Adapts a mixture-of-experts diffusion LM (DiffusionGemma-26B, 3.8B active) with LoRA and compares it to its same-size AR sibling (Gemma-4-26B) under an identical recipe on medical VQA.
+  - **Result:** diffusion matches or exceeds AR on all benchmarks (SLAKE 0.700→0.863 fine-tuned vs AR 0.817; VQA-RAD 0.649 vs 0.649; VQA-Med 0.666 vs 0.631); decoding 3.5–4.4× faster; the fine-tuned 3.8B-active model is competitive with frontier VLMs.
+  - **Watch:** VQA, not RRG; scored by an LLM judge (Claude Sonnet 4.6), so verbosity effects are only partly controlled.
+- `R281` · **[Baichuan-M4](https://arxiv.org/abs/2606.08982)** · arXiv 2606.08982 (Jun 2026)
+  - **What:** a continuous-care agent system with span-level reward modelling (SPAR++). Abstract only; agent scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R282` · **[Citations of RL-ACRGNet and Ren et al.](https://arxiv.org/abs/2606.02035)** · Meena, Agarwal & Arya, arXiv 2026 · arXiv 2606.02035 (Jun 2026)
+  - **What:** The paper v2 enhances. Explained in papers/3-rl-acrgnet.md; plan in OBJECTIVE.md.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R283` · **[AnchorDiff](https://arxiv.org/abs/2605.17071)** · Yu et al., 2026-05-16 · arXiv 2605.17071 (May 2026)
+  - **What:** masked-diffusion report generation that protects RadGraph entities from masking and rewrites unstable tokens at inference. Claims SOTA on MIMIC-CXR.
+- `R284` · **[ECHO](https://arxiv.org/abs/2604.09450)** · ECCV 2026; code `github.com/midea-ai/ECHO` · arXiv 2604.09450 (Apr 2026)
+  - **What:** Converts a pretrained autoregressive model into a one-step-per-block decoder. *Direct Conditional Distillation* builds non-factorized supervision from on-policy teacher trajectories to beat the mean-field bias of token-factorized denoisers; *Response-Asymmetric Diffusion* cuts training FLOPs.
+  - **Result:** RaTE +64.33%, SemScore +60.58%, up to 8× inference speedup (390% in the paper's own phrasing) with negligible clinical-accuracy loss; training FLOPs −72.3% (~3.61× faster training). Bilingual EN/ZH. (Size/cost: one decoding step per block;
+  - **Watch:** the headline gains are on RaTE/SemScore, not GREEN; a +64% single-group claim needs replication.
+- `R285` · **[Baichuan-M3](https://arxiv.org/abs/2602.06570)** · Baichuan-M3 Team et al., technical report, 2026 · arXiv 2602.06570 (Feb 2026)
+  - *Modeling Clinical Inquiry for Reliable Medical Decision-Making*
+  - **What:** The successor to the Baichuan-M2 large verifier system. The Rubric Verifier is inherited from M2: rubric items carry signed weights, an LLM judge gives a binary verdict per item, and the total is min–max normalised.
+  - **Result:** HealthBench score / refuted-claim rate (Table 2): Baichuan-M2-32B 60.1 / 5.73%; M3 without Fact-Aware RL 66.2 / 4.68%; Baichuan-M3-235B 65.1 / 2.45% (uncertain 2.07%); GPT-5.2-High 63.3 / 2.37%. HealthBench-Hard 44.4 (Section 1).
+  - **Watch:** Text-only and 235B; search-based verification does not apply to images. Fact-Aware RL cost 1.1 HealthBench points (66.2 → 65.1) in exchange for roughly halving the refuted rate (4.68% → 2.45%).
+- `R286` · **[2602.02963](https://arxiv.org/abs/2602.02963)** · arXiv 2602.02963 (Feb 2026)
+  - **What:** TRACE
+  - **Result:** —
+- `R287` · **[2601.16753](https://arxiv.org/abs/2601.16753)** · arXiv 2601.16753 (Jan 2026)
+  - **What:** Longitudinal eval standard
+  - **Result:** —
+- `R288` · **[Olmo 3](https://arxiv.org/abs/2512.13961)** · arXiv 2512.13961 (Dec 2025)
+  - **What:** OlmoRL adds active sampling, inflight updates and continuous batching (section headings read). Mostly overlaps DAPO dynamic sampling (C2).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R289` · **[MAIRA-X](https://arxiv.org/abs/2511.21735)** · arXiv 2511.21735 (Nov 2025)
+  - **What:** preprint). Trained on 2.43M private Mayo studies and not released.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R290` · **[CXRAgent](https://arxiv.org/abs/2510.21324)** · arXiv 2510.21324 (Oct 2025)
+  - **What:** director-orchestrated multi-stage reasoning for CXR interpretation.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R291` · **[C-SRRG](https://arxiv.org/abs/2510.00428)** · arXiv 2510.00428 (Oct 2025)
+  - **What:** a structured-report dataset with views, indications and priors.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R292` · **[CheXagent](https://arxiv.org/abs/2510.00280)** · arXiv 2510.00280 (Oct 2025)
+  - **What:** seen only in search snippets, UNVERIFIED.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R293` · **[RadEval](https://arxiv.org/abs/2509.18030)** · Xu (Justin) et al., EMNLP 2025 System Demonstrations (per the ACL Anthology listing in … · arXiv 2509.18030 (Sep 2025)
+  - *A framework for radiology text evaluation*
+  - **What:** One package for BLEU, ROUGE, BERTScore, F1CheXbert, F1RadGraph, RaTEScore, SRR-BERT, TemporalEntityF1, GREEN, RadCliQ and RadEvalBERTScore. RadEvalBERTScore uses a ModernBERT-base encoder trained with SimCSE on MIMIC-CXR, CheXpert and ReXGradient.
+  - **Result:** Kendall τb against radiologist significant-error counts, pooled over 208 studies × 3 candidates; more negative is better (Table 2): GREEN −0.183, SRR-BERT −0.133, RadCliQ −0.107, RadEvalBERTScore −0.076.
+  - **Watch:** Which encoder metrics agree with radiologists changes from one benchmark to the next (compare B8 Table 1), so none is safe as the only reward.
+- `R294` · **[RoentMod](https://arxiv.org/abs/2509.08640)** · npj Digital Medicine, 2026 (s41746-026-02497-6) · arXiv 2509.08640 (Sep 2025)
+  - **What:** Text-guided CXR editing (Stable Diffusion image encoder + CLIP text encoder + RoentGen denoising U-Net) that changes a named attribute while preserving patient identity; used to test whether interpretation models rely on off-target pathology as a shortcut, and whether training on edited images removes it.
+  - **Result:** identifies genuine off-target shortcuts and improves interpretation performance when edited images are added to training. (Size/cost: an image-to-image diffusion model; runs offline.)
+  - **Watch:** image-space synthetic edits can introduce their own artefacts; validate edits with a radiologist subset.
+- `R295` · **[Baichuan-M2](https://arxiv.org/abs/2509.02208)** · arXiv 2509.02208 (Sep 2025)
+  - **What:** origin of the patient-simulator plus clinical-rubric verifier system for a 32B model (HTML section list read). K5 reuses its rubric verifier and reports M2's numbers.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R296` · **[CX-Mind](https://arxiv.org/abs/2508.03733)** · arXiv 2508.03733 (Aug 2025)
+  - **What:** not opened; ReXrank MIMIC 0.793) and DD-LLaVA-X (SNUH, not opened; 0.801). Below the kept models.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R297` · **[S-RRG-Bench](https://arxiv.org/abs/2508.02082)** · arXiv 2508.02082 (Aug 2025)
+  - **What:** structured reports with severity, probability and location per finding.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R298` · **[Kimi K2](https://arxiv.org/abs/2507.20534)** · arXiv 2507.20534 (Jul 2025)
+  - **What:** read Section 3.2.2. The policy is its own rubric critic, and the critic is recalibrated on verifiable on-policy rollouts.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R299` · **[RLCF](https://arxiv.org/abs/2507.18624)** · arXiv 2507.18624 (Jul 2025)
+  - **What:** API record only. K1 and K2 cover the idea, and FORK notes that RLCF had to add anti-verbosity criteria.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R300` · **[RaR](https://arxiv.org/abs/2507.17746)** · Gunjal et al., preprint, 2025 · arXiv 2507.17746 (Jul 2025)
+  - *Rubrics as Rewards: Reinforcement Learning Beyond Verifiable Domains*
+  - **What:** A strong LLM turns each prompt plus its reference answer into a rubric of 7–20 self-contained items, each tagged Essential, Important, Optional or Pitfall. An LLM judge then scores GRPO rollouts against that rubric.
+  - **Result:** HealthBench overall, Qwen2.5-7B policy (Table 1): SFT on expert answers 20.4%; Simple-Likert reward 23.9%; Reference-Likert 31.7%; RaR-Implicit with synthetic rubrics made without the reference 32.0%; with the reference 35.9%; with human rubrics 34.8%.
+  - **Watch:** Gains depend on the rubric being grounded in a reference: without one, 32.0% instead of 35.9%. That suits us because every training study has a reference report.
+- `R301` · **[GLM-V RLCS](https://arxiv.org/abs/2507.01006)** · GLM-V Team et al., technical report, 2025 (v6 2026-01-01) · arXiv 2507.01006 (Jul 2025)
+  - *GLM-4.5V and GLM-4.1V-Thinking: Towards Versatile Multimodal Reasoning with Scalable Reinforcement Learning*
+  - **What:** Multi-domain RL for VLMs with Reinforcement Learning with Curriculum Sampling (RLCS). Each sample gets an offline difficulty grade from pass@k runs of several models and an online grade from its own rollouts.
+  - **Result:** In a pilot, "over half of all prompts achieve accuracy over 90% after just 200 training steps" (Section 5.3). A flawed multi-image QA reward collapsed training across all domains even though the STEM reward was good (Section 5.2, Figure 5).
+  - **Watch:** Built for verifiable-answer domains. I found no ablation that puts a number on RLCS alone.
+- `R302` · **[2506.00200](https://arxiv.org/abs/2506.00200)** · arXiv 2506.00200 (Jun 2025)
+  - **What:** structuring models under 300M parameters, built on the RSNA RadReport template.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R303` · **[Writing-Zero](https://arxiv.org/abs/2506.00103)** · arXiv 2506.00103 (Jun 2025)
+  - **What:** pairwise writing GenRM plus BRPO. API record only; K9 is better evidence on small judges.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R304` · **[SRRG](https://arxiv.org/abs/2505.24223)** · ACL 2025 · arXiv 2505.24223 (May 2025)
+  - **What:** rewrites MIMIC-CXR and CheXpert Plus reports into a standard structure.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R305` · **[DART](https://arxiv.org/abs/2504.11786)** · Park et al., CVPR 2025 · arXiv 2504.11786 (Apr 2025)
+  - **What:** retrieves reports with matching disease findings, then a self-correction module re-aligns the report with the image in embedding space.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R306` · **[HuatuoGPT-o1](https://arxiv.org/abs/2412.18925)** · arXiv 2412.18925 (Dec 2024)
+  - **What:** 2024 origin of the medical verifier plus PPO. HuatuoGPT-3 (2610.05966, extends OnePO, ICML 2026): RL-only adaptation that uses teacher outputs, an SFT–RL hybrid and out of scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R307` · **[Libra](https://arxiv.org/abs/2411.19378)** · arXiv 2411.19378 (Nov 2024)
+  - **What:** ACL 2025). Needs a prior image; ReXrank MIMIC findings 1/RadCliQ-v1 0.897; 3–4B models now beat it.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R308` · **[PadChest-GR has 4](https://arxiv.org/abs/2411.05085)** · arXiv 2411.05085 (Nov 2024)
+  - **What:** logical precision 56%, recall 51% — MAIRA-2 v2 HTML
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R309` · **[2409.18319](https://arxiv.org/abs/2409.18319)** · arXiv 2409.18319 (Sep 2024)
+  - **What:** template-constrained decoding for lung CT nodules, about 10 points over the best baseline LLM.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R310` · **[KARGEN](https://arxiv.org/abs/2409.05370)** · arXiv 2409.05370 (Sep 2024)
+  - **What:** a frozen LLM plus a knowledge graph, tested on IU-Xray and MIMIC-CXR.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R311` · **[CoFE](https://arxiv.org/abs/2407.14474)** · Li et al., (CoFE = CounterFactual Explanations), ECCV 2024 · arXiv 2407.14474 (Jul 2024)
+  - *Contrastive Learning with Counterfactual Explanations for Radiology …*
+  - **What:** Generates counterfactual image/report pairs, uses contrastive learning to separate factual from counterfactual representations, then fine-tunes an LLM with a learnable prompt carrying both, so the model cannot rely on spurious normal-region correlations.
+  - **Cost:** GPT-2-class LM decoder plus counterfactual generation.
+  - **Watch:** counterfactual synthesis quality is the whole method; its MIMIC numbers are second-hand.
+- `R312` · **[CheXpert Plus has 36M text tokens](https://arxiv.org/abs/2405.19538)** · arXiv 2405.19538 (May 2024)
+  - **What:** . ReXrank uses its 200-study validation set as a test — ReXrank
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R313` · **[2404.11209](https://arxiv.org/abs/2404.11209)** · arXiv 2404.11209 (Apr 2024)
+  - **What:** finds anatomical regions first, then prompts an LLM to write a structured CXR report.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R314` · **[LLaVA-Rad | 7B | official test](https://arxiv.org/abs/2403.08002)** · arXiv 2403.08002 (Mar 2024)
+  - **What:** LLaVA-Rad | 7B | official test, findings, 2,461 reports (Supp. T1) | 0.154 | 0.306 | micro-14 0.573 · micro-5 0.602 | 0.294 | n/r | n/r
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R315` · **[MultiFusionNet](https://arxiv.org/abs/2401.00728)** · Agarwal, Arya & Meena, Soft Computing 2024 · arXiv 2401.00728 (Jan 2024)
+  - **What:** Our group's multilayer two-backbone CXR classifier. Explained in papers/1-multifusionnet.md.
+- `R316` · **[Liu et al. 2023](https://arxiv.org/abs/2311.14199)** · arXiv 2311.14199 (Nov 2023)
+  - **What:** "A Systematic Review of Deep Learning-based Research on Radiology Report Generation".
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R317` · **[KiUT](https://arxiv.org/abs/2306.11345)** · Huang et al., CVPR 2023 · arXiv 2306.11345 (Jun 2023)
+  - **What:** A U-shaped transformer with knowledge injection: clinical knowledge guides the localisation of visual tokens, so the decoder attends to disease-relevant regions rather than the whole image.
+  - **Cost:** mid-size; needs a knowledge source.
+  - **Watch:** second-hand numbers; knowledge-source construction is the hidden cost.
+- `R318` · **[METransformer](https://arxiv.org/abs/2304.02211)** · Wang et al., CVPR 2023 · arXiv 2304.02211 (Apr 2023)
+  - **What:** Introduces multiple learnable "expert" tokens in both encoder and decoder: each expert attends to different regions, and experts are aggregated for the report — "multi-specialist consultation" instead of a single expert.
+  - **Cost:** 3+3 layers; cheap.
+  - **Watch:** no clinical-reward or RL component; its numbers are pre-2024 baselines.
+- `R319` · **[X-REM](https://arxiv.org/abs/2303.17579)** · Jeong et al., MIDL 2024 · arXiv 2303.17579 (Mar 2023)
+  - *Multimodal Image-Text Matching Improves Retrieval-based Chest X-Ray …*
+  - **What:** Retrieval-based reporting: an image–text matching score selects the closest training report, then it is adapted to the input. No free-text generation from scratch.
+  - **Result:** not lifted; read its own table (its retrieval metrics are the interesting ones). (Size/cost: a retriever over the training set; cheapest possible system at inference if a good match exists.)
+  - **Watch:** retrieval cannot say anything the training set does not contain, which is the argument for generation — but the claim must be measured, not asserted.
+- `R320` · **[R2GenCMN](https://arxiv.org/abs/2204.13258)** · Chen et al., ACL-IJCNLP 2021 · arXiv 2204.13258 (Apr 2022)
+  - *Cross-modal Memory Networks for Radiology Report Generation*
+  - **What:** A shared memory recording image–text alignment so encoding and decoding both query the same aligned space; the canonical "align the modalities before you generate" baseline.
+  - **Result:** quoted in most 2021–2024 tables; not lifted here — read Z2's own table. (Size/cost: R2Gen plus a memory bank.)
+  - **Watch:** as Z1.
+- `R321` · **[AlignTransformer](https://arxiv.org/abs/2203.10095)** · You et al., MICCAI 2021 · arXiv 2203.10095 (Mar 2022)
+  - **What:** AHA predicts disease tags then learns multi-grained visual features by hierarchically aligning regions to tags; MGT generates with those aligned features. Explicitly motivated by normal regions dominating the data.
+  - **Result:** not lifted; read its own table. (Size/cost: ResNet-50 + 3+3.)
+  - **Watch:** as Z1.
+- `R322` · **[RGRG](https://arxiv.org/abs/2112.15011)** · Yang et al., Medical Image Analysis 2023 ( v2 2022) · arXiv 2112.15011 (Dec 2021)
+  - *Radiology Report Generation with a Learned Knowledge Base and …*
+  - **What:** A learned knowledge base distilled from reports without manual labour, plus multi-modal alignment in which the textual embedding guides the visual feature space.
+  - **Cost:** mid-size; knowledge-base construction offline.
+  - **Watch:** second-hand numbers; the "learned KB" is not interpretable.
+- `R323` · **[PPKED](https://arxiv.org/abs/2106.06963)** · Liu et al., CVPR 2021 · arXiv 2106.06963 (Jun 2021)
+  - *Exploring and Distilling Posterior and Prior Knowledge for Radiology …*
+  - **What:** Two modules — a posterior explorer that distils multi-label disease knowledge from the image, and a prior explorer that distils knowledge from a graph built out of the training reports — then both are distilled into the generator.
+  - **Cost:** ResNet-152 + 2 enc / 1 dec; the prior graph is the cost.
+  - **Watch:** second-hand numbers; the prior graph is dataset-specific and does not transfer.
+- `R324` · **[M2TR / progressive transformer](https://arxiv.org/abs/2102.09777)** · Nooralahzadeh et al., Findings of EMNLP 2021 · arXiv 2102.09777 (Feb 2021)
+  - *Progressive Transformer-Based Generation of Radiology Reports*
+  - **What:** Curriculum-style two-stage generation: image → global concepts → coherent report, each stage a transformer seq2seq. Naming warning: the RRG literature's "M2TR" row usually refers to this model (DenseNet-151, 6 encoder / 12 decoder layers), not to the deepfake-detection paper of the same acronym.
+  - **Result:** not lifted; read its own table. (Size/cost: heavy for 2021; two-stage inference.)
+  - **Watch:** the acronym collision is a real citation bug; check which M2TR a table means before copying its row.
+- `R325` · **[Jing et al. 2018](https://arxiv.org/abs/1711.08195)** · Jing, Xie and Xing, ACL 2018 · arXiv 1711.08195 (Nov 2017)
+  - **What:** On the Automatic Generation of Medical Imaging Reports: co-attention and a hierarchical LSTM (classic baseline).
+- `R326` · **[CNN-O-ELMNet](https://doi.org/10.1109/TMI.2024.3416744)** · Agarwal, Arya & Meena, IEEE TMI 2024
+  - **What:** Our group's frozen-backbone CXR classifier with an optimised extreme-learning-machine head. Explained in papers/2-cnn-o-elmnet.md.
+- `R327` · **[CXRG-SVLM](https://www.nature.com/articles/s41598-026-77203-3)** · Scientific Reports 2026
+  - *a parameter-efficient small vision-language model for multi-view chest X-ray report generation in resource-constrained environments*
+  - **What:** A 1.99B model, 38.1M trainable parameters, 4-bit QLoRA SFT.
+  - **Result:** Entity P/R/F1 0.17/0.31/0.21; trained on one T4 in 3.19 h.
+  - **Watch:** The only free-hardware training cost on record.
+- `R328` · **Nature Medicine** · Oct 2026 (MedGemma evaluation)
+  - **What:** Systematic evaluation of MedGemma against general and medical models across tasks, including a compute-normalised comparison.
+  - **Result:** "medically specialized models such as MedGemma exhibited a distinct performance-efficiency advantage"; a 500-fold difference in computational cost between MedGemma 4B and the most expensive comparator, at competitive accuracy on medical vision tasks.
+  - **Watch:** the 68/49 figure is a study-level statistic on one dataset, not a guarantee.
+- `R329` · **Retrieval-Augmented Generation in Radiology** · J Imaging Informatics in Medicine, 2026
+  - **What:** Systematic search (PubMed, Embase, Scopus, IEEE Xplore, arXiv) → 45 RAG studies in radiology; RAG most commonly applied to report generation and QA; dense retrieval predominates.
+  - **Result:** 45 studies; no study provides a coverage or error-rate guarantee — the review's own gap statement. (Size/cost: —)
+  - **Watch:** scoping review, no pooled effects.
+- `R330` · **Structured evidence-guided discrete diffusion for image-conditioned …** · Scientific Reports, 2026 (s41598-026-60948-2)
+  - **What:** Full-sequence denoising conditioned on Swin-V2 global + patch evidence, with denoising-time global-local gating and multi-factor structured supervision (medical token/phrase cues, image-text alignment, section organisation).
+  - **Result:** motivated by two failures it targets — AR error propagation of early entity/negation/anatomy errors, and language-prior reliance under weak visual evidence. (Size/cost: iterative denoising.)
+  - **Watch:** limited baselines; no public comparison on ReXrank.
+
+
+### Reviews and surveys
+
+- `R331` · **[Artificial Intelligence Review 2025](https://link.springer.com/article/10.1007/s10462-025-11337-0)**
+  - **What:** Narrative survey of 315 papers, chest X-ray focus.
+- `R332` · **[Liao et al. 2023](https://orca.cardiff.ac.uk/159751)**
+  - **What:** PRISMA systematic review of deep-learning report generation: 41 studies, search run 2021-11-03.
+- `R333` · **[MDPI AI 7(1):8, 2026](https://www.mdpi.com/2673-2688/7/1/8)**
+  - **What:** PRISMA-ScR scoping review: 89 studies from 2015 to April 2025, PROSPERO CRD420251044453. The newest; a new review must cover May 2025 onwards or add a meta-analysis.
+- `R334` · **[PRISMA 2020 statement](https://doi.org/10.1136/bmj.n71)**
+  - **What:** Page et al., BMJ 2021: the reporting guideline for systematic reviews (27-item checklist and flow diagram); explanation and elaboration in BMJ 2021;372:n160.
+- `R335` · **Sloan et al. 2025**
+  - **What:** IEEE Reviews in Biomedical Engineering: a review of automated radiology report generation (v1's reference [3]).
+
+
+### Evaluation, data and protocol
+
+- `R336` · **[30-run Countdown study](https://arxiv.org/abs/2612.04560)** · arXiv 2612.04560 (Dec 2026) · **in v2: E45**
+  - **What:** 30 runs, 10 seeds each of PPO / GRPO / DAPO-style, Qwen2.5-1.5B, identical data, reward, budget, pre-registered analysis
+- `R337` · **[PU-DPO](https://arxiv.org/abs/2608.05341)** · arXiv 2608.05341 (Aug 2026) · **in v2: E3**
+  - **What:** omitted findings treated as *unlabeled*, not negative
+- `R338` · **[RadSEM](https://arxiv.org/abs/2606.17062)** · Yang et al., 2026-06-03 · arXiv 2606.17062 (Jun 2026) · **in v2: E43, E50**
+  - **What:** rewrites reports into atomic finding sentences, matches them with a contradiction constraint, then computes an abnormal-weighted F1. Kendall τb 0.957 against five corruption levels (2,448 reports).
+- `R339` · **[CRIMSON](https://arxiv.org/abs/2603.06183)** · Baharoon et al., preprint, 2026 (v1 6 Mar, v2 16 Mar 2026) · arXiv 2603.06183 (Mar 2026) · **in v2: E43**
+  - *A Clinically-Grounded LLM-Based Metric for Generative Radiology Report Evaluation*
+  - **What:** A finding-level LLM judge that uses the patient's age, the indication and guideline-based decision rules. Its error taxonomy has false findings, missing findings and 8 attribute errors, and each finding is weighted by clinical significance (urgent, actionable non-urgent, non-actionable, expected/benign).
+  - **Result:** Kendall τ against radiologist counts of clinically significant errors on ReXVal, n = 50 (HTML Table 1): CRIMSON 0.68 (mean of 5 runs), CRIMSON Weighted EE 0.78, GREEN 0.62, ROUGE-L 0.58, BERTScore 0.52, BLEU 0.49, CheXbert 0.46, RadGraph 0.41, RaTEScore 0.39, …
+  - **Watch:** A preprint from the ReXrank group, validated on only 50 ReXVal studies. Each call generates text autoregressively, so it likely costs seconds per report (not measured).
+- `R340` · **[CAD/WAE](https://arxiv.org/abs/2603.01625)** · arXiv 2603.01625 (Mar 2026) · **in v2: E52**
+  - **What:** BERTScore F1 0.78 hides 32–35 erased sex-associated terms; deterministic decoding gives only 0.3–0.5% unique reports
+- `R341` · **[DUCX](https://arxiv.org/abs/2603.00777)** · arXiv 2603.00777 (Mar 2026) · **in v2: E52**
+  - **What:** Equalised-odds gap up to 20.79% in tool-using CXR agents; subgroup utility gap up to 50%
+- `R342` · **[PEFT-for-RLVR](https://arxiv.org/abs/2512.23165)** · Yin et al., preprint, 2025 · arXiv 2512.23165 (Dec 2025) · **in v2: E11**
+  - *Evaluating Parameter Efficient Methods for RLVR*
+  - **What:** Benchmarks more than 12 PEFT methods for RL with verifiable rewards, using DeepSeek-R1-Distill models on math benchmarks. Three findings: structural variants (DoRA, AdaLoRA, MiSS) beat standard LoRA.
+  - **Result:** Average math accuracy (Table 3): DoRA 46.6, full fine-tuning 44.9, AdaLoRA 44.2, LoRA+ 43.9, LoRA 42.5, rsLoRA 42.3, VeRA 40.7, IA3 22.3, MiLoRA 18.0, PiSSA 0.2. Rank-1 LoRA: 40.5 (Tables 4–5).
+  - **Watch:** A single LR (1e-5) is reported for all methods, while F1 finds LoRA's optimal LR differs from full fine-tuning's, so the ranking could shift with per-method tuning (inference).
+- `R343` · **[ReXrank](https://arxiv.org/abs/2411.15122)** · Zhang (Xiaoman) et al., preprint, 2024 (v2 revised 12 Aug 2026) · arXiv 2411.15122 (Nov 2024) · **in v2: E42, E53**
+  - *A Public Leaderboard for AI-Powered Radiology Report Generation*
+  - **What:** A public leaderboard for chest X-ray report generation, and since V2.0 for VQA as well. It scores models on a private 10,000-study ReXGradient test set and on MIMIC-CXR, IU-Xray and CheXpert Plus, separately for findings-only and F+I output.
+  - **Result:** Test sets (paper HTML): ReXGradient 10,000 studies, 7,004 patients, 67 sites; MIMIC-CXR official test split, 2,347 studies; IU-Xray R2Gen split, 590 studies; CheXpert Plus validation set, 200 studies.
+  - **Watch:** The site's "Rank" column is an entry index, not a score order, and the page text does not say which block is findings and which is F+I.
+- `R344` · **[GREEN](https://arxiv.org/abs/2405.03595)** · Ostmeier et al., 2024 · arXiv 2405.03595 (May 2024) · **in v2: E43**
+  - **What:** LLM-based report metric: a fine-tuned judge counts clinically significant and insignificant errors against the reference.
+- `R345` · **[CT report baselines](https://arxiv.org/abs/2612.18892)** · arXiv 2612.18892 (Dec 2026)
+  - *No More Half Measures: CT Report Generation Needs Location, Size, and Better Baselines*
+  - **What:** argues that CT report generation must be judged on location and size, against stronger baselines.
+  - *Read from the arXiv listing title only (round 11); check the abstract before relying on it.*
+- `R346` · **[ReRef](https://arxiv.org/abs/2609.19093)** · arXiv 2609.19093 (Sep 2026)
+  - **What:** Rewriting references along a reporting-style taxonomy flips model rankings (Libra 1st → 2nd, CheXOne 3rd → 1st on RadCliQ)
+- `R347` · **[DataFlex-RL](https://arxiv.org/abs/2609.06107)** · arXiv 2609.06107 (Sep 2026)
+  - **What:** 13 configs × 12 matched seeds, 7B, 12 benchmarks
+- `R348` · **[FRAME](https://arxiv.org/abs/2608.25981)** · arXiv 2608.25981 (Aug 2026)
+  - **What:** Much apparent race/age disparity is sampling noise: median reference explains 41% of the race effect
+- `R349` · **[Slop Paradox](https://arxiv.org/abs/2606.17791)** · arXiv 2606.17791 (Jun 2026)
+  - **What:** LLM-"cleaned" reports destroy content
+- `R350` · **[QAScore](https://arxiv.org/abs/2606.15037)** · arXiv 2606.15037 (Jun 2026)
+  - **What:** QA-based scoring correlates with radiologist error counts far better: Pearson 0.387 vs RadGraph-F1 0.174, RadCliQ 0.202, BLEU-4 0.119
+- `R351` · **[HalluCXR](https://arxiv.org/abs/2605.20469)** · 2026 · arXiv 2605.20469 (May 2026)
+  - **What:** 856 stratified MIMIC-CXR radiographs × 3 query types × 6 architecturally diverse VLMs = 15,408 evaluations; an eight-category hallucination taxonomy with clinical severity ratings; two-layer detection validated against 250 human annotations.
+  - **Result:** auto-detection F1 0.959, LLM judge F1 0.907. 61.9–82.3% of outputs contain hallucinations, with clinically dangerous errors in up to 80.2%. Three patterns: (1) normal radiographs paradoxically attract the most severe hallucinations;
+  - **Watch:** benchmark, 6 models, MIMIC only; "hallucination" is defined by the taxonomy, not by outcome.
+- `R352` · **[VERT](https://arxiv.org/abs/2604.03376)** · arXiv 2604.03376 (Apr 2026)
+  - **What:** GREEN is the most robust existing metric; newer CXR-specific metrics do not beat it; all judges miscount omissions; VERT +26% Kendall τ over GREEN
+- `R353` · **[CURE](https://arxiv.org/abs/2601.15408)** · arXiv 2601.15408 (Jan 2026)
+  - **What:** (CVPR 2026) resamples by measured
+- `R354` · **[CTest-Metric](https://arxiv.org/abs/2601.11488)** · arXiv 2601.11488 (Jan 2026)
+  - **What:** Lexical metrics swing up to 49% under rephrasing; GREEN best expert alignment (ρ 0.70)
+- `R355` · **[Comparative evaluation of generative AI models for chest radiograph report generation in the emergency departm](https://arxiv.org/abs/2512.00271)** · arXiv 2512.00271 (Dec 2025)
+  - **What:** Comparative evaluation of generative AI models for chest radiograph report generation in the emergency departm
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R356` · **[Hidden costs of RLVR](https://arxiv.org/abs/2509.21882)** · arXiv 2509.21882 (Sep 2025)
+  - **What:** Position + budget-matched replications
+- `R357` · **[SURE-Med](https://arxiv.org/abs/2508.01693)** · arXiv 2508.01693 (Aug 2025)
+  - **What:** Wrong view labels and noisy history
+- `R358` · **[FineRadScore](https://arxiv.org/abs/2405.20613)** · arXiv 2405.20613 (May 2024)
+  - **What:** preprint). Line-by-line corrections with severity ratings, judged by GPT-4o (per the ReXrank paper).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R359` · **[Nguyen et al. 2021](https://arxiv.org/abs/2108.12126)** · EMNLP 2021 · arXiv 2108.12126 (Aug 2021)
+  - **What:** The IU-Xray split and pre-processing that RL-ACRGNet v1 says it follows; the split file is not public.
+- `R360` · **Beyond Scalar Scores** · EMNLP 2026 findings, aclanthology 2026.findings-emnlp.1788; ReEvalMed benchmark
+  - **What:** Decomposes nine metrics into detection (D) and reasoning (R) accuracy and their maximin gap.
+  - **Result:** NLP metrics are symmetric (BLEU 19.0/19.0, gap 0.0); CheXbert 47.0/49.0 (gap 2.0); GREEN 53.5/41.5 (gap 12.0); RadFact 80.0/56.0 (gap 24.0); FineRadScore 86.5/68.5 (gap 18.0); CRIMSON 75.0/80.5 (gap 5.5).
+  - **Watch:** LLM judges are version-sensitive; the gap is measured on ReEvalMed, not on my test split.
+- `R361` · **Comparative evaluation of generative AI models for chest radiograph …** · European Radiology, 2026 (s00330-026-12648-8)
+  - **What:** 478 ED patients, 1,434 replies, comparing several medical VLMs against radiologist-written reports on diagnostic quality (RADPEER), clinical acceptability, hallucination and language clarity.
+  - **Result:** AIRead RADPEER 3b 5.3% (76/1434) vs radiologists 13.9% (200/1434), p<0.001; acceptability 84.5% vs 74.3%; hallucination 0.3% vs 0.1% (p=0.21). Other VLMs: disagreement 16.8–43.0%, acceptability 41.1–71.4%, hallucinations 5.4–17.4%.
+  - **Watch:** one vendor, one centre, enriched case mix; 0.3% hallucination sits in tension with N1's 61.9–82.3%, so the two use different definitions and must not be quoted together without saying so.
+- `R362` · **CT-FineBench** · ACL 2026 long, aclanthology 2026.acl-long.2038
+  - **What:** Fine-grained diagnostic-fidelity benchmark for CT reports, evaluated alongside BLEU-2, ROUGE-L, BERTScore, RadGraph, RaTEScore and GREEN.
+  - **Result:** enormous spread — e.g. on CT-RATE, RadFM 4.4 vs CT-RATE-pos 74.5 on CT-FineBench, while their BERTScore differs by only 9 points (80.6 vs 89.5). (Size/cost: a labelled benchmark.)
+  - **Watch:** CT; not directly comparable to CXR tables.
+- `R363` · **Effectiveness, Safety, and Workflow Burden of LLM-Based Medical …** · JMIR, 2026 (e97007)
+  - **What:** 101 studies; outcomes = clinically significant error, omission, commission, reporting time, edit burden, expert acceptance, blinded preference; GRADE-informed certainty.
+  - **Result:** no study at low risk of bias (15 moderate, 72 high, 14 serious); CXR is the largest group (36 studies). Acceptance 70.5% (6047/8580) vs 73.3% (6288/8580); false-negative findings 18.5% (1584/8580) vs 17.8% (1527/8580);
+  - **Watch:** heterogeneous outcomes; no pooled estimate exists.
+- `R364` · **RadCoT** · European Radiology Experimental, 2026
+  - **What:** Six-step CoT for detecting report errors; 1,170 clinician-validated errors from 900 reports plus 300 controls, balanced across radiography, ultrasound, CT and MRI; seven LLMs.
+  - **Result:** structured prompting improves detection of interpretation and section-consistency errors across all seven models; open-source models approach commercial performance. (Size/cost: local open models suffice — relevant if the audit must run on-premises.)
+  - **Watch:** detection, not generation; no calibration.
+
+---
+
+## Part 4. Models and training: encoders, small LMs, efficiency
+
+Image encoders and image–text models; small language models, fine-tuning, adapters, quantisation, merging and retention. **182 papers.**
+
+### Image encoders, alignment and grounding
+
+- `R365` · **[CheXficient](https://arxiv.org/abs/2602.22843)** · arXiv 2602.22843 (Feb 2026) · **in v2: E16**
+  - **What:** a chest X-ray image–text model pretrained on 22.7% of 1,235,004 pairs with under 27.3% of the compute. Weights and licence not checked.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R366` · **[MedProbCLIP](https://arxiv.org/abs/2602.16019)** · Elallaf et al., WACV 2026 Workshops · arXiv 2602.16019 (Feb 2026) · **in v2: E16**
+  - **What:** Gaussian image and text embeddings with a probabilistic contrastive loss. Beats CLIP, CXR-CLIP and PCME++ on MIMIC-CXR retrieval.
+- `R367` · **[2601.05399](https://arxiv.org/abs/2601.05399)** · arXiv 2601.05399 (Jan 2026) · **in v2: E16**
+  - **What:** BiomedCLIP fine-tuned for CXR image↔report retrieval.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R368` · **[MLRG](https://arxiv.org/abs/2502.20056)** · arXiv 2502.20056 (Feb 2025) · **in v2: E7**
+  - **What:** contrastive pretraining on multi-view and longitudinal studies, reporting +2.3% BLEU-4 on MIMIC-CXR and +5.5% F1 on MIMIC-ABN (abstract). It is a training recipe; E5 and E8 already cover the encoder practice.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R369` · **[SmartX](https://arxiv.org/abs/2612.03177)** · arXiv 2612.03177 (Dec 2026)
+  - **What:** a Swin-L initialised from Ark+, paired with PubMedBERT and trained with a sigmoid contrastive loss on 2.66M radiographs. Not kept: weights are not released yet, and the model is heavy.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R370` · **[DDxBasis](https://arxiv.org/abs/2611.33358)** · arXiv 2611.33358 (Nov 2026)
+  - **What:** a concept bottleneck that reads all patch tokens at every layer of a frozen encoder. An explanation method, possibly useful for the clinician-facing module.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R371` · **[AR-RRG](https://arxiv.org/abs/2611.01529)** · arXiv 2611.01529 (Nov 2026)
+  - **What:** an anatomy-aware lesion detector plus retrieval and resampled visual tokens, feeding a LoRA-tuned LLM. Mostly on the retrieval and decoder side.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R372` · **[From Adults to Children](https://arxiv.org/abs/2610.21809)** · Inácio et al., WACV 2027 (accepted, per the arXiv comment), 2026 · arXiv 2610.21809 (Oct 2026)
+  - *From Adults to Children: Benchmarking Foundation Models for Chest X-Ray Classification under Domain Shift*
+  - **What:** Maps VinDr-CXR (adults) and PediCXR (children) onto one five-label task. It compares six foundation models with two CNN baselines, DenseNet-121 and EfficientNet-B0, both supervised on natural images.
+  - **Result:** LP macro-AUROC, adult / pediatric (Table 3): DenseNet-121 77.60 / 56.11; EfficientNet-B0 74.40 / 46.84; CLIP ViT-B/16 73.23 / 52.98; BioViL-T 80.66 / 39.23; DINOv2 ViT-B/14 83.39 / 57.15; BiomedCLIP 85.43 / 74.95; MedCLIP 91.99 / 79.31;
+  - **Watch:** Classification at 224 px on two datasets, not report generation. The paper says "natural images" without naming ImageNet, and it does not test MedSigLIP or EVA-X.
+- `R373` · **[Subgroup performance analysis of adaptation strategies for chest …](https://arxiv.org/abs/2608.19078)** · Gupta et al., MICCAI 2026 Workshop on Fairness of AI in Medical Imaging (FAIMI), 2026 · arXiv 2608.19078 (Aug 2026)
+  - *Subgroup performance analysis of adaptation strategies for chest X-ray foundation models*
+  - **What:** Compares three heads on a frozen RAD-DINO: a linear head on the CLS token, an MLP, and attention pooling. The attention-pooling head reads CLS and patch tokens from four transformer blocks (4 × 768-d) with one learned query per pathology.
+  - **Result:** Unweighted means of the eight per-pathology AUROCs (≈ computed from Table 1): linear-CLS ≈0.816, MLP ≈0.838, attention pooling over blocks 3/6/9/12 ≈0.864.
+  - **Watch:** A workshop paper on classification only; resolution and optimiser are not stated. The 37.8M pooling head is larger than many sub-tasks need, and the fairness effects varied by task.
+- `R374` · **[Medical foundation models converge less under label supervision](https://arxiv.org/abs/2607.20274)** · arXiv 2607.20274 (Jul 2026)
+  - **What:** two public chest X-ray encoders share on average only 0.091 of a radiograph's 10 nearest neighbours. Yet a linear map fitted on 4,096 unlabeled radiographs carried classifiers for 14 findings over at 0.987 of their original AUROC.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R375` · **[CANDOR = arXiv](https://arxiv.org/abs/2607.18451)** · arXiv 2607.18451 (Jul 2026)
+  - **What:** Table 2. Images were stored at 224 px there, which handicaps encoders designed for higher resolution.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R376` · **[Frozen Foundation-Model Embeddings Discard Small-Lesion Signal in …](https://arxiv.org/abs/2606.11606)** · Muthyala et al., preprint, 2026 · arXiv 2606.11606 (Jun 2026)
+  - *Frozen Foundation-Model Embeddings Discard Small-Lesion Signal in Chest Radiography: Implications for Pre-Deployment Evaluation*
+  - **What:** Probes five frozen ViTs (RAD-DINO, DINOv2-B/14, DINOv3 ViT-7B, BiomedCLIP, MedSigLIP) with L2 logistic regression on z-scored features. Data: 492,724 radiographs (NIH-CXR14, MIMIC-CXR, Emory-CXR) plus small-lesion boxes from ChestX-Det10.
+  - **Result:** Mean disease AUC over nine cells (text; Table 2): MedSigLIP 0.846, RAD-DINO 0.836, DINOv3-7B 0.773, DINOv2 0.768. ChestX-Det10, calcification / nodule / mass (Table 10): RAD-DINO goes from CLS 0.801 / 0.836 / 0.862 to patch-local 0.946 / 0.964 / 0.991;
+  - **Watch:** Preprint. The patch-local readout uses ground-truth boxes, so it is an upper bound that needs a localiser.
+- `R377` · **[MMRad-22K](https://arxiv.org/abs/2602.12843)** · EMNLP 2026 findings, aclangthology 2026.findings-emnlp.1618 · arXiv 2602.12843 (Feb 2026)
+  - **What:** a structured multimodal evidence dataset for CXR reports.
+  - **Result:** the point is the *comparison* of formats — intermediate supervision helps, but which format is not interchangeable. (Size/cost: a dataset plus four conditioning modes.)
+  - **Watch:** pilot-scale oracle analysis; "oracle trace" is not available at inference.
+- `R378` · **[NOVA](https://arxiv.org/abs/2602.00653)** · arXiv 2602.00653 (Feb 2026)
+  - **What:** non-contrastive vision–language pretraining on MIMIC-CXR.
+  - *Read from a search snippet only (round 10); check the abstract before relying on it.*
+- `R379` · **[CURE](https://arxiv.org/abs/2601.15408)** · Messina et al., CVPR 2026 · arXiv 2601.15408 (Jan 2026)
+  - **What:** Error-aware curriculum learning over three tasks — phrase grounding, grounded report generation, anatomy-grounded report generation — dynamically resampling toward harder examples.
+  - **Result:** +0.35 IoU grounding accuracy, +0.192 CXRFEScore, −18.6% hallucination, with no additional data. Code and weights released. (Size/cost: curriculum bookkeeping only.)
+  - **Watch:** CXRFEScore is not a standard metric; the −18.6% is on their own hallucination definition.
+- `R380` · **[AnatomiX](https://arxiv.org/abs/2601.03191)** · 2026 · arXiv 2601.03191 (Jan 2026)
+  - *AnatomiX, an Anatomy-Aware Grounded Multimodal LLM for Chest X-Ray …*
+  - **What:** Two-stage: identify anatomical structures and extract their features, then hand those to an LLM for phrase grounding, report generation, VQA and image understanding; multitask across VinDr-Instruct, MS-CXR, an anatomy-grounding set and MIMIC-CXR.
+  - **Result:** argues existing grounding fails to establish *true anatomical correspondence*; evaluated on grounded diagnosis, grounded captioning, anatomy grounding and full report generation. (Size/cost: an MLLM plus an anatomy detection stage.)
+  - **Watch:** no RL; parameter count and ReXrank numbers not established from the excerpt.
+- `R381` · **[MVMAE](https://arxiv.org/abs/2511.22294)** · arXiv 2511.22294 (Nov 2025)
+  - **What:** multi-view masked-autoencoder pretraining on chest X-rays. Needed only if we pretrain our own encoder.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R382` · **[Resolution scaling governs DINOv3 transfer performance in chest …](https://arxiv.org/abs/2510.07191)** · Tayebi Arasteh et al., Communications Medicine 6, 479, 2026 (journal ref on arXiv) · arXiv 2510.07191 (Oct 2025)
+  - *Resolution scaling governs DINOv3 transfer performance in chest radiograph classification*
+  - **What:** Compares DINOv3, DINOv2 and supervised ImageNet initialisation, each with ViT-B/16 and ConvNeXt-B backbones, on seven chest X-ray datasets (816,183 radiographs, adults and children). Inputs are 224 and 512 px, plus 1024 px on three cohorts.
+  - **Result:** The abstract gives conclusions, not AUROCs. DINOv3's gain appears mainly at 512 px in adults and not consistently at 224 px. 1024 px rarely helped and cost much more.
+  - **Watch:** We did not read the numbers behind these conclusions, because the HTML was unavailable. The licence is custom, and the frozen 7B model is far beyond our budget anyway.
+- `R383` · **[MedGemma](https://arxiv.org/abs/2507.05201)** · Yang (Lin), Sellergren, Kazemzadeh (co-first) et al., preprint, 2025 (v4 6 Apr 2026) · arXiv 2507.05201 (Jul 2025)
+  - **What:** Gemma-3-based medical models. The multimodal 4B model uses the MedSigLIP encoder (400M parameters; 896×896 input inside MedGemma 4B).
+  - **Result:** From the card's "Imaging evaluations" table, as MedGemma 2 4B / MedGemma 1.5 4B / Gemma 4 E4B / MedGemma 2 26B MoE / Gemma 4 26B:
+  - **Watch:** Its RadGraph results are on a 912-image subset, not the full official test. Version 1.5 is weaker than version 1 at report generation. The HAI-DEF terms are not an OSI licence, and access is gated.
+- `R384` · **[MambaVision](https://arxiv.org/abs/2502.20087)** · arXiv 2502.20087 (Feb 2025)
+  - **What:** ImageNet accuracy and throughput claims only, with no chest X-ray evidence found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R385` · **[FastVLM](https://arxiv.org/abs/2412.13303)** · arXiv 2412.13303 (Dec 2024)
+  - **What:** its FastViTHD hybrid encoder emits fewer tokens at high resolution, giving 3.2× faster time-to-first-token in the LLaVA-1.5 setup (abstract). General domain; no chest X-ray weights.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R386` · **[MedImageInsight](https://arxiv.org/abs/2410.06542)** · arXiv 2410.06542 (Oct 2024)
+  - **What:** its abstract claims state-of-the-art chest X-ray classification and search, but it appears in none of the independent benchmarks opened. Parameters and licence n/v.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R387` · **[MambaVision](https://arxiv.org/abs/2407.08083)** · arXiv 2407.08083 (Jul 2024)
+  - **What:** ImageNet accuracy and throughput claims only, with no chest X-ray evidence found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R388` · **[MAIRA-2](https://arxiv.org/abs/2406.04449)** · Bannur, Bouzid (joint first) et al., preprint, 2024 · arXiv 2406.04449 (Jun 2024)
+  - *Grounded Radiology Report Generation*
+  - **What:** A 7B LLaVA-style model: frozen Rad-DINO-MAIRA-2 encoder (87M ViT-B), an MLP adapter and Vicuna-7B-v1.5. It writes findings, optionally with grounding boxes, from the frontal and lateral images, the prior frontal image and prior report, and the indication, technique and comparison sections.
+  - **Result:** MIMIC-CXR official test, findings, n = 2,461 from 285 patients (Tables 1 and 5): ROUGE-L 38.4, BLEU-4 23.4, METEOR 41.9, RadGraph-F1 34.6, CheXbert vector similarity 50.6, Macro-F1-14 42.7, Micro-F1-14 58.5, Macro-F1-5 51.5, Micro-F1-5 58.9, RadFact logical …
+  - **Watch:** Research-only licence. The baselines in Table 5 are copied from earlier work on slightly different test sets (its † footnote).
+- `R389` · **[Dense Connector](https://arxiv.org/abs/2405.13800)** · arXiv 2405.13800 (May 2024)
+  - **What:** the general-domain origin of fusing several ViT layers for multimodal LLMs. E4 supplies the chest X-ray evidence.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R390` · **[EVA-X](https://arxiv.org/abs/2405.05237)** · Yao et al., npj Digital Medicine 8, 678, 2025 · arXiv 2405.05237 (May 2024)
+  - *A foundation model for general chest X-ray analysis with self-supervised learning*
+  - **What:** Pretrains plain ViTs by masked image modelling on about 520k frontal chest X-rays ("Merged520k": ChestX-ray14, CheXpert, MIMIC-CXR). A frozen MGCA tokenizer supplies the reconstruction targets, so the model learns both semantic and geometric information.
+  - **Result:** ChestX-ray14 mAUC, fine-tuned (Sec. 2.1; Table 1b): EVA-X-Ti 82.4 vs DenseNet-121 (Kim et al.) 82.2; EVA-X-S 83.3 vs Medical MAE ViT-S 82.3; EVA-X-B 83.5.
+  - **Watch:** No frozen or linear-probe results are reported: it needs fine-tuning, and the recipe matters (0.828 vs 0.798). Its 224 px input may miss small lesions (E3).
+- `R391` · **[MobileNetV4](https://arxiv.org/abs/2404.10518)** · arXiv 2404.10518 (Apr 2024)
+  - **What:** a NAS family tuned for mobile accelerators. No chest X-ray evidence; relevant only for on-device deployment.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R392` · **[RDNet / DenseNets Reloaded](https://arxiv.org/abs/2403.19588)** · arXiv 2403.19588 (Mar 2024)
+  - **What:** a modernised DenseNet. RDNet-T has 22M parameters, 5.0 GFLOPs and 82.8% ImageNet-1K top-1, under Apache-2.0, and is in timm.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R393` · **[RAD-DINO](https://arxiv.org/abs/2401.10815)** · Pérez-García et al., Nature Machine Intelligence, 2025 · arXiv 2401.10815 (Jan 2024)
+  - *Exploring scalable medical image encoders beyond text supervision*
+  - **What:** A ViT-B/14 that starts from DINOv2-base and continues DINOv2-style self-supervised pretraining on chest X-rays only, with no reports. On classification, segmentation and report generation it matches or beats language-supervised biomedical encoders, and it improves with more and more varied data (abstract).
+  - **Result:** Independent 2026 benchmarks, all on frozen features. VinDr-CXR five labels, LP at 224 px → macro-AUROC 92.26 vs 77.60 for a DenseNet-121 pretrained on natural images; under pediatric shift (PediCXR) 79.19 vs 56.11 (arXiv:2610.21809, Table 3).
+  - **Watch:** It is image-only, with no text alignment, so it cannot give zero-shot labels. Benchmarks run at 224 px under-use its 518 px design, and the paper's own aggregate wins are self-reported, so rely on …
+- `R394` · **[ConvNeXt V2](https://arxiv.org/abs/2301.00808)** · arXiv 2301.00808 (Jan 2023)
+  - **What:** pre-2024. DINOv3's ConvNeXt weights supersede it and have chest X-ray evidence (E9).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R395` · **Does Grounding Improve Radiology Report Generation? An Empirical …** · PMLR v315, 2026
+  - **What:** ViT encoder + GPT-2 decoder + lightweight bridge; grounding introduced through bounding boxes of anatomical regions and pathologies; also defines a region-to-text task.
+  - **Result:** grounding substantially improves BLEU, ROUGE-L, CIDEr, BERTScore, CheXbert F1 and RadGraph F1; the full-image-plus-grounding-mask configuration is strongest across all six; partial or noisy grounding yields consistent benefits.
+  - **Watch:** PadChest-GR is Spanish/English and small; GPT-2 decoder, so the gains may not transfer to a 2–4B writer.
+- `R396` · **H²-MRG** · EMNLP 2026 findings, aclanthology 2026.findings-emnlp.2374
+  - **What:** A heterogeneous graph over anatomical and disease nodes with an H²-GAT modelling spatial, diagnostic and co-occurrence relations; anatomy-level contrastive sampling to fix CLIP-style false negatives at patch-sentence level.
+  - **Result:** SOTA on both NLG and CE metrics on MIMIC-CXR and IU-Xray. (Size/cost: requires an anatomy detector.)
+  - **Watch:** depends on an external anatomy detector; the graph must be rebuilt per dataset.
+- `R397` · **Learned multi-depth pooling is the modern MultiFusionNet** · round-1 note E4.
+  - **What:** Attention-pools four depths of frozen RAD-DINO into finding queries, versus a linear head on CLS.
+  - **Result:** ≈0.864 mean AUROC vs ≈0.816 for a linear head on CLS. Layer choice barely matters: blocks 9–12 ≈0.865, blocks 3/6/9/12 ≈0.864. (Size/cost: small trainable pooling module over a cached grid.)
+  - **Watch:** higher mean accuracy did not reliably shrink subgroup gaps, so subgroup audits are required.
+- `R398` · **Learning Self-Critiquing Mechanisms for Region-Guided Chest X-ray …** · Yan et al., ICLR 2026
+  - **What:** Constructs visual proposals for hypothesised abnormalities, self-critiques them so that a finding is only reported if it can be grounded, then retrieves to generate.
+  - **Result:** outperforms SOTA RRG methods on clinical accuracy and on localisation reliability. (Size/cost: relies on trained detectors/proposers (TDIL, HAAL, Swin+MLP).)
+  - **Watch:** cascading detector errors; no conformal coverage claim.
+- `R399` · **Pooling destroys small findings** · round-1 note E3 (RAD-DINO probing study).
+  - **What:** Compares CLS-token, global-average-pooled and lesion-box patch features for finding detection on RAD-DINO.
+  - **Result:** Nodule AUC 0.836 from CLS vs 0.964 from patch tokens inside the lesion box. On a controlled-perturbation panel, CLS sits at chance (0.500–0.524). (Size/cost: one frozen encoder pass.)
+  - **Watch:** measured on classification AUC, not on downstream report quality.
+- `R400` · **Radiology** · Pérez-García et al., / Microsoft `microsoft/rad-dino`, 2024–2026
+  - **What:** DINOv2 self-supervised pretraining on ~800k chest X-rays; ViT-B/14, 86.6M parameters. Produces a CLS token and patch tokens.
+  - **Result:** Frozen probe macro-AUROC 92.26 on adults vs 77.60 for a frozen ImageNet DenseNet-121; 79.19 vs 56.11 on children. A *fully fine-tuned* DenseNet-121 reaches only 88.35. (Size/cost: 86.6M frozen; 518 px input; 37×37 patch grid.)
+  - **Watch:** no text alignment, so it cannot serve a contrastive image–text loss on its own.
+- `R401` · **Small chest X-ray-pretrained encoders** · round-1 note E6 (EVA-X family).
+  - **What:** Chest X-ray pretraining at 6M and 22M parameters.
+  - **Result:** EVA-X-S (22M) beat a five-model ImageNet ensemble, 0.828 vs 0.814 macro-AUROC, with a tenth of the parameters and ≈7.8× less latency. (Size/cost: 6M / 22M.)
+  - **Watch:** classification only; no generative evidence.
+- `R402` · **TRACE** · Springer LNCS, 2026; code `github.com/UTSA-VIRLab/TRACE`
+  - **What:** First model to jointly do temporal comparison, change classification (worsened/improved/stable) and spatial localisation for each finding, given prior + current.
+  - **Result:** >90% grounding accuracy; ablation finds an emergent effect — change detection arises only when temporal comparison and grounding are trained jointly; neither alone enables meaningful change detection. (Size/cost: prior + current pairs; box supervision.)
+  - **Watch:** conference chapter with a small cohort; "emergent" is from one ablation.
+
+
+### Small models, fine-tuning and efficiency
+
+- `R403` · **[RL models merge better](https://arxiv.org/abs/2607.22039)** · arXiv 2607.22039 (Jul 2026) · **in v2: E39**
+  - **What:** Pairwise merging with TIES: RL-trained models drop 7.1%, SFT-trained drop 19% (instruction-following: −0.3% vs −28.7%). The RL update is smaller (Δθ norm 0.71 vs 6.50).
+- `R404` · **[Continual-learning audit of medical VLMs](https://arxiv.org/abs/2607.12048)** · arXiv 2607.12048 (Jul 2026) · **in v2: E40**
+  - **What:** Measures forgetting across classification/detection/counting/report generation, with LoRA drift.
+  - **Result:** SeqFT report-gen forgetting ratio up to 1.00 (total loss) versus 0.00 for replay or SPG on some orders.
+- `R405` · **[LePaX](https://arxiv.org/abs/2607.06909)** · arXiv 2607.06909 (Jul 2026) · **in v2: E59**
+  - **What:** Lesion-aware patch discovery keeps a fixed 128 visual tokens at up to 1920×1920.
+  - **Result:** B-4 0.253 / ROUGE 0.380 at 1920² vs 0.237 / 0.350 at 384², with >10× fewer tokens.
+- `R406` · **[Sparse-RL](https://arxiv.org/abs/2601.10079)** · arXiv 2601.10079 (Jan 2026) · **in v2: E41**
+  - **What:** Compressed KV cache during rollout, plus a correction for the rollout/train mismatch
+  - **Result:** KV memory −35.1% (1B) to −53.3% (1.5B); 512-token budget ≈ full KV
+- `R407` · **[In-the-wild merging](https://arxiv.org/abs/2511.21437)** · arXiv 2511.21437 (Nov 2025) · **in v2: E39**
+  - **What:** 6 methods × 4 models × 12 checkpoints: only task arithmetic reliably beats both the base and the best single checkpoint
+- `R408` · **[QeRL](https://arxiv.org/abs/2510.11696)** · arXiv 2510.11696 (Oct 2025) · **in v2: E41**
+  - **What:** NVFP4 weights + LoRA for RL; quantisation noise also raises exploration
+  - **Result:** 7B: 15.2 → 5.9 GB; first 32B GRPO on one H100; 1.2–2.0× faster. QLoRA-NF4 was slower (×0.7–0.8)
+- `R409` · **[Three Types of Cost-Aware LLM Routing](https://arxiv.org/abs/2612.07500)** · arXiv 2612.07500 (Dec 2026)
+  - **What:** splits routing into marginal-, individual- and aggregate-cost types. Useful for choosing which cost objective we report.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R410` · **[LinearSpec](https://arxiv.org/abs/2612.02985)** · arXiv 2612.02985 (Dec 2026)
+  - **What:** on Qwen3.5-4B with 128K-token page-image documents, 17% faster than DFlash and 9% faster than DSpark (which it describes as "DFlash's backbone with a sequential head").
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R411` · **[AdaOPD](https://arxiv.org/abs/2612.02892)** · Wan et al., preprint, 2026 (v1 1 Dec 2026) · arXiv 2612.02892 (Dec 2026)
+  - *Mitigating Language-Style Gap in On-Policy Distillation for Medical VLM Post-Training*
+  - **What:** Distils a specialist report generator into a small general VLM. Plain on-policy distillation (OPD, F7) "collapses into repetition within a few steps", because the teacher's per-token feedback is dominated by a writing-style gap (3.05 nats per token for the report teacher) rather than by image evidence.
+  - **Result:** Teacher UniRG-CXR-8B (A2), student Qwen3-VL-2B, MIMIC-CXR (ReXrank test) → 1/RadCliQ, mean ± s.d. over 3 seeds: student before training 0.548; SFT on reference reports 0.818 ± 0.015; offline KD 0.841 ± 0.019; OPD 0.726 ± 0.074 with 22.4% truncated reports;
+  - **Watch:** A one-week-old preprint with no replication. Our teacher and student share a model family and training reports, so the gap may be small, and AdaOPD then reduces to plain OPD, as in its own …
+- `R412` · **[CFA](https://arxiv.org/abs/2611.39202)** · Kumar et al., preprint, 2026 (v1 29 Nov 2026, v2 on arXiv) · arXiv 2611.39202 (Nov 2026)
+  - *Mitigating Forgetting in RL Post-Training with Content-Free Anchors*
+  - **What:** Shows that RL post-training of small VLMs on one domain can silently wreck individual held-out skills while the suite average stays flat. It introduces a "worst-k" curve to expose these tail losses.
+  - **Result:** Qwen3-VL-2B trained on the medical VQA domain (MedBookVQA, "static medical image-text queries paired with discrete option choices"): worst held-out benchmark −67.4% for GRPO (weight decay 0) and −36.0% for GRPO+KL, vs −0.3% with CFA (Sec. 5.2, Figs. 3–5).
+  - **Watch:** A brand-new preprint (8 days old) with no replication yet. The sections read do not say whether the main runs were full-parameter or adapter-based.
+- `R413` · **[PocketRL](https://arxiv.org/abs/2611.37942)** · arXiv 2611.37942 (Nov 2026)
+  - **What:** Gradient projection + 16-bit weights
+  - **Result:** 7B RLVR on one 32 GB card for $4.71
+- `R414` · **[PRIOR](https://arxiv.org/abs/2611.33648)** · arXiv 2611.33648 (Nov 2026)
+  - **What:** tool use learned in SFT survives RL better when trajectories contain more reasoning before each tool call (abstract). Not kept: abstract-level evidence only; used in the agent recipe.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R415` · **[MMFlash](https://arxiv.org/abs/2611.18482)** · arXiv 2611.18482 (Nov 2026)
+  - **What:** up to 3.58× lossless on VLMs; draft acceptance falls from 46% to 22% for the most visually dependent tokens.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R416` · **[CoPre-MoE](https://arxiv.org/abs/2611.18417)** · arXiv 2611.18417 (Nov 2026)
+  - **What:** shared-and-private experts for multimodal continual instruction tuning (retention). It belongs to the adapter/PEFT scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R417` · **[Maximizing Capacity Utilization of LoRA Adapters](https://arxiv.org/abs/2611.17191)** · arXiv 2611.17191 (Nov 2026)
+  - **What:** an effective-rank penalty (λ = 0.01) lowers Wiki perplexity at every rank ≥ 16 (abstract). SFT only, small effect.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R418` · **[Smart Model Routing for Order-of-Magnitude LLM Cost Reduction](https://arxiv.org/abs/2611.15911)** · arXiv 2611.15911 (Nov 2026)
+  - **What:** derives a threshold policy and a cascade break-even condition. Its order-of-magnitude saving comes from a worked example under assumed prices; it puts published systems at about 2× savings up to frontier accuracy at 1/5 the cost.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R419` · **[Rethinking "RL Generalizes](https://arxiv.org/abs/2611.14912)** · arXiv 2611.14912 (Nov 2026)
+  - **What:** SFT on RL-tuned rollouts matches RL on general reasoning (43.7 vs 43.8, Table 10), and SFT data source and scale decide generalisation. Not kept: math; restates F2/F3's on-policy-data message.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R420` · **[Scout Before You Route](https://arxiv.org/abs/2611.09028)** · arXiv 2611.09028 (Nov 2026)
+  - **What:** a small frozen LLM's prefill predicts success and output length, saving 9–33% at matched accuracy, with savings plateauing at about a 2B scout. Text tasks only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R421` · **[Nemotron 3.5 Super and Lightning](https://arxiv.org/abs/2610.38095)** · arXiv 2610.38095 (Oct 2026)
+  - **What:** Nemotron-H (https://arxiv.org/abs/2504.03624), Nemotron Nano 2 (https://arxiv.org/abs/2508.14444) and Kimi Linear (https://arxiv.org/abs/2510.26692): hybrid Mamba or linear-attention models. They are either text-only (Lightning: 30B, 3B active) or too large (Super: 120B, 12B active).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R422` · **[GRASP](https://arxiv.org/abs/2610.34561)** · Dong et al., preprint, 2026 (v1 25 Oct 2026) · arXiv 2610.34561 (Oct 2026)
+  - *Group-Adaptive Hybrid RL-SFT Post-Training for Medical VQA without Reasoning Annotations*
+  - **What:** Applies RL and SFT to the same rollouts in every update. The RL branch (GSPO-style) learns from the model's own reason-then-answer rollouts.
+  - **Result:** Qwen3-VL-8B with LoRA, exact match % (in-domain All / OOD open-ended / OOD All): zero-shot 51.9 / 15.9 / 25.6; SFT 62.5 / 22.9 / 21.2; GSPO 60.4 / 22.8 / 28.0; staged SFT→GSPO-EGC 63.9 / 23.0 / 27.0; HPT switch 68.7 / 24.2 / 29.8; ViSurf 69.3 / 22.7 / 25.4;
+  - **Watch:** Short-answer VQA, not long reports, so with a continuous clinical reward the group-accuracy weight must be redefined. On OOD All, HPT (29.8) beats GRASP (28.6).
+- `R423` · **[OPDArena](https://arxiv.org/abs/2610.25651)** · Xu et al., preprint, 2026 (19 Oct 2026) · arXiv 2610.25651 (Oct 2026)
+  - *Understanding Learning and Forgetting in On-Policy Distillation*
+  - **What:** Compares SFT, RLVR and on-policy distillation (OPD) on five base models with many teacher sources, measuring math learning, retention of general capabilities and change in the output distribution.
+  - **Result:** Table 1 (score, with change vs base in brackets): Qwen2.5-7B with SFT reaches 35.87 in-domain (+9.79) and 45.32 OOD (−4.50). With RLVR: 32.56 (+6.48) and 50.06 OOD (+0.23). With OPD from Qwen2.5-14B: 25.03 (−1.05) and 48.47 OOD (−1.35).
+  - **Watch:** Math only, text only. Training appears to be full-parameter: not stated, our inference from the parameter-distance analysis.
+- `R424` · **[Gold-Conditioned Distillation](https://arxiv.org/abs/2610.25497)** · arXiv 2610.25497 (Oct 2026)
+  - **What:** SDFT-like, but distils on the gold tokens without sampling, so it should be cheaper (abstract). Not kept: no numbers extracted; track it as a cheaper SDFT.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R425` · **[MedSTP](https://arxiv.org/abs/2610.22751)** · 2026 · arXiv 2610.22751 (Oct 2026)
+  - **What:** Estimates each token's spectral support in principal-component space, keeps the compact subspace, and adds a bounded token-grid transition prior to protect boundary/texture tokens.
+  - **Result:** at 10% retention, prefill latency 34.58 → 21.43 ms (38.0%, 1.61×); peak incremental GPU memory 84.06 → 42.43 MiB (−49.5%); end-to-end 80.09 → 74.70 ms. (Size/cost: training-free.)
+  - **Watch:** VQA; the end-to-end gain is only 6.7%.
+- `R426` · **[Representation Drift](https://arxiv.org/abs/2610.14921)** · arXiv 2610.14921 (Oct 2026)
+  - **What:** both need special memory architectures.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R427` · **[MInTRL](https://arxiv.org/abs/2610.12830)** · arXiv 2610.12830 (Oct 2026)
+  - **What:** sparse judge interventions inside on-policy rollouts, and one regression loss over demonstrations plus rollouts (abstracts). Not kept: no numbers extracted; MInTRL needs a judge model.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R428` · **[EMGKT](https://arxiv.org/abs/2610.11303)** · arXiv 2610.11303 (Oct 2026)
+  - **What:** Multi-granularity knowledge encoder + fine-grained distillation + a mixture-of-disease-expert head, as an add-on to existing RRG models.
+  - **Result:** IU-Xray B-4 0.101 → 0.113, ROUGE-L 0.310 → 0.321; MIMIC F1 0.476 → 0.488.
+- `R429` · **[Are PEFT Methods Really Different?](https://arxiv.org/abs/2610.09122)** · arXiv 2610.09122 (Oct 2026)
+  - **What:** LoRA "most consistently limits forgetting", DoRA scores higher on tasks, and PiSSA costs more retention (abstract). SFT and diffusion, not RL; supports the recipe.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R430` · **[LoGRA](https://arxiv.org/abs/2610.06647)** · arXiv 2610.06647 (Oct 2026)
+  - **What:** Learning signal kept in low-rank gradient sketches
+  - **Result:** −45.7% training memory
+- `R431` · **[MInTRL](https://arxiv.org/abs/2609.12419)** · arXiv 2609.12419 (Sep 2026)
+  - **What:** sparse judge interventions inside on-policy rollouts, and one regression loss over demonstrations plus rollouts (abstracts). Not kept: no numbers extracted; MInTRL needs a judge model.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R432` · **[Scaling Near-Optimal SFT-RL Annotation Budget Allocation](https://arxiv.org/abs/2609.01573)** · arXiv 2609.01573 (Sep 2026)
+  - **What:** the near-optimal SFT/RL split is wide and transfers from small proxy models to large ones (abstract). Not kept: no numbers extracted; suggests tuning the split on the 0.8B model.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R433` · **[On the Design of Qwen3.8-Next Architecture](https://arxiv.org/abs/2608.30320)** · arXiv 2608.30320 (Aug 2026)
+  - **What:** a design study for a 125B MoE with 6B active parameters plus 51B of off-accelerator n-gram tables, at about 1/9 the training FLOPs of the 397B-A17B predecessor (abstract). The scale is far above ours, so cite it only as architecture lineage.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R434` · **[TailSFT](https://arxiv.org/abs/2608.25756)** · arXiv 2608.25756 (Aug 2026)
+  - **What:** drops already-fitted sequences during SFT. On OLMo-3 7B: pass@16 up to +17 points absolute, then up to +4 points absolute pass@1 after GRPO (abstract).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R435` · **[Palmyra x6 technical report](https://arxiv.org/abs/2608.16620)** · arXiv 2608.16620 (Aug 2026)
+  - **What:** an agentic model post-trained with ASFT on 626 tool-use trajectories, one epoch, low LR, and a KL anchor to the frozen base; BFCL Core 0.785 (abstract). Not kept: a vendor report; evidence that ASFT works for tool-use agents.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R436` · **[Step-Level On-Policy Distillation](https://arxiv.org/abs/2608.16333)** · arXiv 2608.16333 (Aug 2026)
+  - **What:** between SFT and OPD; +13.4 average success on ALFWorld over vanilla OPD (abstract). Not kept: needs a teacher agent; relevant to later agent distillation.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R437` · **[Resolution meets reduction](https://arxiv.org/abs/2608.08713)** · arXiv 2608.08713 (Aug 2026)
+  - **What:** Encoder resolution × token-compressing projector, with 1–4B decoders.
+  - **Result:** CT-RATE macro-F1 49.5 with a 32× token-reducing projector.
+- `R438` · **[HarMoE](https://arxiv.org/abs/2608.02252)** · arXiv 2608.02252 (Aug 2026)
+  - **What:** MoE for multi-source CXR pretraining, which is vision-encoder scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R439` · **[MoPET](https://arxiv.org/abs/2607.29462)** · arXiv *, *, Aug 2026 · arXiv 2607.29462 (Jul 2026)
+  - *2607.29462*
+  - **What:** Mixture of parameter-efficient fine-tuned experts — a learned router sends each input through a subset of a heterogeneous pool of LoRA and BOFT experts, with a dynamic minimum-size sampler and per-dataset heads for scale imbalance and disjoint label spaces. No modality labels at routing time.
+  - **Result:** Across 12 medical datasets, PEFT beat full end-to-end updates; the mixture beat isolated per-domain adapters on four heterogeneous datasets; auxiliary datasets acted as a performance booster. (Size/cost: adapter-sized, so 24 GB-friendly.)
+  - **Watch:** classification only; no generation, no RL.
+- `R440` · **[VisionTrim](https://arxiv.org/abs/2607.26554)** · ICLR 2026; *MedARC: Training-Free Adaptive Redundancy Compression of Visual Tokens for 3D … · arXiv 2607.26554 (Jul 2026)
+  - **What:** VisionTrim pairs dominant-token selection with text-guided complement merging; MedARC fuses encoder self-attention, token–text similarity and deviation from the volume feature centre, then *merges* rather than discards.
+  - **Result:** both preserve or improve diagnostic performance while cutting token overhead; MedARC's multi-cue cost is outweighed by the token savings. (Size/cost: training-free.)
+  - **Watch:** marginal savings on 2D CXR.
+- `R441` · **[One Student](https://arxiv.org/abs/2607.18293)** · arXiv 2607.18293 (Jul 2026)
+  - **What:** a soft-prompt teacher for multi-task self-distillation; too early to rely on.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R442` · **[Merging vs joint RL](https://arxiv.org/abs/2607.16062)** · arXiv 2607.16062 (Jul 2026)
+  - **What:** Merging specialists matches joint multi-task RL (statistically indistinguishable)
+- `R443` · **[MergeMedBench](https://arxiv.org/abs/2607.15661)** · arXiv 2607.15661 (Jul 2026)
+  - **What:** First merging benchmark for medical LVLMs: 16 LoRA experts, 8 modalities. A hyperparameter-free "winner-take-all" selection wins.
+- `R444` · **[LP-SFT](https://arxiv.org/abs/2607.04733)** · arXiv 2607.04733 (Jul 2026)
+  - **What:** a local KL that keeps the base model's top-K non-label alternatives alive (abstract). Not kept: no numbers extracted.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R445` · **[Gemma-4](https://arxiv.org/abs/2607.02770)** · Gemma Team (Google DeepMind) et al. · arXiv 2607.02770 (Jul 2026)
+  - *Gemma 4 Technical Report*
+  - **What:** An open-weight, natively multimodal family with dense and MoE models from 2.3B to 31B: E2B, E4B, 12B, 26B A4B and 31B. The small "E" models use Per-Layer Embeddings, so their effective parameter count is far below their total.
+  - **Result:** From the model-card benchmark table, MMMU Pro:
+  - **Watch:** Benchmarks are self-reported. The E-models' 8B total includes large embedding tables, so memory behaves like an 8B model unless those tables are offloaded (offloading not checked).
+- `R446` · **[Denser ≠ Better](https://arxiv.org/abs/2607.01763)** · arXiv 2607.01763 (Jul 2026)
+  - **What:** in continual post-training, SDPO self-distillation forgets more and can collapse, while GRPO "better preserves prior capabilities" (abstract).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R447` · **[Hard-Routed Mixtures of Reasoning LoRAs](https://arxiv.org/abs/2606.31413)** · arXiv 2606.31413 (Jun 2026)
+  - **What:** combines frozen RL-trained LoRAs by hard routing. Fits the sub-task-model idea but has no forgetting study.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R448` · **[CADRE](https://arxiv.org/abs/2606.23487)** · arXiv 2606.23487 (Jun 2026)
+  - **What:** Frozen BiomedCLIP + LoRA with self-scaling Fisher consolidation and an anchor drift penalty.
+  - **Result:** Forgetting 0.075 → 0.011 at 0.23% trainable params; only method with positive backward transfer.
+- `R449` · **[CLaaS](https://arxiv.org/abs/2606.05559)** · arXiv 2606.05559 (Jun 2026)
+  - **What:** about agents; out of scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R450` · **[DIVE](https://arxiv.org/abs/2605.27194)** · arXiv 2605.27194 (May 2026)
+  - **What:** in-context-vector distillation for long-form medical reports; changes hidden states rather than weights.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R451` · **[LiteMedCoT-VL](https://arxiv.org/abs/2605.09384)** · arXiv 2605.09384 (May 2026)
+  - **What:** chain-of-thought distillation plus LoRA into 2–4B medical VLMs; VQA only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R452` · **[MARLaaS / SkyRL](https://arxiv.org/abs/2605.08527)** · arXiv 2605.08527 (May 2026)
+  - **What:** Multi-LoRA batching during rollout
+  - **Result:** 5× throughput
+- `R453` · **[MedGemma 1.5](https://arxiv.org/abs/2604.05081)** · arXiv 2604.05081 (Apr 2026)
+  - **What:** 4B medical VLM with an explicit small-model comparison column.
+  - **Result:** MIMIC-CXR RadGraph-F1 27.2 (vs 21.9 for the 1.0 4B).
+- `R454` · **[Clinical-merging](https://arxiv.org/abs/2604.01538)** · Lyu et al., preprint, 2026 (2 Apr 2026) · arXiv 2604.01538 (Apr 2026)
+  - *Countering Catastrophic Forgetting of Large Language Models for Better Instruction Following via Weight-Space Model Merging*
+  - **What:** Fine-tuning on clinical data makes Llama-class models lose instruction following. The authors merge a clinical foundation model (GatorTronLlama) with Llama-3.1-8B-Instruct by linear interpolation and SLERP, sweeping the merge ratio from 0 to 1 and picking Pareto-optimal checkpoints.
+  - **Result:** IFEval: GatorTronLlama 0.2244 vs Llama-3.1-8B-Instruct 0.5253. Clinical average: 0.6896 vs 0.6845. SLERP at t=0.4 reaches a clinical average of 0.7039 (+1.43%).
+  - **Watch:** Text only, and it merges two full models rather than adapters. Only linear and SLERP merging were tested (no TIES or DARE). The radiology task is summarisation, not image-to-report generation.
+- `R455` · **[MedQwen / Sparse Spectral LoRA](https://arxiv.org/abs/2604.01310)** · CVPR 2026. · arXiv 2604.01310 (Apr 2026)
+  - **What:** Routed LoRA MoE (2-of-8 experts) initialised from SVD segments of the pretrained weights, with residual compensation.
+  - **Result:** 95.3% of a full-rank MoE with 339× fewer trainable parameters; sequential forgetting ~5% vs 20–50%.
+  - **Watch:** the forgetting metric is classification-focused; report-generation retention is not separately reported.
+- `R456` · **[MedPruner](https://arxiv.org/abs/2603.11625)** · 2026 · arXiv 2603.11625 (Mar 2026)
+  - **What:** Two stages — inter-slice anchor-based filtering, then dynamic information-nucleus selection by cumulative attention.
+  - **Result:** MedGemma-1.5 keeps or exceeds its original performance with <5% of visual tokens, across three 3D benchmarks and three medical VLMs. (Size/cost: training-free, model-agnostic.)
+  - **Watch:** 3D volumes have far more redundancy than one CXR; expect smaller savings in 2D.
+- `R457` · **[ReMix](https://arxiv.org/abs/2603.10160)** · arXiv 2603.10160 (Mar 2026)
+  - **What:** an RL-trained router for mixtures of LoRAs; not about forgetting.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R458` · **[Subspace Geometry Governs Catastrophic Forgetting in LoRA](https://arxiv.org/abs/2603.02224)** · arXiv 2603.02224 (Mar 2026)
+  - **What:** a theory paper, tested on toy models, ViT and RoBERTa.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R459` · **[When Does RL Help Medical VLMs?](https://arxiv.org/abs/2603.01301)** · arXiv 2603.01301 (Mar 2026)
+  - **What:** RL mainly sharpens when pass@K is already high, and SFT expands support (abstract). Not kept: MedMNIST classification; restates C7 for medicine.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R460` · **[QuRL](https://arxiv.org/abs/2602.13953)** · arXiv 2602.13953 (Feb 2026)
+  - **What:** Quantised actor for rollout, full-precision update, with clipping fixed for the drift
+  - **Result:** 20–80% faster rollout; rollout is up to 70% of RL time
+- `R461` · **[Multi-Head Attention as a Source of Catastrophic Forgetting in MoE Transformers](https://arxiv.org/abs/2602.12587)** · arXiv 2602.12587 (Feb 2026)
+  - **What:** argues that MoE transformers still forget despite sparse routing (abstract). Its numbers comparing against LoRAMoE were seen only in a search snippet: UNVERIFIED.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R462` · **[ExOPD](https://arxiv.org/abs/2602.12125)** · arXiv 2602.12125 (Feb 2026)
+  - **What:** On-policy distillation of several RL experts back into one student can surpass the teachers
+- `R463` · **[Learning the Mechanism of Catastrophic Forgetting](https://arxiv.org/abs/2601.21577)** · arXiv 2601.21577 (Jan 2026)
+  - **What:** reportedly finds that LoRA does not reduce forgetting during knowledge injection. Seen in a search summary only: UNVERIFIED.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R464` · **[SDFT](https://arxiv.org/abs/2601.19897)** · Shenfeld et al., preprint, 2026 · arXiv 2601.19897 (Jan 2026)
+  - *Self-Distillation Enables Continual Learning*
+  - **What:** On-policy learning from demonstrations. The student generates from the plain prompt.
+  - **Result:** Qwen2.5-7B-Instruct, new-task accuracy / average over six earlier benchmarks (Table 5). Medical: SFT 35.5 / 60.2, DFT 36.2 / 64.0, SDFT 40.2 / 65.4 (base 30.1 / 65.5). Tool use: SFT 63.2 / 56.0, DFT 64.2 / 60.8, SDFT 70.6 / 65.4 (base 42.9 / 65.5).
+  - **Watch:** The model must make good use of a demonstration in context, and a small model may not (the paper's Discussion has a "Requirements for Model Capability" item, not read).
+- `R465` · **[MMedExpert-R1](https://arxiv.org/abs/2601.10949)** · arXiv 2601.10949 (Jan 2026)
+  - **What:** Merging a knowledge-SFT expert with a logic-RL expert beats pooled training: 23.35 vs 22.05
+- `R466` · **[EAFT](https://arxiv.org/abs/2601.02151)** · Diao et al., preprint, 2026 · arXiv 2601.02151 (Jan 2026)
+  - *Entropy-Adaptive Fine-Tuning: Resolving Confident Conflicts to Mitigate Forgetting*
+  - **What:** Traces SFT forgetting to "confident conflicts": labels on tokens where the model is confident (low entropy) but wrong, so they get low probability and trigger large, destructive gradients. EAFT scales each token's loss by the normalised entropy of the model's prediction.
+  - **Result:** Qwen3-4B-Thinking on medical data (Table 2): medical average SFT 73.6 vs EAFT 73.7 (base 72.6); general average (MMLU, IFEval, CLUEWSC) SFT 81.3 (−4.8) vs EAFT 84.5 (−1.6). Qwen3-4B-Instruct on tool calls (Table 3): BFCL v3 SFT 61.4 vs EAFT 60.8 (base 60.5);
+  - **Watch:** Target scores stay flat; it only reduces forgetting. Text only, and its effect on a later RL stage is untested.
+- `R467` · **[MedAlign](https://arxiv.org/abs/2512.18554)** · arXiv 2512.18554 (Dec 2025)
+  - **What:** distills visual alignment into medical VLMs; vision-encoder side, out of scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R468` · **[LFM2 TR](https://arxiv.org/abs/2511.23404)** · arXiv 2511.23404 (Nov 2025)
+  - **What:** on-device models under a custom LFM licence; table only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R469` · **[Qwen3-VL Technical Report](https://arxiv.org/abs/2511.21631)** · arXiv 2511.21631 (Nov 2025)
+  - **What:** superseded. The Qwen3.5-4B card reports higher MMMU than Qwen3-VL-30B-A3B (77.6 vs 76.0).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R470` · **[Medical LLM merging](https://arxiv.org/abs/2511.13373)** · arXiv 2511.13373 (Nov 2025)
+  - **What:** Simple averaging / task arithmetic 45.80% MedQA vs 36.45% for DARE-TIES — pruning-based merges hurt
+- `R471` · **[RL Finetunes Small Subnetworks](https://arxiv.org/abs/2511.08567)** · arXiv 2511.08567 (Nov 2025)
+  - **What:** explain why RL updates are sparse and avoid the principal directions, which is consistent with PiSSA failing in F5.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R472` · **[Nemotron 3.5 Super and Lightning](https://arxiv.org/abs/2510.26692)** · arXiv 2510.26692 (Oct 2025)
+  - **What:** 30B, 3B active) or too large (Super: 120B, 12B active).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R473` · **[Retaining-by-Doing](https://arxiv.org/abs/2510.18874)** · Chen et al., ICML 2026 (arXiv journal-ref "Proceedings of the 43rd International … · arXiv 2510.18874 (Oct 2025)
+  - *Retaining by Doing: The Role of On-Policy Data in Mitigating Forgetting*
+  - **What:** Compares SFT and GRPO across the Llama and Qwen families on instruction following, general knowledge and arithmetic. RL forgets less while reaching comparable or higher target gains.
+  - **Result:** Table 1 (target gain / non-target drop, %): Llama-3.1-8B on IFEval, SFT 25.2 / 27.8 vs GRPO 18.4 / 3.4. Qwen-2.5-7B on MMLU, SFT 9.4 / 14.6 vs GRPO 8.4 / 0.2. Llama-3.1-8B on Countdown, SFT 25.5 / 36.4 vs GRPO 60.4 / −0.5.
+  - **Watch:** Text-only tasks with verifiable answers. Report generation has no single correct output, so filtering is only as good as the reward.
+- `R474` · **[Representation Drift](https://arxiv.org/abs/2510.15103)** · arXiv 2510.15103 (Oct 2025)
+  - **What:** both need special memory architectures.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R475` · **[Quagmires in SFT-RL Post-Training](https://arxiv.org/abs/2510.01624)** · arXiv 2510.01624 (Oct 2025)
+  - **What:** high SFT scores do not predict post-RL gains, whereas held-out generalisation loss and pass@large-k do; more than 1M GPU-hours of runs (abstract). Not kept: math; used for checkpoint selection in the recipe.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R476` · **[Beyond-NLL](https://arxiv.org/abs/2510.00526)** · Li et al., ICML 2026 (arXiv comment), 2025 · arXiv 2510.00526 (Oct 2025)
+  - *Beyond Log Likelihood: Probability-Based Objectives for Supervised Fine-Tuning across the Model Capability Continuum*
+  - **What:** Compares NLL with probability-based SFT objectives (−p as in DFT, −p¹⁰, thresholded variants) across 8 backbones, 27 benchmarks and 7 domains. The winner depends on how strong the model's prior is for the target data, measured by the mean predicted probability of the training tokens before fine-tuning.
+  - **Result:** Mean predicted token probability (Table 5): math (model-strong) 0.76–0.81; medical (intermediate) 0.50–0.59; puzzles (model-weak) 0.01–0.07. Medical average accuracy, NLL vs −p (Table 2): Qwen2.5-1.5B 35.13 vs 35.02; LLaMA-3.1-8B 47.23 vs 45.89;
+  - **Watch:** Text only, and its medical tasks are QA, not long reports. For a VLM with a newly trained projector, the probability also depends on how well the image tokens are aligned (inference).
+- `R477` · **[One-Token Rollout](https://arxiv.org/abs/2509.26313)** · arXiv 2509.26313 (Sep 2025)
+  - **What:** policy-gradient-guided SFT that "consistently outperforms standard SFT" (abstract). Not kept: no numbers extracted.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R478` · **[ASFT](https://arxiv.org/abs/2509.23753)** · Zhu et al., ICLR 2026 (official README: "Accepted to ICLR 2026"; · arXiv 2509.23753 (Sep 2025)
+  - *Anchored Supervised Fine-Tuning*
+  - **What:** Reads DFT (I9) as reward-weighted regression. DFT's token-probability weighting gives a provably tighter RL bound than SFT, but it has no distributional anchor, so the model drifts.
+  - **Result:** LLaMA-2-7B on medical data (10k samples, Sec. 1) → average accuracy on MedQA, MMLU and MedMCQA: base 31.38; SFT 33.44; DFT 25.97; iw-SFT 33.04; ASFT 42.03; GRPO 32.53; DAPO 42.25; SFT→DAPO 40.24; ASFT→DAPO 44.10 (Table 2).
+  - **Watch:** The evidence is multiple-choice medical QA on a 2023 text model, not long reports or VLMs. The KL weight must be tuned; we did not record the paper's value.
+- `R479` · **[TALR](https://arxiv.org/abs/2509.20758)** · arXiv 2509.20758 (Sep 2025)
+  - **What:** a smaller LR cuts general degradation, and token-adaptive loss reweighting cuts it further (abstract). Not kept: overlaps I7; no numbers extracted.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R480` · **[HPT](https://arxiv.org/abs/2509.04419)** · arXiv 2509.04419 (Sep 2025)
+  - **What:** unified policy-gradient view; switches between SFT and RL by rollout performance. Not kept: tested in I4 as "HPT switch" (68.7 vs 71.9 in domain, but best OOD All at 29.8).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R481` · **[RL's-Razor](https://arxiv.org/abs/2509.04259)** · Shenfeld et al., ICLR 2026 (Semantic Scholar venue field; · arXiv 2509.04259 (Sep 2025)
+  - *RL's Razor: Why Online Reinforcement Learning Forgets Less*
+  - **What:** Compares RL and SFT runs that reach similar new-task performance: RL preserves prior capabilities far better. Forgetting is predicted by the forward KL between the fine-tuned and the base policy, measured on the new task's inputs.
+  - **Result:** ParityMNIST: R² of forward KL against forgetting = 0.96 ± 0.01 (Table 1). LLMs: R² = 0.71 (Sec. 4, Fig. 11). Other predictors on MNIST (Table 1): reverse KL 0.93, total variation 0.80, Fisher-weighted weight change 0.58, activation change (L2) 0.55.
+  - **Watch:** The LLM fit (R² 0.71) is much weaker than the toy fit. The HTML does not say whether training was LoRA or full fine-tuning.
+- `R482` · **[DeepSeek-VL2](https://arxiv.org/abs/2508.18265)** · arXiv 2508.18265 (Aug 2025)
+  - **What:** earlier MoE or small VLMs, kept in the table only. DeepSeek-VL2 has 1.0/2.8/4.5B active.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R483` · **[PSFT](https://arxiv.org/abs/2508.17784)** · arXiv 2508.17784 (Aug 2025)
+  - **What:** PPO-style clipped SFT. On Qwen2.5-7B-Instruct after GRPO, in-domain average 53.31 vs 52.40 for SFT→GRPO, and GPQA 43.43 vs 39.39 (Table 2).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R484` · **[Nemotron 3.5 Super and Lightning](https://arxiv.org/abs/2508.14444)** · arXiv 2508.14444 (Aug 2025)
+  - **What:** hybrid Mamba or linear-attention models. They are either text-only (Lightning: 30B, 3B active) or too large (Super: 120B, 12B active).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R485` · **[AMFT](https://arxiv.org/abs/2508.06944)** · arXiv 2508.06944 (Aug 2025)
+  - **What:** the arXiv comment says the authors withdrew it while an academic-misconduct investigation is ongoing. Do not cite.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R486` · **[DFT](https://arxiv.org/abs/2508.05629)** · Wu et al., ICLR 2026 (arXiv comment), 2025 · arXiv 2508.05629 (Aug 2025)
+  - *On the Generalization of SFT: A Reinforcement Learning Perspective with Reward Rectification*
+  - **What:** Shows that the SFT gradient is a policy gradient with an implicit reward that is sparse and "inversely proportional to the model's probability of expert actions", so tokens the model finds unlikely get huge, unstable updates.
+  - **Result:** Average@16 over five math benchmarks (Table 1): Qwen2.5-Math-1.5B base 15.92, SFT 18.01, DFT 31.58; LLaMA-3.2-3B 1.19 / 3.24 / 4.65. With LoRA (Table 9): Qwen2.5-Math-1.5B SFT 16.87 vs DFT 32.90; LLaMA-3.2-3B 2.56 vs 4.63.
+  - **Watch:** On medical QA it scored below the untuned model (25.97 vs base 31.38 and SFT 33.44; I2, Table 2), and on I5's model-weak tasks −p collapses.
+- `R487` · **[iw-SFT](https://arxiv.org/abs/2507.12856)** · arXiv 2507.12856 (Jul 2025)
+  - **What:** lost to ASFT and SFT on medical QA (33.04 vs 42.03 and 33.44) and cost 8.3 h / 100 GB against SFT's 0.52 h / 39 GB (I2, Tables 2 and 4).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R488` · **[The Synergy Dilemma of Long-CoT SFT and RL](https://arxiv.org/abs/2507.07562)** · arXiv 2507.07562 (Jul 2025)
+  - **What:** for reasoning VLMs, two-stage, interleaved and progressive schedules, data mixing and model merging all fail to add SFT's and RL's benefits (abstract). Not kept: long-CoT VQA, but a warning that hybrids are not automatically additive.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R489` · **[2507.05386](https://arxiv.org/abs/2507.05386)** · arXiv 2507.05386 (Jul 2025)
+  - **What:** on Qwen2.5-VL-7B, RL fine-tuning keeps or improves general benchmarks while SFT degrades them (abstract). Overlaps F2 and F3.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R490` · **[Prefix-RFT](https://arxiv.org/abs/2507.01679)** · arXiv 2507.01679 (Jul 2025)
+  - **What:** RL rollouts that start from a demonstration prefix; robust to the quality and quantity of demonstrations (abstract). Not kept: math only; a possible later ablation to EditGRPO.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R491` · **[μ²Tokenizer](https://arxiv.org/abs/2507.00316)** · arXiv 2507.00316 (Jul 2025)
+  - **What:** Differentiable multi-scale tokenizer compressing 16,384 CT tokens to 256 for a Llama-3.2-1B decoder, then DPO on GREEN.
+  - **Result:** CT-Rate GREEN 0.429 at 1B vs 0.113 for an 8B baseline.
+- `R492` · **[SRFT](https://arxiv.org/abs/2506.19767)** · arXiv 2506.19767 (Jun 2025)
+  - **What:** single-stage SFT+RL with entropy-aware weights; 59.1% average on five math benchmarks, +9.0 over zero-RL (abstract). Not kept: math with long traces; no small-VLM test.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R493` · **[2506.17337](https://arxiv.org/abs/2506.17337)** · arXiv *, * v4, Mar 2026 · arXiv 2506.17337 (Jun 2025)
+  - **What:** First systematic paired comparison of generalist and specialist medical VLMs across imaging domains, in- and out-of-distribution.
+  - **Result:** Specialists better off-the-shelf in-distribution, but "lightweight fine-tuning enabled generalist VLMs to match or exceed specialist performance across most ID tasks", with stronger OOD generalisation; specialists often degraded on transfer.
+  - **Watch:** benchmark coverage, not report generation.
+- `R494` · **[ReLIFT](https://arxiv.org/abs/2506.07527)** · arXiv 2506.07527 (Jun 2025)
+  - **What:** math; the per-question balance is covered by I4.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R495` · **[Critique Fine-Tuning](https://arxiv.org/abs/2506.03295)** · arXiv 2506.03295 (Jun 2025)
+  - **What:** training on critiques of noisy answers beats SFT by 4–10% on math (abstract). Not kept: needs GPT-4o critiques; critic and judge design is out of scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R496` · **[UFT](https://arxiv.org/abs/2505.16984)** · arXiv 2505.16984 (May 2025)
+  - **What:** unifies SFT and RFT in one process, with a proof that it breaks RFT's exponential sample-complexity bottleneck (abstract). Not kept: no numbers extracted; reasoning tasks only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R497` · **[RL Finetunes Small Subnetworks](https://arxiv.org/abs/2505.11711)** · arXiv 2505.11711 (May 2025)
+  - **What:** and The Path Not Taken (Zhu et al., NeurIPS 2025 workshop spotlight, arXiv:2511.08567): explain why RL updates are sparse and avoid the principal directions, which is consistent with PiSSA failing in F5.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R498` · **[Gated-Attention](https://arxiv.org/abs/2505.06708)** · Qiu et al., NeurIPS 2025 (Main Conference), 2025 · arXiv 2505.06708 (May 2025)
+  - *Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free*
+  - **What:** Compares 30 gating variants on 15B MoE and 1.7B dense models trained on up to 3.5T tokens. A head-specific sigmoid gate after scaled dot-product attention consistently helps, makes training more stable and tolerates larger learning rates.
+  - **Watch:** The evidence is from text pretraining; nothing here covers medical VLM fine-tuning or RL.
+- `R499` · **[Tina](https://arxiv.org/abs/2504.15777)** · arXiv 2504.15777 (Apr 2025)
+  - **What:** LoRA RL on a 1.5B model reaches 43.33% on AIME24 (>20% gain) for about $9 (abstract). Math only; its hyperparameter guidance is superseded by F1 and F5.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R500` · **[DeepSeek-VL2](https://arxiv.org/abs/2504.07491)** · arXiv 2504.07491 (Apr 2025)
+  - **What:** earlier MoE or small VLMs, kept in the table only. DeepSeek-VL2 has 1.0/2.8/4.5B active.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R501` · **[SmolVLM](https://arxiv.org/abs/2504.05299)** · arXiv 2504.05299 (Apr 2025)
+  - **What:** its 256M model uses under 1 GB of GPU memory at inference (abstract). A possible ultra-light ablation; table only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R502` · **[Nemotron 3.5 Super and Lightning](https://arxiv.org/abs/2504.03624)** · arXiv 2504.03624 (Apr 2025)
+  - **What:** Nemotron Nano 2 (https://arxiv.org/abs/2508.14444) and Kimi Linear (https://arxiv.org/abs/2510.26692): hybrid Mamba or linear-attention models. They are either text-only (Lightning: 30B, 3B active) or too large (Super: 120B, 12B active).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R503` · **[Gemma 3 TR](https://arxiv.org/abs/2503.19786)** · arXiv 2503.19786 (Mar 2025)
+  - **What:** superseded by Gemma 4 (Apache-2.0), and Gemma 3n uses the Gemma terms (gated).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R504` · **[Phi-4-Mini / Phi-4-multimodal](https://arxiv.org/abs/2503.01743)** · arXiv 2503.01743 (Mar 2025)
+  - **What:** 5.6B, MIT licence. Its Mixture-of-LoRAs belongs to the PEFT researcher's scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R505` · **[LIMO](https://arxiv.org/abs/2502.03387)** · arXiv 2502.03387 (Feb 2025)
+  - **What:** about 1k curated examples elicit strong reasoning; s1 fine-tunes Qwen2.5-32B-Instruct on 1,000 questions selected for difficulty, diversity and quality (abstracts). Not kept: they elicit reasoning a 32B-class model already has; the curation lesson carries into the recipe.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R506` · **[LIMO](https://arxiv.org/abs/2501.19393)** · arXiv 2501.19393 (Jan 2025)
+  - **What:** about 1k curated examples elicit strong reasoning; s1 fine-tunes Qwen2.5-32B-Instruct on 1,000 questions selected for difficulty, diversity and quality (abstracts). Not kept: they elicit reasoning a 32B-class model already has; the curation lesson carries into the recipe.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R507` · **[Critique Fine-Tuning](https://arxiv.org/abs/2501.17703)** · arXiv 2501.17703 (Jan 2025)
+  - **What:** training on critiques of noisy answers beats SFT by 4–10% on math (abstract). Not kept: needs GPT-4o critiques; critic and judge design is out of scope.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R508` · **[SFT Memorizes](https://arxiv.org/abs/2501.17161)** · arXiv 2501.17161 (Jan 2025)
+  - **What:** RL generalises out of distribution and SFT memorises, but SFT "stabilizes the model's output format" so that RL can work (abstract). Toy card-game and navigation tasks; its conclusion is used in Takeaways.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R509` · **[DeepSeek-VL2](https://arxiv.org/abs/2412.10302)** · arXiv 2412.10302 (Dec 2024)
+  - **What:** Kimi-VL (https://arxiv.org/abs/2504.07491) and InternVL3.5 (https://arxiv.org/abs/2508.18265): earlier MoE or small VLMs, kept in the table only. DeepSeek-VL2 has 1.0/2.8/4.5B active.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R510` · **[A Unified Approach to Routing and Cascading for LLMs](https://arxiv.org/abs/2410.10347)** · arXiv 2410.10347 (Oct 2024)
+  - **What:** "cascade routing consistently outperforms the individual approaches by a large margin" (abstract). This is the method for combining D4 and D5, not a separate entry.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R511` · **[SLIM](https://arxiv.org/abs/2410.07739)** · arXiv 2410.07739 (Oct 2024)
+  - **What:** soft LoRA plus identity mixture to forget less; SFT only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R512` · **[OLMoE](https://arxiv.org/abs/2409.02060)** · arXiv 2409.02060 (Sep 2024)
+  - **What:** a fully open 7B MoE with 1B active, but text-only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R513` · **[RouteLLM](https://arxiv.org/abs/2406.18665)** · Ong et al., ICLR 2025 (poster; OpenReview title "…from Preference Data"), 2025 · arXiv 2406.18665 (Jun 2024)
+  - *Learning to Route LLMs with Preference Data*
+  - **What:** Trains routers that pick a strong or a weak LLM before generation, using human preference data plus augmentation. The repo ships matrix factorization (recommended), similarity-weighted Elo ranking, BERT-classifier, causal-LLM-classifier and random routers.
+  - **Watch:** Evaluated on general chat/QA benchmarks. CXR preference labels don't exist, so we would have to build them from metric or radiologist comparisons.
+- `R514` · **[LoRA-learns-less](https://arxiv.org/abs/2405.09673)** · Biderman et al., TMLR, 2024 · arXiv 2405.09673 (May 2024)
+  - *LoRA Learns Less and Forgets Less*
+  - **What:** Compares LoRA and full fine-tuning on code and math, in two regimes: instruction fine-tuning (about 100K pairs) and continued pretraining (up to 20B tokens). LoRA learns the target domain less, most clearly in continued pretraining, but keeps more of the base model's out-of-domain ability.
+  - **Result:** Code, continued pretraining (20B tokens), HumanEval pass@1: LoRA r=256 0.224 vs full 0.263 (Table S1). Math, continued pretraining, GSM8K: 0.202 vs 0.293 (Table S3). Code, instruction tuning (16 epochs): 0.466 vs 0.416 (Table S5).
+  - **Watch:** A 2024 text-only study on Llama-2-7B, with no RL and no VLM. The math continued-pretraining forgetting values disagree between the text and Table S4, so we do not cite them.
+- `R515` · **[MixLoRA](https://arxiv.org/abs/2404.19245)** · arXiv 2404.19245 (Apr 2024)
+  - **What:** aimed at multi-task capacity and efficiency; no evidence on forgetting under RL found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R516` · **[MixLoRA](https://arxiv.org/abs/2404.15159)** · arXiv 2404.15159 (Apr 2024)
+  - **What:** HydraLoRA (Tian et al., NeurIPS 2024 per Semantic Scholar, arXiv:2404.19245) and MoLE (Wu et al., ICLR 2024 per Semantic Scholar, arXiv:2404.13628): aimed at multi-task capacity and efficiency; no evidence on forgetting under RL found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R517` · **[Hybrid LLM](https://arxiv.org/abs/2404.14618)** · arXiv 2404.14618 (Apr 2024)
+  - **What:** an earlier small/large router with quality tunable at test time. For our use, RouteLLM supersedes it.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R518` · **[MixLoRA](https://arxiv.org/abs/2404.13628)** · arXiv 2404.13628 (Apr 2024)
+  - **What:** aimed at multi-task capacity and efficiency; no evidence on forgetting under RL found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R519` · **[Med-MoE](https://arxiv.org/abs/2404.10237)** · Jiang et al., EMNLP 2024 (repo tag "[EMNLP'24]"; main vs Findings not confirmed), 2024 · arXiv 2404.10237 (Apr 2024)
+  - *Mixture of Domain-Specific Experts for Lightweight Medical Vision-Language Models*
+  - **What:** Trains in three stages: multimodal medical alignment, instruction tuning with a trainable router over input modalities, then domain-specific MoE tuning. Each of its 16 MoE layers has 4 domain experts with top-2 routing (Table 13), plus an always-on "meta expert" for global information (Sec. 2.3).
+  - **Result:** Table 1 (open / closed accuracy), Med-MoE (Phi2, 3.6B active) vs LLaVA-Med (Vicuna-7B):
+  - **Watch:** It does VQA and classification only, with no report generation. It trails the 7B LLaVA-Med on open-ended VQA-RAD and uses old bases (Phi-2, StableLM 1.6B).
+- `R520` · **[PiSSA](https://arxiv.org/abs/2404.02948)** · arXiv 2404.02948 (Apr 2024)
+  - **What:** collapses under RLVR (0.2 average, F5 Table 3), and "often incurs greater retention costs" (arXiv:2610.09122 abstract).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R521` · **[Self-Distillation Bridges Distribution Gap](https://arxiv.org/abs/2402.13669)** · arXiv 2402.13669 (Feb 2024)
+  - **What:** the model rewrites its own SFT targets to reduce forgetting; superseded by SDFT.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R522` · **[DoRA](https://arxiv.org/abs/2402.09353)** · arXiv 2402.09353 (Feb 2024)
+  - **What:** origin of the method; the RL evidence for it is F5.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R523` · **[MoE-LLaVA](https://arxiv.org/abs/2401.15947)** · arXiv 2401.15947 (Jan 2024)
+  - **What:** MoE-tuning for vision-language models. Med-MoE (D7) is its medical counterpart, and native MoE VLMs (Qwen3.5-35B-A3B, Gemma 4 26B A4B) make upcycling unnecessary.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R524` · **[DeepSeekMoE](https://arxiv.org/abs/2401.06066)** · Dai et al., ACL 2024 (long), 2024 · arXiv 2401.06066 (Jan 2024)
+  - *Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models*
+  - **What:** Changes top-K MoE in two ways. Fine-grained segmentation splits N experts into mN smaller ones and activates mK.
+  - **Result:** Abstract:
+  - **Watch:** Evidence comes from text-LM pretraining; benefits at our fine-tuning scale are untested. Many small experts also complicate LoRA placement.
+- `R525` · **[LoRAMoE](https://arxiv.org/abs/2312.09979)** · arXiv 2312.09979 (Dec 2023)
+  - **What:** routed LoRA experts keep world knowledge as SFT data grows (abstract). SFT only; no RL or VLM test.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R526` · **[rsLoRA](https://arxiv.org/abs/2312.03732)** · arXiv 2312.03732 (Dec 2023)
+  - **What:** α/√r scaling (PEFT `use_rslora`); no gain in RLVR (42.3 vs 42.5 for LoRA, F5 Table 3).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R527` · **[TIES-Merging](https://arxiv.org/abs/2311.03099)** · arXiv 2311.03099 (Nov 2023)
+  - **What:** built for merging several fine-tuned models. With a single adapter, linear or SLERP merging (F9) is simpler; no medical RL evidence found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R528` · **[Mitigating the Alignment Tax of RLHF](https://arxiv.org/abs/2309.06256)** · arXiv 2309.06256 (Sep 2023)
+  - **What:** averaging the weights from before and after RLHF gives the best alignment–forgetting Pareto front on OpenLLaMA-3B (abstract). F9 is the clinical counterpart.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R529` · **[MiniLLM](https://arxiv.org/abs/2306.08543)** · arXiv 2306.08543 (Jun 2023)
+  - **What:** origins of on-policy distillation; covered through F7.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R530` · **[TIES-Merging](https://arxiv.org/abs/2306.01708)** · arXiv 2306.01708 (Jun 2023)
+  - **What:** built for merging several fine-tuned models. With a single adapter, linear or SLERP merging (F9) is simpler; no medical RL evidence found.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R531` · **[QLoRA](https://arxiv.org/abs/2305.14314)** · arXiv 2305.14314 (May 2023)
+  - **What:** arXiv comment "Extended NeurIPS submission", acceptance not confirmed on that page): 4-bit base model plus LoRA. Only needed to fit a 7–8B model on 24 GB; no retention or RL evidence.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R532` · **[FrugalGPT](https://arxiv.org/abs/2305.05176)** · Chen et al., TMLR (OpenReview record "Accepted by TMLR"; year not confirmed), arXiv 2023 · arXiv 2305.05176 (May 2023)
+  - *How to Use Large Language Models While Reducing Cost and Improving Performance*
+  - **What:** Shows that LLM API fees differ by two orders of magnitude. It outlines three ways to cut cost: prompt adaptation, LLM approximation and LLM cascades.
+  - **Result:** Abstract: it matches the best single LLM (GPT-4) at up to 98% lower cost, or beats GPT-4's accuracy by 4% at the same cost.
+  - **Watch:** Evaluated on 2023 text tasks through commercial APIs, not long-form image-grounded reports. The 98% figure is a best case.
+- `R533` · **[Leviathan et al.](https://arxiv.org/abs/2211.17192)** · arXiv 2211.17192 (Nov 2022)
+  - **What:** 2–3× on T5-XXL with identical outputs.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R534` · **[WiSE-FT](https://arxiv.org/abs/2109.01903)** · arXiv 2109.01903 (Sep 2021)
+  - **What:** origin of weight-space interpolation; applied through F9.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R535` · **[LoRA](https://arxiv.org/abs/2106.09685)** · arXiv 2106.09685 (Jun 2021)
+  - **What:** origin of the method; background only.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R536` · **Adaptive Inference for Medical Vision Transformers: Token Reduction …** · PMLR v315, 2026
+  - **What:** Profiles spatial redundancy (Jensen–Shannon divergence) and intermediate confidence, then a lightweight predictor chooses reduction or exit per input.
+  - **Result:** 71.4% average FLOPs reduction at 0.1pp accuracy loss, beating either strategy alone (EE-only 55.9%, TR-only 57.7%); on PathMNIST +1.3pp accuracy at 77.2% less compute. (Size/cost: one small predictor.)
+  - **Watch:** classification, not generation.
+- `R537` · **[ConDistill](https://aclanthology.org/2026.emnlp-main.937/)** · EMNLP 2026
+  - **What:** Asymmetric-context self-distillation for LLM-based radiology report generation.
+  - **Watch:** Search snippet only.
+- `R538` · **Gemma 4 E4B** · model release, 2026
+  - **What:** The open route to the MedGemma 2 architecture.
+  - **Result:** MIMIC top-5 macro-F1 74.2 vs 86.3 for MedGemma 2 4B — i.e. general weights lose 12 points to medical tuning on chest X-ray classification. (Size/cost: ≈8B stored / 4.5B effective.)
+  - **Watch:** classification, not generation.
+- `R539` · **[LoRA-without-regret](https://thinkingmachines.ai/blog/lora/)** · Schulman et al. (Thinking Machines), blog, 2025 (29 Sep 2025)
+  - *LoRA Without Regret*
+  - **What:** Sweeps LoRA against full fine-tuning (FullFT) in supervised and RL training. LoRA "learns with the same sample efficiency as FullFT and achieves the same ultimate performance" when two conditions hold: it is applied to all layers (especially MLP/MoE layers), and the dataset does not exceed LoRA's capacity.
+  - **Result:** The optimal LoRA LR is "consistently 10x" the FullFT LR (about 15× for short runs). α = 32 with 1/r scaling makes the optimal LR roughly rank-independent.
+  - **Watch:** A blog post, not peer-reviewed, with text-LLM experiments only. Its rank-1-for-RL claim is contradicted on harder math by F5 and by arXiv:2601.06677 (see Takeaways).
+- `R540` · **MedGemma 2 family** · model cards, Dec 2026.
+  - **What:** Medical VLMs on Gemma 4: a 4B (E4B) and a 26B MoE with 3.8B active.
+  - **Result:** The 26B MoE beats its 4B on CheXpert macro-F1, 51.2 vs 48.8; reports equal-or-better than the original in 68% normal / 49% abnormal. (Size/cost: 8.0B stored / 4.5B effective (E4B); 25.2B / 3.8B (26B-A4B); gated.)
+  - **Watch:** days old at the time of research; no report-generation metric on its card.
+- `R541` · **MedLiT** · PMC13267714, May 2026
+  - *Redefining lightweight vision models for healthcare AI*
+  - **What:** Streamlined MoE with SwiGLU FFNs, grouped-query attention and depth-wise scaling; masked-autoencoding pretraining on ImageNet + MedMNIST, then fine-tuning on 12 MedMNIST 2D subsets.
+  - **Result:** MedLiT-seed best AUC on 4 subsets and second-best on 2, beating models with 10–20× more parameters; MedLiT-nano matches or beats ResNet-18 and AutoML baselines. Increasing embedding size helped more than increasing expert count.
+  - **Watch:** MedMNIST-scale classification; multi-label performance is a stated limitation.
+- `R542` · **MoE-style adapters (LoRAMoE, MixLoRA, HydraLoRA, MoLE)** · round-1 notes D-list and F-list.
+  - **What:** Route between several LoRA adapters instead of adding experts to the backbone.
+  - **Result:** LoRAMoE kept world knowledge as SFT data grew; CoPre-MoE used shared-and-private experts for continual instruction tuning. No RL evidence, and no VLM report-generation test. (Size/cost: k adapters of rank r.)
+  - **Watch:** SFT-era retention evidence only.
+- `R543` · **MoE-ViE** · ECCV 2026.
+  - **What:** Fine-grained MoE vision encoder with kernel optimisation and magnitude-aware loss-free load balancing.
+  - **Result:** Largest model comparable to a SOTA dense encoder 1.7× larger while running at 76% of its latency; beats dense and prior MoE encoders at all scales. (Size/cost: encoder-scale.)
+  - **Watch:** natural images/video, not radiographs; pretraining-time architecture.
+- `R544` · **On-policy distillation and teacher choice** · round-1 notes F7/F8.
+  - **What:** The student writes its own outputs and a teacher scores every token — RL's on-policy data with SFT's dense signal; F8 isolates the teacher's role in what the student retains.
+  - **Result:** 74.4% on AIME'24 for 1,800 GPU-hours vs 67.6% for 17,920 with RL. Students of an RL-trained teacher keep OOD skills (relative OOD-change 0.131 vs 1.998 with a base teacher). (Size/cost: one teacher forward pass per student token.)
+  - **Watch:** plain OPD collapses into repetition on report distillation (see W2's teacher in S-entry AdaOPD, round-2 note I3), so the weighted variant is required.
+- `R545` · **Qwen3.5 family** · model cards, 2026
+  - **What:** Hybrid decoder mixing Gated DeltaNet (constant-size recurrent state) with gated full-attention layers. Sizes 0.8B / 2B / 4B / 9B dense plus a 35B-A3B MoE.
+  - **Result:** The 4B card reports MMMU 77.6, SLAKE 76.1, MedXpertQA-MM 42.9 — above Qwen3-VL-30B-A3B (68.8 on SLAKE). Self-reported. (Size/cost: 4.66B dense for the 4B; 2.27B for the 2B.)
+  - **Watch:** no technical report; LoRA and RL tooling for Gated DeltaNet layers was not verified; feeding external visual embeddings into it is untested.
+- `R546` · **RLSelector** · Knowledge-Based Systems, 2026
+  - **What:** A one-step fixed-budget discrete selection policy (lightweight scorer + hard Gumbel-Top-k) optimised by a policy-gradient surrogate with the model's own autoregressive loss as feedback; deterministic top-k at inference.
+  - **Result:** at the most aggressive compression, +4.5 and +5.4 percentage points average normalised performance over the strongest baselines (LLaVA-1.5-7B, Qwen2.5-VL-7B), and −48.3% time-to-first-token. (Size/cost: a small scorer; backbone frozen.)
+  - **Watch:** general domain; the selector must be retrained if the backbone changes.
+
+---
+
+## Part 5. Other (not used by v2)
+
+Kept for the record: conformal prediction, agents and decision support, longitudinal priors and other topics outside v2. Mostly from the dropped decision-aware thesis. **99 papers.**
+
+- `R547` · **[Five more papers are UNVERIFIED](https://arxiv.org/abs/2611.33897)** · arXiv 2611.33897 (Nov 2026)
+  - **What:** agentic RL with credit assignment for medical visual reasoning (arXiv:2611.33777); MARL-Rad (arXiv:2603.16876). The November 2026 items deserve a follow-up check.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R548` · **[Five more papers are UNVERIFIED](https://arxiv.org/abs/2611.33777)** · arXiv 2611.33777 (Nov 2026)
+  - **What:** MARL-Rad (arXiv:2603.16876). The November 2026 items deserve a follow-up check.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R549` · **[Five more papers are UNVERIFIED](https://arxiv.org/abs/2611.29003)** · arXiv 2611.29003 (Nov 2026)
+  - **What:** guided deferral with LLMs (arXiv:2406.07212); EATS, scaling tool-use experience for medical reasoning agents (arXiv:2611.33897); agentic RL with credit assignment for medical visual reasoning (arXiv:2611.33777); MARL-Rad (arXiv:2603.16876). The November 2026 items deserve a follow-up check.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R550` · **[Safe Reinforcement Learning for Multi-Turn Clinical Agents: When …](https://arxiv.org/abs/2611.12728)** · Murphy et al., preprint, 2026 (v1, 9 Nov 2026) · arXiv 2611.12728 (Nov 2026)
+  - *Safe Reinforcement Learning for Multi-Turn Clinical Agents: When Dense Rewards Beat Outcome Rewards*
+  - **What:** Builds three synthetic environments: refill triage, acute diagnostic work-up and dosing titration. Each has:
+  - **Result:** Diagnostics, 3 seeds (Tables 2–3):
+  - **Watch:** The environments are stylized, and the utility matrices are the authors' choices, not clinical outcomes.
+- `R551` · **[Compositional Conformal Risk Control for Multi-Stage LLM Cascades](https://arxiv.org/abs/2611.11114)** · arXiv 2611.11114 (Nov 2026)
+  - **What:** a conformal-prediction cascade, which is out of scope. Passed to the conformal researcher.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R552` · **[CLARITY CP evaluation](https://arxiv.org/abs/2611.10288)** · Kontogeorgis et al., preprint, 2026 · arXiv 2611.10288 (Nov 2026)
+  - *A Clinical Evaluation of Conformal Prediction for Chest Radiograph Report Generation*
+  - **What:** Introduces CLARITY, a radiologist admissibility criterion that separates clinically consequential errors from minor deviations. It collects board-certified radiologist annotations of MedGemma-generated reports, then benchmarks two conformal generators (CLM and SCOPE-Gen) and 14 automatic metric variants against those …
+  - **Result:** MIMIC-CXR test partition = 3,269 studies from 293 patients (§4.1) → 970 generated reports from 97 studies, of which 39.4% are CLARITY-admissible (§2.1); radiologists judged 30/97 (30.9%) of the *ground-truth* reports inadmissible (Discussion);
+  - **Watch:** A preprint with one generator and only 97 studies. Target coverages are low (0.70/0.55) because few generated reports are admissible.
+- `R553` · **[MIMIC-Note-Extract](https://arxiv.org/abs/2611.04685)** · arXiv 2611.04685 (Nov 2026)
+  - **What:** opened the abstract. It gives structured discharge-summary sections from 300,720 summaries; no imaging follow-up fields are named.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R554` · **[X-Ragent](https://arxiv.org/abs/2610.16811)** · Wang et al., preprint, 2026 · arXiv 2610.16811 (Oct 2026)
+  - *Tool-Augmented Reinforcement Learning for Evidence-Grounded Chest X-Ray Reasoning*
+  - **What:** Post-trains Qwen3-VL-8B-Instruct in two stages: agentic SFT on Rad-CoT (7.7K CXR reasoning trajectories), then GRPO with an accuracy-gated reward (process terms count only on correct trajectories). The policy calls `roi_crop`, `region_parse` and `evidence_lookup`;
+  - **Result:** ChestAgentBench (held out) → accuracy 71.7 vs MedRAX 63.1 vs base Qwen3-VL-8B 55.1 (Table 1). The abstract's "+8.6" is the gain over MedRAX. CheXbench reasoning → 66.3 vs 52.6 for MedRAX (Table 1).
+  - **Watch:** Evaluated only on multiple-choice QA, with no report-generation tool and no next-step advice. As published, the system does not fit 24 GB because of the 27B knowledge model.
+- `R555` · **[UNVERIFIED](https://arxiv.org/abs/2610.09392)** · arXiv 2610.09392 (Oct 2026)
+  - **What:** class-aware asymmetric weighted CP for 3D segmentation feeding MLLM reports (Oct 2026; brain MRI).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R556` · **[UNVERIFIED](https://arxiv.org/abs/2610.07570)** · arXiv 2610.07570 (Oct 2026)
+  - **What:** certified abstention from how medical LLM consensus forms (Oct 2026; text-only).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R557` · **[`ProCredit`](https://arxiv.org/abs/2609.27532)** · arXiv 2609.27532 (Sep 2026)
+  - **What:** `GACA` (2609.12424), `MRTPO` (2610.21439), `SHARPO` (2610.00838).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R558` · **[Rejection-sampling baseline](https://arxiv.org/abs/2609.18600)** · arXiv 2609.18600 (Sep 2026)
+  - **What:** `v2/drivers.py` (`train_rft`)
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R559` · **[SFT-or-RL-tools](https://arxiv.org/abs/2609.17848)** · Laskar et al., REALM Workshop at EMNLP 2026 (arXiv comment; Semantic Scholar), 2026 · arXiv 2609.17848 (Sep 2026)
+  - *SFT or RL for Tool-Calling Agents? A Controlled Study Across Data, Method, and Scale*
+  - **What:** Compares LoRA SFT, GRPO and SFT→GRPO on six Qwen3 models (0.6B–32B), trained on three function-calling datasets (xLAM, ToolACE, Glaive) and their mix, then tested in distribution and across datasets. LoRA SFT is the strongest method in distribution, best in 15 of 18 settings.
+  - **Result:** Exact match on the xLAM test split after training on xLAM, SFT / GRPO / SFT→GRPO (Table 2): Qwen3-0.6B 85.6 / 79.2 / 81.1 (zero-shot 66.0); Qwen3-4B 88.0 / 83.3 / 84.2 (zero-shot 76.6).
+  - **Watch:** SFT→GRPO split the data in half (SFT on one half, GRPO on the other), which handicaps it. The tasks are generic function calling, not clinical advice.
+- `R560` · **[`ProCredit`](https://arxiv.org/abs/2609.12424)** · arXiv 2609.12424 (Sep 2026)
+  - **What:** `MRTPO` (2610.21439), `SHARPO` (2610.00838).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R561` · **[STRIVE](https://arxiv.org/abs/2608.24237)** · 2026 · arXiv 2608.24237 (Aug 2026)
+  - **What:** Decomposes longitudinal reporting into specialised agents (diagnosis, attribute estimation, temporal comparison, language generation) with integrated verification; models progression as ordered states so a missed change and a direction reversal are not scored equally.
+  - **Result:** argues joint implicit modelling causes task interference and destroys evidence traceability; ordering-aware labels fix the "missed change = reversal" error. (Size/cost: multi-agent; several model calls per study.)
+  - **Watch:** multi-agent cost; no conformal or calibrated component.
+- `R562` · **[Per-organ bound-aware RCPS/CRC](https://arxiv.org/abs/2608.18193)** · arXiv 2608.18193 (Aug 2026)
+  - **What:** Per-organ recall thresholds with betting bounds, then an audit of transfer to another site.
+  - **Result:** In-distribution control holds (mean FNR 0.028, ≤α in ≥95% of 20 splits); after transfer, 7 of 12 organs exceed α=0.10 while the global risk still looks fine.
+- `R563` · **[Multi-agent AI system for radiology report structuring and quality assurance with independent radiologist eval](https://arxiv.org/abs/2608.18072)** · arXiv 2608.18072 (Aug 2026)
+  - **What:** Multi-agent AI system for radiology report structuring and quality assurance with independent radiologist eval
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R564` · **[CliniCARE-Bench](https://arxiv.org/abs/2608.07796)** · arXiv 2608.07796 (Aug 2026)
+  - **What:** opened the abstract. It asks for audit verdicts with calibrated abstention ("Lack of Data" vs "Medically Ambiguous") over 750 cases, not next-step orders.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R565` · **[2608.03890](https://arxiv.org/abs/2608.03890)** · arXiv 2608.03890 (Aug 2026)
+  - **What:** . | All of them compare findings; none models the decision.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R566` · **[2608.03092](https://arxiv.org/abs/2608.03092)** · arXiv 2608.03092 (Aug 2026)
+  - **What:** `Self-Credit` (2610.28388),
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R567` · **[Citation false reliance](https://arxiv.org/abs/2608.00817)** · Chanda et al., preprint, 2026 · arXiv 2608.00817 (Aug 2026)
+  - *Large language models improve physician accuracy but lead to false reliance*
+  - **What:** Builds CORA, an agentic retrieval-augmented LLM that shows source links. A physician study then measures how those citations change reliance on correct and incorrect advice.
+  - **Result:** 46 physicians → accuracy 70.8% unaided vs 82.6% with CORA. When advice was perceived as supported, adoption of correct advice rose from 34% to 76.9%.
+  - **Watch:** The abstract page does not state the clinical domain, so it is not shown to be radiology. Preprint.
+- `R568` · **[UNVERIFIED](https://arxiv.org/abs/2607.04430)** · arXiv 2607.04430 (Jul 2026)
+  - **What:** uncertainty-aware abstention in LLMs with provable alignment guarantees (July 2026).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R569` · **[Evidence-seeking RL](https://arxiv.org/abs/2607.02983)** · Hua et al., preprint, 2026 (v1, 3 Jul 2026) · arXiv 2607.02983 (Jul 2026)
+  - *Reinforcement Learning for Evidence-Seeking Diagnostic Reasoning with Large Language Models*
+  - **What:** Frames pathology diagnosis as iterative evidence seeking: the model proposes a differential and requests exams, and a retrieval-based simulator answers. The simulator, RAGES, holds more than 24,000 links between 1,629 diseases and 465 IHC markers, and DeepSeek-R1 writes its results.
+  - **Watch:** Pathology (IHC) with Chinese training data, not imaging, and the simulator's plausibility is not evaluated directly. Final-diagnosis accuracy trails larger models.
+- `R570` · **[Site-conditional federated CRC](https://arxiv.org/abs/2606.20115)** · arXiv 2606.20115 (Jun 2026)
+  - **What:** Shows pooled CRC protects the average site, then shrinks per-site risk curves.
+  - **Result:** Pooled CRC violates coverage at 40% of institutions, worst by 7.8 points; shrinkage gives 2/20 violations.
+- `R571` · **[2606.18810](https://arxiv.org/abs/2606.18810)** · arXiv 2606.18810 (Jun 2026)
+  - **What:** `SMOPD` (2608.03092), `Self-Credit` (2610.28388),
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R572` · **[UNVERIFIED](https://arxiv.org/abs/2606.16667)** · arXiv 2606.16667 (Jun 2026)
+  - **What:** Budgeted Conformal Evidence Acquisition for VLMs (v4 July 2026; general-domain object claims).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R573` · **[Calibrated triage for medical VLMs](https://arxiv.org/abs/2606.15910)** · arXiv 2606.15910 (Jun 2026)
+  - **What:** Split-conformal / Learn-then-Test certification of accepted-answer error for 5 medical VLMs, 9 confidence estimators.
+  - **Result:** At a 20% error tolerance the best estimator "defers about a quarter of radiology cases under a distribution-free guarantee".
+- `R574` · **[RadAgent](https://arxiv.org/abs/2604.15231)** · Roschewitz et al., preprint, 2026 · arXiv 2604.15231 (Apr 2026)
+  - *A tool-using AI agent for stepwise interpretation of chest computed tomography*
+  - **What:** A Qwen3-14B policy orchestrates ten chest-CT tools. The report generator CT-Chat is exposed as `report_generation()`, which takes a CT volume and a prompt and returns one free-text draft.
+  - **Result:** CT-RATE test → macro-F1 +5.8 points (35.4% relative) and micro-F1 +5.1 points (18.6% relative) over CT-Chat (abstract). Robustness 83.7% vs 58.9% (Fig. 3 caption). Faithfulness 37.0% vs 0.0% (Fig. 3). External test on 3,632 RadChestCT scans.
+  - **Watch:** Chest CT, not CXR, and 14B, above our ≤8B target, with no 24 GB measurement. There is no abstention, and clinician review is proposed in the Discussion but not evaluated.
+- `R575` · **[ConfGuide](https://arxiv.org/abs/2604.14980)** · arXiv *, * v2, 2026 · arXiv 2604.14980 (Apr 2026)
+  - *2604.14980*
+  - **What:** Finetuning-free pipeline: an ML model produces multi-label pathology predictions, CRC selects a prediction set with a capped false-negative rate, then a VLM generates arguments for and against each alternative decision, grounded in the risk-controlled set, for a physician to decide.
+  - **Result:** Preliminary evaluation on multi-label chest X-ray pathology classification; the paper frames its contribution as the pipeline and the argument structure, not a metric win. (Size/cost: inference only, no training.)
+  - **Watch:** preliminary; the guidance quality is not quantitatively benchmarked in the excerpt read.
+- `R576` · **[SCoRE](https://arxiv.org/abs/2603.24704)** · Bai et al., preprint, 2026 · arXiv 2603.24704 (Mar 2026)
+  - *Conformal Selective Prediction with General Risk Control*
+  - **What:** Selective prediction (trust or abstain) for any trained model and any bounded, continuous, user-defined risk. It builds e-values from exchangeable calibration data and passes them to multiple-testing procedures, giving finite-sample control of risk among the cases the system trusts.
+  - **Result:** CXR reports on MIMIC-CXR from G1's ViT–GPT2 model (App. D.2) → risk = #type-I + ½·#type-II CheXbert label mismatches (type-I = a mismatch where the reference label is positive), reward = 4·#non-ambiguous matches + #other matches (§7.3);
+  - **Watch:** Preprint, and its CXR results appear only as curves. Its reference labels still come from CheXbert, so G2's proxy problem applies.
+- `R577` · **[MARL-Rad](https://arxiv.org/abs/2603.16876)** · Baba et al., v1 17 Feb 2026 · arXiv 2603.16876 (Mar 2026)
+  - *Multi-Modal Multi-Agent Reinforcement Learning for Radiology Report …*
+  - **What:** Decomposes chest X-ray interpretation into region-specific agents plus a global integrating agent and trains the whole agentic system on-policy with clinically verifiable rewards — the argument being that hand-designed agentic workflows ("post-hoc agentization") are never optimised for their roles.
+  - **Cost:** several agents; cost grows with agent count, not reported per-agent.
+  - **Watch:** abstract-only; agent count and per-agent reward are not visible from the abstract, so the cost comparison must wait for the PDF.
+- `R578` · **[FDR-controlled medical extraction](https://arxiv.org/abs/2603.00924)** · arXiv 2603.00924 (Mar 2026)
+  - **What:** Risk-controlling prediction sets calibrate per-category acceptance thresholds so FDR among accepted outputs is bounded.
+  - **Result:** At α=0.10 on RadGraph/MIMIC-CXR: Llama-4-Maverick rejects 19.6%, GPT-4.1 rejects 59.3%; at α=0.05 both reject 100%.
+- `R579` · **[CXReasonAgent](https://arxiv.org/abs/2602.23276)** · arXiv 2602.23276 (Feb 2026)
+  - **What:** tool-grounded CXR dialogue agent with a benchmark of 1,946 dialogues across 12 tasks. The abstract page names no tools or backbone, there is no code (demo only), and it gives no next-step advice.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R580` · **[2602.22642](https://arxiv.org/abs/2602.22642)** · arXiv 2602.22642 (Feb 2026)
+  - **What:** `SPO` (2505.23564), `TEMPO` (2509.18314), `OPRL` (2509.19199), `FSPO`
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R581` · **[TEA-CXA](https://arxiv.org/abs/2602.21517)** · arXiv 2602.21517 (Feb 2026)
+  - **What:** learns which tool to trust when tool outputs conflict, the weakness MedRAX states. The abstract gives no numbers or base model, and code is not yet released.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R582` · **[CONRep](https://arxiv.org/abs/2602.03910)** · Elyassirad et al., Journal of Imaging Informatics in Medicine, 2026 (published 2026-08-10) · arXiv 2602.03910 (Feb 2026)
+  - *Uncertainty-Aware Vision-Language Report Drafting Using Conformal Prediction*
+  - **What:** Label- and sentence-level conformal calibration of CXR reports into certain / uncertain / highly-uncertain strata.
+  - **Result:** Certain strata have significantly higher per-finding AUROC and agreement (P<0.001).
+  - **Watch:** It reports group differences (P-values), not a controlled error rate among the "certain" outputs. Only the abstract was read.
+- `R583` · **[MedAbstain](https://arxiv.org/abs/2601.12471)** · arXiv 2601.12471 (Jan 2026)
+  - **What:** opened the abstract. It covers abstention in medical multiple-choice QA; LLMs often fail to abstain, and explicit abstain options help.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R584` · **[UNVERIFIED](https://arxiv.org/abs/2601.00908)** · arXiv 2601.00908 (Jan 2026)
+  - **What:** diagnosing CP failures under distribution shift, a COVID-19 case study (tabular data).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R585` · **[Park et al.](https://arxiv.org/abs/2512.05537)** · arXiv 2512.05537 (Dec 2025)
+  - **What:** lesion-level, 400 reports and 1,623 lesions; anatomy-aware GPT-OSS-20b macro-F1 0.79 vs inter-annotator agreement 0.76, and a majority-vote ensemble reaches 0.90. Small dataset, and the abstract page does not name the anatomies or guidelines.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R586` · **[Park et al.](https://arxiv.org/abs/2511.11867)** · arXiv 2511.11867 (Nov 2025)
+  - **What:** 6,393 reports; GPT-4o F1 0.832, GPT-OSS-20B 0.828, inter-annotator F1 0.846. It overlaps H5, and the data source and release are not stated.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R587` · **[DiagGym / DiagAgent](https://arxiv.org/abs/2510.24654)** · Qiu et al., preprint, 2025 (v2, 10 Feb 2026) · arXiv 2510.24654 (Oct 2025)
+  - *Evolving Interactive Diagnostic Agents in a Virtual Clinical Environment*
+  - **What:** DiagGym is a world model trained on 114,239 MIMIC-IV patient EHRs. Given the patient profile, earlier exam records and a new exam query, it writes that exam's result as free text.
+  - **Watch:** The F1 reward imitates recorded practice in an ED/ICU-heavy cohort (the authors flag this bias). The authors call the simulator "a text-based probabilistic model rather than a clearly verified …
+- `R588` · **[ACR-AC GRPO](https://arxiv.org/abs/2510.05194)** · Tziakouri et al., preprint, 2025 · arXiv 2510.05194 (Oct 2025)
+  - *Reinforcement Learning for Clinical Reasoning: Aligning LLMs with ACR Imaging Appropriateness Criteria*
+  - **What:** Parses the ACR "Narrative and Rating" documents for 30 conditions into about 1,800 (clinical variant, imaging procedure) items. Each item carries the ACR label: Usually Appropriate, May Be Appropriate or Usually Not Appropriate.
+  - **Result:** ACR test split → macro-F1 / weighted-F1 (Table 3):
+- `R589` · **[ACR-AC multi-agent RAG](https://arxiv.org/abs/2510.04969)** · Pambudi & Menolascina et al. · arXiv 2510.04969 (Oct 2025)
+  - *Bridging Clinical Narratives and ACR Appropriateness Guidelines: A Multi-Agent RAG System for Medical Imaging Decisions*
+  - **What:** A ColBERT retriever, fine-tuned on 8,840 synthetic scenario–recommendation pairs, retrieves candidate ACR Appropriateness Criteria. LLM agents (GPT-4.1, MedGemma) then select and synthesize the imaging recommendation.
+  - **Result:** Test set → retriever recall@10 = 93.9%, exact-match accuracy = 81%, F1 = 0.879, +67 points absolute accuracy over standalone GPT-4.1 (abstract).
+  - **Watch:** Synthetic scenarios, and a preprint. ACR AC maps clinical presentations to imaging orders, not CXR findings to follow-up.
+- `R590` · **[Doctor-R1](https://arxiv.org/abs/2510.04284)** · arXiv 2510.04284 (Oct 2025)
+  - **What:** UNVERIFIED. It covers clinical inquiry dialogue.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R591` · **[2509.18314](https://arxiv.org/abs/2509.18314)** · arXiv 2509.18314 (Sep 2025)
+  - **What:** `OPRL` (2509.19199), `FSPO`
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R592` · **[Liu](https://arxiv.org/abs/2508.11345)** · arXiv 2508.11345 (Aug 2025)
+  - **What:** narrows the head–tail coverage gap. Single-label; G7 covers the same ground with stronger baselines and tables.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R593` · **[Long-tailed CP](https://arxiv.org/abs/2507.06867)** · Ding et al., ICLR (venue per Semantic Scholar; probably ICLR 2026 given v3 of 2026-02-26, … · arXiv 2507.06867 (Jul 2025)
+  - *Conformal Prediction for Long-Tailed Classification*
+  - **What:** For very long-tailed label sets, it proposes (i) a prevalence-adjusted softmax (PAS) score that optimizes macro-coverage (average class-conditional coverage), and (ii) Interp-Q, which linearly interpolates between the marginal and classwise thresholds.
+  - **Result:** Pl@ntNet-300K, softmax, α = 0.1 → FracBelow50% / MacroCov / avg set size (Table 3): standard 0.389 / 0.525 / 1.57; classwise 0.000 / 0.976 / 780.00; clustered 0.398 / 0.513 / 1.57; standard + PAS 0.167 / 0.755 / 2.57; Interp-Q (τ = 0.99) 0.151 / 0.785 / 3.95.
+  - **Watch:** Single-label, with 1,081 to 8,142 classes. Macro-coverage is an average, not a worst-class guarantee.
+- `R594` · **[2506.05256](https://arxiv.org/abs/2506.05256)** · arXiv 2506.05256 (Jun 2025)
+  - **What:** `CEEH` (2602.22642), `SPO` (2505.23564), `TEMPO` (2509.18314), `OPRL` (2509.19199), `FSPO`
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R595` · **[MedAgentGym](https://arxiv.org/abs/2506.04405)** · arXiv 2506.04405 (Jun 2025)
+  - **What:** UNVERIFIED. It is a generic environment for code-based EHR reasoning.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R596` · **[SLM-agents](https://arxiv.org/abs/2506.02153)** · Belcak et al. (NVIDIA Research), preprint (position paper), 2025 · arXiv 2506.02153 (Jun 2025)
+  - *Small Language Models are the Future of Agentic AI*
+  - **What:** Argues that small LMs are capable enough, better suited and cheaper for the narrow, repetitive calls that make up agentic systems. It recommends mixed systems (small model by default, large model when open conversation is needed) and gives an algorithm for converting LLM agents to small models.
+  - **Watch:** It is a position paper. The replaceable-query shares are the authors' estimates, not measured outcomes, and the cost ratio is a general claim.
+- `R597` · **[2505.23564](https://arxiv.org/abs/2505.23564)** · arXiv 2505.23564 (May 2025)
+  - **What:** `TEMPO` (2509.18314), `OPRL` (2509.19199), `FSPO`
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R598` · **[Risk-sensitive CP for catheters](https://arxiv.org/abs/2505.22496)** · arXiv 2505.22496 (May 2025)
+  - **What:** Multi-task CXR model with split CP and a stricter α for critical device findings.
+  - **Result:** 90.68% overall coverage, 99.29% for critical conditions, zero high-risk mispredictions; 9.24% empty (abstain) sets.
+- `R599` · **[DoctorAgent-RL](https://arxiv.org/abs/2505.19630)** · arXiv 2505.19630 (May 2025)
+  - **What:** seen in search results only, UNVERIFIED. It learns doctor–patient questioning dialogue, not the steps after imaging.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R600` · **[ReXGradient-160K | B Q4 | https](https://arxiv.org/abs/2505.00228)** · arXiv 2505.00228 (May 2025)
+  - **What:** Training data and private test
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R601` · **[ToolRL](https://arxiv.org/abs/2504.13958)** · Qian et al., preprint, 2025 · arXiv 2504.13958 (Apr 2025)
+  - *Reward is All Tool Learning Needs*
+  - **What:** A systematic study of reward design for RL tool use. Models are trained with GRPO straight from the instruct checkpoint, with no SFT ("cold start").
+  - **Result:** BFCL V3 overall → Qwen2.5-7B raw 41.97 / SFT-4K 36.53 / GRPO 58.38; Qwen2.5-3B 33.04 → 52.98; Qwen2.5-1.5B 19.41 → 46.20 (Table 1). API-Bank → Qwen2.5-7B 62.48 → 64.66 (Table 2). Bamboogle → Qwen2.5-7B 69.6 → 72.0 (Table 3).
+  - **Watch:** Uses general function-calling benchmarks with no medical tools. Runs used 2× 80 GB GPUs, so a 24 GB setup would need LoRA or quantization, which the paper does not test.
+- `R602` · **[ClinicalGPT-R1](https://arxiv.org/abs/2504.09421)** · arXiv 2504.09421 (Apr 2025)
+  - **What:** UNVERIFIED. It does diagnosis reasoning with no next-step actions.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R603` · **[Search-R1](https://arxiv.org/abs/2503.09516)** · arXiv 2503.09516 (Mar 2025)
+  - **What:** RL for search-engine calls, with +41% (Qwen2.5-7B) and +20% (Qwen2.5-3B) relative gains over RAG baselines on 7 QA sets. It trains a single search tool; ToolRL (H6) covers multi-tool calls and reports compute.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R604` · **[ConfLVLM](https://arxiv.org/abs/2502.20560)** · Li et al., EMNLP 2025 (venue per Semantic Scholar) · arXiv 2502.20560 (Feb 2025)
+  - *Towards Statistical Factuality Guarantee for Large Vision-Language Models*
+  - **What:** Treats each claim in an LVLM output as a hypothesis, scores it with a cheap heuristic uncertainty measure, and filters claims with a conformal hypothesis-testing threshold, so the hallucination risk of the returned claims is controlled at a user-chosen level. Works with any black-box LVLM and any score.
+  - **Result:** General domain (not radiology): LLaVA-1.5 scene descriptions → claim error rate falls from 87.8% to 10.0%, while filtering catches erroneous claims at a 95.3% true-positive rate (abstract). Radiology: 500 MIMIC-CXR images from distinct patients;
+  - **Watch:** The guarantee is marginal over claims, so claims about rare findings can still be wrong more often. For shift it suggests OOD detection or recalibration, not a guarantee (App. C).
+- `R605` · **[UNVERIFIED](https://arxiv.org/abs/2502.06884)** · arXiv 2502.06884 (Feb 2025)
+  - **What:** learned conformal abstention policies (RL-tuned thresholds; general QA and VLM).
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R606` · **[MedRAX](https://arxiv.org/abs/2502.02673)** · Fallahpour et al., ICML 2025 (venue stated in the official repo README; · arXiv 2502.02673 (Feb 2025)
+  - *Medical Reasoning Agent for Chest X-ray*
+  - **What:** MedRAX is a training-free ReAct agent built on LangChain/LangGraph. Its reference LLM is GPT-4o with vision, but any LLM can be plugged in.
+  - **Result:** ChestAgentBench → overall accuracy: MedRAX 63.1, Llama-3.2-90B 57.9, GPT-4o 56.4, CheXagent 39.5, LLaVA-Med 28.7 (Table 1). CheXbench → MedRAX 68.1, CheXagent 64.7, GPT-4o 63.5 (Table 2).
+  - **Watch:** The authors list two open problems: conflicts between tool outputs, and no uncertainty quantification. The benchmark is multiple choice, generated by GPT-4o, and has no next-step-advice items.
+- `R607` · **[SCUQ-RRG](https://arxiv.org/abs/2412.04606)** · Wang et al., NAACL 2025, Findings track (venue per Semantic Scholar; · arXiv 2412.04606 (Dec 2024)
+  - *Semantic Consistency-Based Uncertainty Quantification for Factuality in Radiology Report Generation*
+  - **What:** A plug-and-play, black-box method. It samples several reports, measures their semantic consistency, and outputs uncertainty at report level and sentence level, without access to logits or model internals.
+  - **Result:** MIMIC-CXR, Radialog model → factuality scores improve by 10% when the 20% most uncertain reports are rejected; sentence-level uncertainty flags the lowest-precision sentence with 82.9% success (abstract).
+  - **Watch:** Not conformal, so it gives no guarantee. Cost grows with the number of samples per study.
+- `R608` · **[conformal risk control for report generation | RadFlag](https://arxiv.org/abs/2411.00299)** · arXiv 2411.00299 (Nov 2024)
+  - **What:** CONRep (2602.03910), SCoRE (2603.24704), a clinical evaluation of conformal prediction (2611.10288): all bound sentences or findings | claim 3
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R609` · **[Cherian](https://arxiv.org/abs/2406.09714)** · arXiv 2406.09714 (Jun 2024)
+  - **What:** conditional (group-wise) and level-adaptive claim filtering, the literature's route to per-finding conditional guarantees on report claims. Text-only; dropped to stay within nine papers; experiments not inspected.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R610` · **[Five more papers are UNVERIFIED](https://arxiv.org/abs/2406.07212)** · arXiv 2406.07212 (Jun 2024)
+  - **What:** EATS, scaling tool-use experience for medical reasoning agents (arXiv:2611.33897); agentic RL with credit assignment for medical visual reasoning (arXiv:2611.33777); MARL-Rad (arXiv:2603.16876). The November 2026 items deserve a follow-up check.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R611` · **[UNVERIFIED](https://arxiv.org/abs/2406.06818)** · arXiv 2406.06818 (Jun 2024)
+  - **What:** RC3P class-wise coverage. G7's results text says it fails for classes with few calibration examples.
+  - **Watch:** Seen in a search result only (marked UNVERIFIED in the notes).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R612` · **[Offline-RL reexamination](https://arxiv.org/abs/2405.18556)** · Luo et al., ICML 2024 (PMLR 235:33432–33465) · arXiv 2405.18556 (May 2024)
+  - *Position: Reinforcement Learning in Dynamic Treatment Regimes Needs Critical Reexamination*
+  - **What:** A position paper on the offline-RL treatment-policy line that began with the AI Clinician (cited here only as a cautionary origin). It names three problems:
+  - **Result:** Sepsis → "more than 17,000 evaluation experiments". RL results "can significantly vary with changes in evaluation metrics", and RL "can be surpassed by random baselines subjected to policy evaluation methods and reward design" (abstract; tables not read).
+  - **Watch:** Sepsis treatment, not imaging follow-up. It shows that evaluation is fragile; it does not show a specific harm to patients.
+- `R613` · **[Conformal Alignment](https://arxiv.org/abs/2405.10301)** · Gui et al., NeurIPS 2024 · arXiv 2405.10301 (May 2024)
+  - *Knowing When to Trust Foundation Models with Guarantees*
+  - **What:** Treats "should this generated report be trusted?" as conformal selection, applied in §5 to deciding which generated CXR reports can be trusted for medical decisions. An alignment predictor is trained on part of a reference set (outputs whose true alignment is known);
+  - **Result:** MIMIC-CXR (subfolders p10–p12) → generator = ViT-base + GPT2, fine-tuned on 43,300 samples for 10 epochs (App. C.2); alignment = at least 12 of the 14 CheXbert labels match (§5);
+  - **Watch:** The guarantee is marginal (an average over approved reports), not per finding. The alignment label is CheXbert agreement, which G2 shows does not track radiologist judgment.
+- `R614` · **[Yadkori et al.](https://arxiv.org/abs/2405.01563)** · arXiv 2405.01563 (May 2024)
+  - **What:** self-consistency plus conformal abstention bounds the hallucination rate. QA only; G1 and G3 cover the abstention gate with CXR experiments.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R615` · **[MDAgents](https://arxiv.org/abs/2404.15155)** · Kim et al., NeurIPS 2024 (Oral, stated in the official repo README), 2024 · arXiv 2404.15155 (Apr 2024)
+  - *An Adaptive Collaboration of LLMs for Medical Decision-Making*
+  - **What:** Rates each medical query's complexity, then assigns either a solo LLM or a multi-agent team with moderator review and external medical knowledge. The LLM's complexity ratings are compared with physicians'.
+  - **Result:** 10 benchmarks (the repo lists MedQA, PubMedQA, Path-VQA and MIMIC-CXR among them) → best on 7 of 10, up to +4.2% (p < 0.05) over the previous best. Moderator review plus external knowledge → +11.8% average accuracy (abstract).
+  - **Watch:** QA benchmarks run with API LLMs. There is no tool use and no evaluation of a report generator used as a tool.
+- `R616` · **[Mohri & Hashimoto](https://arxiv.org/abs/2402.10978)** · arXiv 2402.10978 (Feb 2024)
+  - **What:** origin of conformal claim back-off; text-only. G6 carries the idea to images and radiology.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R617` · **[Quach et al.](https://arxiv.org/abs/2306.10193)** · arXiv 2306.10193 (Jun 2023)
+  - **What:** venue from the arXiv comment; code github.com/Varal7/conformal-language-modeling): it has MIMIC-CXR experiments, but it returns a *set* of candidate reports, and G2 shows that on MIMIC-CXR it needs 9.59–9.91 of 10 reports or fails to calibrate.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R618` · **[Clustered CP](https://arxiv.org/abs/2306.09335)** · Ding et al., NeurIPS 2023 · arXiv 2306.09335 (Jun 2023)
+  - *Class-Conditional Conformal Prediction with Many Classes*
+  - **What:** Clusters classes whose conformal scores are distributed similarly and calibrates one threshold per cluster. It targets class-conditional coverage when each class has few calibration examples, sitting between standard (marginal) CP and classwise (Mondrian) CP.
+  - **Result:** ImageNet, softmax score → CovGap / avg set size (Table 2): n_avg = 10 per class: standard 5.2 / 1.9, classwise 7.7 / 354.4, clustered 4.9 / 2.5; n_avg = 50: standard 5.3 / 1.9, classwise 3.4 / 5.1, clustered 3.1 / 2.6.
+  - **Watch:** Single-label (softmax) setting. Cluster-level coverage is only approximately class-conditional, and classes with too few examples fall back to the standard threshold (G7 shows this failing in the …
+- `R619` · **[CRC](https://arxiv.org/abs/2208.02814)** · Angelopoulos et al., ICLR (venue per Semantic Scholar; · arXiv 2208.02814 (Aug 2022)
+  - *Conformal Risk Control*
+  - **What:** Generalizes split CP from coverage to the expected value of any monotone bounded loss, tight up to an O(1/n) factor. For multilabel classification it picks λ so that the set {k : f(x)_k ≥ 1 − λ} has expected false-negative rate ≤ α.
+  - **Result:** n/a. MS COCO multilabel FNR and set size are shown only as plots over 1,000 random splits (FNR figure).
+  - **Watch:** It controls the *average* FNR over images, which common findings dominate. On its own it gives no class-conditional or high-probability (PAC) guarantee, which is exactly the gap the author's …
+- `R620` · **[Lu et al.](https://arxiv.org/abs/2207.05796)** · arXiv 2207.05796 (Jul 2022)
+  - **What:** pre-2023 and not the origin of a technique we would use.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R621` · **[Angelopoulos et al.](https://arxiv.org/abs/2110.01052)** · arXiv 2110.01052 (Oct 2021)
+  - **What:** 2021 origin of multi-risk calibration as multiple testing. Used in the table as the dependence-proof fix rather than as an entry.
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R622` · **[1904.10201](https://arxiv.org/abs/2101.03692)** · arXiv 2101.03692 (Jan 2021)
+  - **What:** and 2008.06761 are unrelated papers (modular forms, a grey model, heat transfer, a comet).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R623` · **[1904.10201](https://arxiv.org/abs/2008.06761)** · arXiv 2008.06761 (Aug 2020)
+  - **What:** are unrelated papers (modular forms, a grey model, heat transfer, a comet).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R624` · **[1904.10201](https://arxiv.org/abs/1904.10201)** · arXiv 1904.10201 (Apr 2019)
+  - **What:** 1805.08680, 2101.03692 and 2008.06761 are unrelated papers (modular forms, a grey model, heat transfer, a comet).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R625` · **[1904.10201](https://arxiv.org/abs/1805.08680)** · arXiv 1805.08680 (May 2018)
+  - **What:** 2101.03692 and 2008.06761 are unrelated papers (modular forms, a grey model, heat transfer, a comet).
+  - *One-line note from an earlier round; the paper was not read in full.*
+- `R626` · **ACTOR** · EMNLP 2026 main (`2026.emnlp-main.2402`).
+  - **What:** Agentic CT reasoning where every intermediate state is a human-readable image matching PACS operations; builds ActiveCTR-Bench (7 tasks, 7,112 vision-verified items), synthesises 108K multi-turn trajectories, and trains a 7B model with SFT + GRPO.
+  - **Result:** 73.2% closed-ended accuracy, 44.2 LLM-J. Tool images provide task-critical evidence; RL increases measurement intensity. A radiologist collaboration study found +11.0 LLM-J and −33% reading time. (Size/cost: 7B; 108K synthesised trajectories.)
+  - **Watch:** CT, not radiography; the reading-time result is from a small study protocol.
+- `R627` · **CAP** · Tayebati et al., PMLR v304, Apr 2026.
+  - *conformalized abstention policy*
+  - **What:** Integrates CP with deep RL to learn a per-instance conformal risk level: the policy chooses point prediction, set prediction or full abstention, driven by downstream utility. Introduces Policy-Calibrated Coverage so the learned policy's empirical coverage reliably estimates true expected performance.
+  - **Result:** Holds 90% target coverage; hallucination-detection AUROC +22.2%; uncertainty-guided selective-generation AUARC +21.2%; calibration error reduced >70%; extends to free-form generation by learning an optimal risk level per sub-claim.
+  - **Watch:** the guarantee is conditional on the learned α — hence their Policy-Calibrated Coverage; any adaptation of our own must report it.
+- `R628` · **Cost-aware conformal deferral** · Kwon & Kim, 16, 10016, Feb 2026
+  - *Scientific Reports*
+  - **What:** Selective prediction for clinical triage: calibrated probabilities, split CP, a Mondrian variant for group-conditional coverage, an importance-weighted variant for shift, and a single deferral threshold chosen to minimise expected clinical cost on held-out calibration data.
+  - **Result:** Early sepsis prediction — error on retained cases reduced by 49.6% in-distribution and 46.7% out-of-distribution; 8,401 accesses, 25 citations. (Size/cost: CPU.)
+  - **Watch:** single-label binary outcome, not 14 co-occurring findings.
+- `R629` · **[Clinical Decision Support Software](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/clinical-decision-support-software)** · U.S. FDA et al.
+  - *Clinical Decision Support Software: Guidance for Industry and Food and Drug Administration Staff*
+  - **What:** Sets out when HCP-facing CDS is not a device under FD&C Act section 520(o)(1)(E). The software must meet all four criteria: (1) "not intended to acquire, process, or analyze a medical image" (x-ray counts as a medical image); (2) display or analyze medical information, such as clinical practice guidelines;
+  - **Result:** n/a.
+  - **Watch:** US-only and nonbinding. Our end-to-end image → advice pipeline fails Criterion 1, so it is a device whatever it outputs, and the paper must not call it "non-device CDS".
+- `R630` · **FDA CDS guidance, January 2026** · US FDA guidance on clinical decision support software, Jan 2026
+  - **What:** Sets the criteria under which clinician-facing advice software is not a medical device. Software that analyses a medical image fails the first criterion "whatever it outputs"; the non-device examples start from a radiologist's findings.
+  - **Result:** not applicable — a regulatory document, not an experiment. (Size/cost: not applicable.)
+  - **Watch:** US-only and non-binding; EU MDR Rule 11 classification is UNVERIFIED.
+- `R631` · **[Large-Scale Evaluation of Machine Learning Models in Identifying …](https://doi.org/10.1148/radiol.242167)** · Xiao et al., Radiology 317(2):e242167, 2025
+  - *Large-Scale Evaluation of Machine Learning Models in Identifying Follow-Up Recommendations in Radiology Reports*
+  - **What:** Compares 32 text classifiers, including LLaMA3 and GPT models, at detecting follow-up recommendations in the findings and impression sections. The data are 49,769 reports from 35,509 patients across multiple modalities, from one academic center.
+  - **Result:** Internal test (10,045 reports): impression → AttBiLSTM F1 = 0.979 (95% CI 0.976–0.982); findings → hybrid Word2vec model F1 = 0.835. MIMIC-CXR (2,000 CXR reports) → GPT-4 with prefixed prompting F1 = 0.969 (0.961–0.977).
+  - **Watch:** It measures whether a recommendation is present, not whether it follows the guideline. The abstract does not say whether the MIMIC-CXR labels are released (unconfirmed).
+- `R632` · **Follow-up recommendation detection** · round-1 note H5.
+  - **What:** Attention BiLSTM and GPT-4 baselines for detecting whether an impression contains a follow-up recommendation.
+  - **Result:** BiLSTM F1 0.979 on impressions; GPT-4 0.969 on 2,000 MIMIC-CXR reports. (Size/cost: tiny (BiLSTM) to API.)
+  - **Watch:** retrieval of the labels is unconfirmed.
+- `R633` · **Guideline retrieval over ACR Appropriateness Criteria** · round-1 note H7.
+  - **What:** A fine-tuned ColBERT-style retriever over ACR Appropriateness Criteria, retrieve-then-select.
+  - **Result:** recall@10 93.9%, exact-match clause selection 81%. (Size/cost: a small retriever.)
+  - **Watch:** US guideline corpus; other health systems need their own.
+- `R634` · **Hierarchical Reinforcement Learning with Augmented Step-Level …** · ACL 2026 long, aclanthology 2026.acl-long.318
+  - **What:** Behaviour cloning on demonstrations, then step-level offline RL, with a local progress module so the policy conditions on single-step transitions rather than full history; high/low-level policies share a backbone with separate value networks.
+  - **Result:** improves performance and generalisation on ScienceWorld and ALFWorld. (Size/cost: parameter-efficient two-stage pipeline.)
+  - **Watch:** needs demonstrations; offline RL is prone to distribution shift on unseen findings.
+- `R635` · **HiPER** · PMLR v306, 2026
+  - **What:** Jointly models high-level subgoal planning and low-level execution with Hierarchical Advantage Estimation (two-timescale policy gradient) and explicit subgoal-switch decisions.
+  - **Result:** reduces variance relative to flat advantage estimation and improves long-horizon, sparse-reward learning on agent benchmarks. (Size/cost: one backbone, two advantage scales.)
+  - **Watch:** agent benchmarks, not radiology; subgoal labelling is manual.
+- `R636` · **IntroConformal** · EMNLP 2026 main (`2026.emnlp-main.2585`).
+  - **What:** Training-free conformal factuality control for large VLMs using introspective signals — layer-wise semantic stability and a verification probability — with CRC on response-level non-factual risk, no external verifier.
+  - **Result:** `S_prob` discriminates factual from non-factual better than CLIP-based verification and generation-time confidence, giving lower abstention at valid coverage. (Size/cost: one forward pass.)
+  - **Watch:** response-level, not finding-level.
+- `R637` · **LA-CDM** · ICLR 2026.
+  - *language agents for clinical decision making*
+  - **What:** Two agents sharing LLM weights — a hypothesis agent trained by SFT for accurate hypotheses and by RL for uncertainty awareness, and a decision agent trained by RL for decision-making. Proves that an optimal policy under their reward design produces perfectly calibrated confidence expressions.
+  - **Result:** Theoretical calibration result plus empirical clinical decision-making results (numbers not extracted). (Size/cost: shared weights, two objectives.)
+  - **Watch:** no numbers captured; read the tables.
+- `R638` · **[MIMIC-CDM](https://doi.org/10.1038/s41591-024-03097-1)** · Hager et al., Nature Medicine, 2024
+  - *Evaluation and mitigation of the limitations of large language models in clinical decision-making*
+  - **What:** The dataset holds 2,400 real MIMIC-IV patients with appendicitis, cholecystitis, diverticulitis or pancreatitis. Each case holds:
+  - **Result:** Dataset page:
+  - **Watch:** Abdominal pathologies only, first lab values only, and the models tested date from 2024. The guideline-adherence numbers are in figures that were not read.
+- `R639` · **[MIMIC-IV-Note](https://physionet.org/content/mimic-iv-note/2.2/)** · Johnson et al., dataset (PhysioNet), v2.2, 2023
+  - *MIMIC-IV-Note: Deidentified free-text clinical notes (radiology, radiology_detail), joined with MIMIC-IV hosp.poe*
+  - **What:** Three tables together label "what was done next" after each MIMIC-CXR study: later imaging by exam name or CPT code, and Radiology or Consults orders placed after the study time.
+  - **Result:** MIMIC-IV-Note → 2,321,355 radiology reports for 237,427 patients (PhysioNet page). MIMIC-CXR-DB → 146,333 of 377,095 radiographs (38.8%) fall inside an inpatient admission window (PhysioNet page, v1.0, 1 Oct 2026).
+- `R640` · **MMedAgent-RL** · ICLR 2026.
+  - **What:** RL framework for multi-agent medical collaboration that mimics a clinical triage-and-referral system: GP → specialist(s) → GP, with curriculum RL (easy → medium → hard) and entropy regulation, training a primary model to handle noisy or conflicting specialist input.
+  - **Result:** Strong performance across multiple medical VQA datasets; format and accuracy rewards (0/0.5 and 0/1). (Size/cost: multi-agent; sizes not extracted.)
+  - **Watch:** VQA, not generation; "specialists" are simulated agents, not clinicians.
+- `R641` · **Multi-agent AI system for radiology report structuring and quality …** · Frontiers in Radiology, 2026; plus *A Multimodal Multi-agent Framework for Radiology …
+  - **What:** Locally deployed multi-agent system structuring reports into anatomical sections and flagging Findings↔Impression mismatches, gender–anatomy conflicts and undocumented critical findings; 638 CT reports from 15 radiologists.
+  - **Result:** 22,270 sentences structured; 90 reports (14.1%) flagged, mostly section mismatches (12.5%); on a 45-report enriched subset both radiologists agreed 31 (69%) correctly restructured, 3 (7%) incorrect, 11 (24%) disagreed. (Size/cost: regex + local LLMs;
+  - **Watch:** CT, and agreement of 69% is a warning about how noisy "report quality" labels are.
+- `R642` · **Philosophical Transactions of the Royal Society A** · 384(2327), 20260061, Aug 2026
+  - **What:** Surveys conformalised selection methods for LLMs, tabulates FDR-controlling methods, and works through selection, deferral and abstention with an example.
+  - **Result:** Conformal Alignment EFDR 0.214 (mean over 2 LLMs × 2 datasets) and 0.234 on MIMIC-CXR, power 0.890 / 0.604; COIN-CP EFDR 0.224, power 0.844. (Size/cost: survey.)
+  - **Watch:** a review; the underlying numbers come from the primary papers.
+- `R643` · **[Qwen3.5-small](https://huggingface.co/Qwen/Qwen3.5-4B)** · Qwen Team et al.
+  - *Qwen3.5: Towards Native Multimodal Agents (model release; 0.8B / 2B / 4B / 9B dense, 35B-A3B MoE)*
+  - **What:** A unified vision-language model ("Causal Language Model with Vision Encoder", trained by early fusion on multimodal tokens). The card claims it beats Qwen3-VL.
+  - **Result:** From the Qwen3.5-4B card's vision table (self-reported), as Qwen3.5-4B / Qwen3.5-9B / Qwen3-VL-30B-A3B:
+  - **Watch:** All numbers are Qwen self-reports and probably in the default thinking mode (not stated per table). Without a technical report, architecture details come only from the card.
+- `R644` · **Scientific Reports** · Oct 2026
+  - **What:** QLoRA-tuned small VLM, multi-view, findings section, rule-based entity evaluation.
+  - **Result:** 1.99B loaded parameters, 38.1M trainable (1.91%); IU-Xray ROUGE-L 0.3527, METEOR 0.2744; 5.27 s per report on one GPU. Strongest F1 for normal descriptors; measurable agreement for effusion, pneumothorax and mediastinum.
+  - **Watch:** its own evaluation is rule-based entity matching, not RadGraph or GREEN; the numbers are not comparable with ReXrank.
+- `R645` · **StratCP** · Moon et al.
+  - **What:** Stratified conformal prediction that decides, per patient, whether a foundation-model prediction may directly guide care or the patient should be deferred, controlling FDR at a user-set level.
+  - **Result:** Applied to retinal imaging, H&E whole-slide histopathology and longitudinal data (no single headline metric in the excerpt). (Size/cost: CPU post-hoc.)
+  - **Watch:** preprint; single-label disease status per patient, not multi-label findings.

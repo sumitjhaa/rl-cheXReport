@@ -1,7 +1,7 @@
 # %% [markdown]
 # # MultiFusionNet, reproduced
 #
-# Rebuilds **MultiFusionNet** (Agarwal, Arya & Meena, *Soft Computing* 2024) from `papers/1-multifusionnet/EXPLAINED.md`
+# Rebuilds **MultiFusionNet** (Agarwal, Arya & Meena, *Soft Computing* 2024) from `papers/1-multifusionnet.md`
 # and checks the paper's Table 3: six variants, 3-class (COVID-19 / normal / pneumonia) and 2-class (COVID-19 / normal),
 # plus the external DarkCovid-Net test.
 #

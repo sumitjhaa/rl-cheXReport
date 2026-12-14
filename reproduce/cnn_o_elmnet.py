@@ -1,7 +1,7 @@
 # %% [markdown]
 # # CNN-O-ELMNet, reproduced
 #
-# Rebuilds **CNN-O-ELMNet** (Agarwal, Arya & Meena) from `papers/2-cnn-o-elmnet/EXPLAINED.md`. The pipeline:
+# Rebuilds **CNN-O-ELMNet** (Agarwal, Arya & Meena) from `papers/2-cnn-o-elmnet.md`. The pipeline:
 # 1. frozen EfficientNetV2-L features;
 # 2. an **extreme learning machine** (ELM) on those features;
 # 3. the **imperialist competitive algorithm** (ICA), which tunes the ELM's random input weights.

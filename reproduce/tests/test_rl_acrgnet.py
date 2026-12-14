@@ -13,7 +13,7 @@ A = "the heart is normal in size no pleural effusion is seen".split()
 B = "the heart is normal in size there is a pleural effusion".split()
 
 
-@pytest.mark.parametrize("cand, expected", [   # papers/3-rl-acrgnet/EXPLAINED.md §5.4, "r2 by hand"
+@pytest.mark.parametrize("cand, expected", [   # papers/3-rl-acrgnet.md §5.4, "r2 by hand"
     (A, [0.909, 0.798, 0.707, 0.603, 0.818, 0.897, 0.810]),
     (B, [0.909, 0.853, 0.786, 0.742, 0.909, 0.905, 0.865]),
 ])

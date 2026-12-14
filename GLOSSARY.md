@@ -1,6 +1,6 @@
 # Glossary: read this first
 
-Every **general** term used in the three explainers, in plain words. Terms that a paper invents itself (FDSFM, O-ELM, reward network, …) are defined at the top of that paper's `EXPLAINED.md`, before they are used.
+Every **general** term used in the three explainers, in plain words. Terms that a paper invents itself (FDSFM, O-ELM, reward network, …) are defined at the top of that paper's explanation in `papers/`, before they are used.
 
 Every entry has the same three parts:
 
@@ -10,7 +10,7 @@ Every entry has the same three parts:
 
 **P1** = MultiFusionNet · **P2** = CNN-O-ELMNet · **P3** = RL-ACRGNet
 
-Sections: [1 Medicine and imaging](#1-medicine-and-imaging) · [2 Learning from data](#2-learning-from-data) · [3 Convolutional neural networks](#3-convolutional-neural-networks) · [4 Measuring results](#4-measuring-results) · [5 Writing text with networks](#5-writing-text-with-networks) · [6 Reinforcement learning](#6-reinforcement-learning) · [7 Optimization without gradients](#7-optimization-without-gradients)
+Sections: [1 Medicine and imaging](#1-medicine-and-imaging) · [2 Learning from data](#2-learning-from-data) · [3 Convolutional neural networks](#3-convolutional-neural-networks) · [4 Measuring results](#4-measuring-results) · [5 Writing text with networks](#5-writing-text-with-networks) · [6 Reinforcement learning](#6-reinforcement-learning) · [7 Optimization without gradients](#7-optimization-without-gradients) · [8 RL-ACRGNet v2 terms](#8-rl-acrgnet-v2-terms)
 
 ---
 
@@ -240,3 +240,37 @@ flowchart LR
 | **Genetic algorithm (GA)** | A population-based search that combines candidates (crossover) and changes them at random (mutation), keeping the fittest. P2 uses a GA-tuned ELM as a baseline. | Breeding better solutions over generations. | P2 |
 | **Imperialist Competitive Algorithm (ICA)** | A population-based search in which the best candidates become "imperialists" and the rest become "colonies" that move towards them. Empires compete, and weak ones collapse until only one is left. | Countries absorbing smaller ones until one empire rules; its ruler is the answer. P2's explainer has the details. | P2 |
 | **Cost / fitness function** | The number the search tries to minimise (cost) or maximise (fitness). In P2 it is the ELM's training error. | The score each candidate receives. | P2 |
+
+---
+
+## 8. RL-ACRGNet v2 terms
+
+The terms that [OBJECTIVE.md](OBJECTIVE.md) uses. **v2** = RL-ACRGNet v2, the enhanced version of P3.
+
+| Term | Meaning | Intuition | Used in |
+|---|---|---|---|
+| **Critic-free (group) RL** | GRPO and its relatives. Sample G reports for one image and use their average reward as the baseline, so no value network is needed. | Grade each essay against the other essays on the same question. | v2 |
+| **Value head (probe)** | A small layer on the writer's own hidden states that predicts the final reward of a half-written report. It plays P3's critic, nearly for free, because the writer has already computed those states. | A writer who can tell, mid-sentence, how well the report is going. | v2 |
+| **Per-sentence advantage** | One advantage per sentence instead of one per report. A wrong sentence is penalised, and the right sentences in the same report are not. | Marking each answer on an exam, not only the total. | v2 |
+| **Value-guided decoding** | Beam search that ranks partial reports by likelihood plus λ × the predicted value. P3's "lookahead inference" is an early form of it. | Choosing each next word by how likely it is and where it leads. | P3, v2 |
+| **Best-of-N** | Write N reports and keep the one a scorer likes most. It needs no training, so it is the fair rival for any decoding method at the same compute. | Taking ten photos and keeping the sharpest. | v2 |
+| **Reward firewall** | A metric used in the reward is never a headline metric, because the model can be taught to the test. P3's reward contained BLEU, METEOR and ROUGE, which it was also evaluated on. | Students who see the exam questions in advance. | P3, v2 |
+| **Random-reward control** | The same RL run with a random reward. If it improves too, the gain did not come from the reward. | A placebo arm in a drug trial. | v2 |
+| **Reward hacking** | The model raises its reward without getting better, for example by listing every finding or writing longer reports. | Padding an essay to hit the word count. | v2 |
+| **Classification-first reporting** | Predict the findings as labels, then write the report from them (or fill a template). | A checklist first, the prose after. | v2 |
+| **CheXbert-F1** | Labels 14 findings in the generated and the reference report with the CheXbert labeller, then compares them. | Did the report name the right diseases? | v2 |
+| **RadGraph-F1** | Extracts clinical entities and their relations from both reports, then compares them. | Did it say the right things about the right places? | v2 |
+| **RadSEM** | A 2026 clinical metric that also checks negation and laterality ("no effusion", "left" vs "right"). | Catches "right" written for "left". | v2 |
+| **Study and findings** | A study is one patient visit: usually a frontal and a lateral X-ray, plus one report. The findings are the report's descriptive part ("Heart size is normal…"). v2 writes only the findings, the usual convention since R2Gen. | One exam, one written answer. | P3, v2 |
+| **RAD-DINO** | Microsoft's Vision Transformer (ViT-B/14), trained on chest X-rays without any text (DINOv2 self-supervision); MAIRA-2 uses it as its image encoder. v2 keeps it frozen and caches its features once. | A radiology-trained eye that is never retrained. | v2 |
+| **Patch** | A Vision Transformer cuts the image into 14×14-pixel squares and outputs one vector for each. | The tiles of a mosaic, each described in numbers. | v2 |
+| **Projector** | A small network that maps image vectors into the language model's word-vector space, so the model can read them like words. | An interpreter between two languages. | v2 |
+| **SFT (supervised fine-tuning)** | Training on the true reports with teacher forcing. The loss is the negative log-likelihood (NLL) of each next token. | Copying the radiologist, word by word. | P3, v2 |
+| **Rollout** | One report sampled from the current model during RL. | One attempt at the exam. | v2 |
+| **Importance ratio and clipping** | When several updates reuse the same samples, each token's update is weighted by π_new / π_old. Clipping caps that ratio (for example to [0.8, 1.2]), so one update cannot move the model too far. | A speed limit on how much one lesson may change the student. | v2 |
+| **KL penalty** | A term that pulls the RL model back toward the supervised model, so it cannot drift into text that games the reward. | A leash to the starting point. | v2 |
+| **fp16 and bf16** | 16-bit number formats. fp16's largest value is 65,504; bf16 has fp32's range but less precision. The T4 GPU is fast only in fp16. | A shorter ruler with fine marks (fp16) or a long ruler with coarse marks (bf16). | v2 |
+| **Bootstrap confidence interval** | Resample the test set with replacement (say 1,000 times), score each resample, and keep the middle 95% of the scores. | How much the score would wobble with a different test set. | v2 |
+| **Floor** | A trivial method that every real model must beat: the most common report, or the report of the most similar training image. | The score for writing "normal" every time. | v2 |
+| **LoRA** | Training a few small added matrices instead of all of a language model's weights. | Clip-on lenses instead of a new camera. | v2 |
+
