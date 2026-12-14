@@ -40,19 +40,28 @@ def shrinkage_baseline() -> tuple:
 
 
 def dara_keeps_rare_term() -> tuple:
-    """A term active in one group out of four must still move the reward under `dara`."""
-    from . import rewards
+    """DARA must still boost a rare term after the advantage step (the bug of METHODS §5.5).
 
-    g = 2
-    rare = np.zeros(8)
-    rare[0:2] = [1.0, 0.0]                                            # varies in the first group only
-    dense = np.array([1.0, 0.0] * 4)                                  # varies everywhere
+    The rare term varies in group 0 only, where the dense term is constant. Dividing by each group's std made
+    DARA identical to GDPO there; with batch normalisation, group 0 must weigh more under DARA.
+    """
+    from . import algos, rewards
+
+    g = 4
+    rare = np.array([1.0, 0, 0, 0] + [0.0] * 8)
+    dense = np.array([0.5] * 4 + [1.0, 0.5, 0.25, 0.0] * 2)
     comps = {"rare": rare, "dense": dense}
-    z = rewards.mix(comps, g, "gdpo").reshape(-1, g)
-    d = rewards.mix(comps, g, "dara").reshape(-1, g)
-    share_gdpo = float(z[0].std() / (z[0].std() + 1e-9))
-    ok = bool(np.isfinite(d).all()) and float(d[0].std()) > 0.0 and rewards.activity(comps, g)["rare"] < 0.5
-    return "dara keeps the rare term", ok, f"rare activity {rewards.activity(comps, g)['rare']:.2f}, group-0 spread gdpo {share_gdpo:.2f} dara {float(d[0].std()):.2f}"
+    ratio = {}
+    for mode in ("gdpo", "dara"):
+        r = torch.tensor(rewards.mix(comps, g, mode), dtype=torch.float32).view(-1, g)
+        a = algos.advantages(r, "dapo", by_group_std=False)
+        ratio[mode] = float(a[0].abs().mean() / a[1:].abs().mean())
+    old = {m: float(algos.advantages(torch.tensor(rewards.mix(comps, g, m), dtype=torch.float32).view(-1, g), "dapo")[0]
+                    .abs().mean()) for m in ("gdpo", "dara")}
+    ok = ratio["dara"] > 1.3 * ratio["gdpo"] and abs(old["dara"] - old["gdpo"]) < 1e-4
+    return ("dara keeps the rare term", ok,
+            f"group-0 weight vs the rest: gdpo {ratio['gdpo']:.2f}, dara {ratio['dara']:.2f}; "
+            f"with the old group-std division both give {old['gdpo']:.3f} and {old['dara']:.3f}")
 
 
 def stuffing_guard() -> tuple:

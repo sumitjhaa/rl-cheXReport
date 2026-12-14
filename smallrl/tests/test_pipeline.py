@@ -78,3 +78,28 @@ def test_image_tokens_sit_at_word_vector_scale(nb):
     word_rms = w.lm.emb.weight.pow(2).mean().sqrt()
     assert torch.allclose(vis_rms, word_rms.expand_as(vis_rms), rtol=1e-3)
     assert torch.equal(out[:, 8:], w.lm.emb(torch.tensor([[1, 2]])).expand(3, -1, -1))   # prompt untouched
+
+
+def test_evaluate_reports_precision_recall_and_a_bleu_only_interval(nb):
+    """Reviewer 1 asked for CheXbert P/R/F1; the BLEU-4 interval must not re-run METEOR per resample."""
+    class FakeScorer:                       # labels: 'effusion' -> Pleural Effusion (9), else No Finding (13)
+        cx, rg = True, None
+
+        def labels(self, texts):
+            out = np.zeros((len(texts), 14), np.int64)
+            for i, t in enumerate(texts):
+                out[i, 9 if "effusion" in t else 13] = 1
+            return out
+
+        def ref(self, studies):
+            return list(self.labels([s["report"] for s in studies])), None
+
+    refs = ["small left effusion .", "lungs are clear .", "lungs are clear .", "right effusion ."]
+    hyps = ["left effusion .", "lungs are clear .", "small effusion .", "heart is normal ."]
+    studies = [{"uid": i, "report": r} for i, r in enumerate(refs)]
+    out = nb["evaluate"](FakeScorer(), hyps, studies, refs)
+    assert abs(out["CheXbert-P-micro-14"] - 0.5) < 1e-9 and abs(out["CheXbert-R-micro-14"] - 0.5) < 1e-9
+    assert out["per_label"]["Pleural Effusion"] == {"P": 0.5, "R": 0.5, "F1": 0.5, "n_ref": 2}
+    assert len(out["per_study"]["labels_hyp"]) == 4 and "METEOR_error" not in str(out["CI95_BLEU-4"])
+    lo, hi = out["CI95_BLEU-4"]
+    assert 0.0 <= lo <= hi <= 1.0
