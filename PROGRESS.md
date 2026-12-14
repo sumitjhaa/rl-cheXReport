@@ -7,7 +7,35 @@
 No v2 runs yet. Merged into main and pushed on 2026-12-14, except `OBJECTIVE.md` (local until decided).
 
 **Done 2026-12-14**
-- Literature rounds 10–11: 645 numbered cards (R001–R645) in LITERATURE.md; maths in METHODS.md.
+- Literature rounds 10–14 and 18: 713 numbered cards (R001–R713) in LITERATURE.md; maths in METHODS.md.
+- Rounds 12–14 (2026-12-14): 58 new cards R646–R703 from the arXiv API (RL, report generation, medical, CNNs,
+  evaluation, efficiency, and quantized against full-precision training). Section A of LITERATURE.md is the newest
+  work as one line per paper; section B is the measured gap table.
+- Quantized and non-quantized routes: Part 4 opens with a table of eleven routes (full fine-tune, LoRA, QLoRA,
+  layer streaming, binary adapters, GPTQ, AWQ, SmoothQuant, LLM.int8(), FP8, FP4 and mixed-precision KV), with the
+  card that covers each.
+- The `knowledge/` folder was removed: its notes repeated the cards without the numbers. Section A and the parts
+  of LITERATURE.md now hold that content.
+- Card repairs: 16 cards rewritten (7 that named the wrong paper, 9 that were fragments or empty), 30 cards given
+  a link, R624 and R625 marked as bad IDs.
+- Rounds 15–17 (2026-12-14): all 220 one-line cards were rebuilt from their arXiv abstracts, and every card was
+  screened for a number, a caveat, a setup line and a technical line. Now, of 703 cards: 567 carry a number,
+  604 a Watch line, 309 a Setup line (datasets, models, sizes) and 120 a Technical line (what the method does).
+  0 are one-line notes. Several weak sentences were added and then removed, so the counts fell from a first peak
+  of 600; every remaining line was screened for a real comparison.
+- Fragments and LaTeX cleaned (2026-12-14): the last 14 short What lines were rewritten (R174, R184, R216, R228,
+  R229, R231, R233, R236, R239, R243, R349, R356, R413, R452); no card is a fragment now. Backslash LaTeX left in
+  some Result lines was cleaned, and eight damaged lines were repaired by hand (R215 among them).
+- Round 18 (2026-12-14): ten new cards R704–R713 from a fresh arXiv search, in Part 6 with one line each in
+  section A. 21 result lines were checked against the paper's table markup and now say "table checked"; 16 say the
+  number is not in a table.
+- Number gap closed (2026-12-14): 613 cards quote a number. The full text of 106 arXiv papers was opened for the
+  cards without one; 37 gave a usable result sentence (marked "paper text, 2026-12-14"). The other 100 say in the
+  card why they have none (no score in the text, or no abstract or full text). Nothing was invented.
+- Links (2026-12-14): 23 cards that had no link now have one (arXiv, Crossref, CVF, NeurIPS, ICLR, ACM, OpenReview),
+  each matched on the paper title and opened once. 16 still have none: 14 say why in the card, and R624/R625 are
+  known bad IDs.
+- Provenance is on every card, one line only: "Round 15", "16" or "17" means abstract only, not read in full.
 - OBJECTIVE, WORKFLOW, GLOSSARY §8; the authors' notebook reviewed (`papers/private/`, local only).
 - Repo flattened: one file per subject; code files numbered C01–C27 (README). Moves: WORKFLOW §8.
 
