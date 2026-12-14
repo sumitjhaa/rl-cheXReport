@@ -1,6 +1,6 @@
 # Literature: every paper read, as short cards
 
-Every paper this project has read, as short cards: 713 papers in six parts. It replaces the paper PDFs and
+Every paper this project has read, as short cards: 720 papers in seven parts. It replaces the paper PDFs and
 the thirteen rounds of searching (2026-12-07 to 2026-12-14). Read a card, not the paper. Open the paper only when
 a number in it matters.
 
@@ -12,8 +12,9 @@ a number in it matters.
 | [Part 4. Models and training: encoders, small LMs, efficiency](#part-4-models-and-training-encoders-small-lms-efficiency) | 213 |
 | [Part 5. Other (not used by v2)](#part-5-other-not-used-by-v2) | 99 |
 | [Part 6. Added 2026-12-14](#part-6-added-2026-12-14-ten-papers-found-after-round-17) | 10 |
+| [Part 7. Added 2026-12-15](#part-7-added-2026-12-15-on-policy-distillation-for-e61) | 7 |
 
-BibTeX for the paper: [refs.bib](refs.bib) (177 entries, including the three source papers). The methodology and maths of the methods v2 uses: [METHODS.md](METHODS.md).
+BibTeX for the paper: [refs.bib](../data/refs.bib) (177 entries, including the three source papers). The methodology and maths of the methods v2 uses: [METHODS.md](METHODS.md).
 
 ## A. Quick index: the newest work, one line each
 
@@ -130,6 +131,23 @@ CNNs, adapters · `EVAL` measurement.
   diffusion terms; CAME-Grad fixes it.
 - **R713** `2610.12444` **ZIP-SR** (10-08) — 4-bit AdamW state quantisation designed in preconditioner space.
 
+### Added 2026-12-15: on-policy distillation for E61 (R714–R720)
+
+- **R714** `2506.02208` **KDRL** (2025-06-02) — one policy-gradient update with a verifier reward and a teacher's
+  token-level KL on the student's own rollouts; the template of the notebook's `distill` variant.
+- **R715** `2505.09388` **Qwen3 report** (2025-05-14) — the small Qwen3 models are distilled from large ones: off-policy
+  on teacher outputs, then on-policy logit matching.
+- **R716** `2603.23871` **HDPO** (2026-03-25) — privileged self-distillation: the model given the answer teaches itself
+  given only the problem, on prompts where every rollout fails.
+- **R717** `2607.26246` **Weak-to-strong OPD** (2026-07) — a proxy teacher from the logit difference of two small
+  models; reverse KL on the student's rollouts.
+- **R718** `2609.08798` **OPRD** (2026-09) — amplifies the reward's policy gradient along a weak teacher's policy shift
+  instead of imitating the teacher.
+- **R719** `2605.13643` **Prefix Teach, Suffix Fade** (2026-05) — strong-to-weak OPD whose teaching signal fades late in
+  the rollout (from the title; findings unread).
+- **R720** `2602.15260` **OPD from prefixes** (2026-02) — distilling on rollout prefixes only matches full OPD at a
+  fraction of the training compute.
+
 ### Reinforcement learning for LLMs (RL)
 
 - **R653** `2612.14890` **TRACE** (12-09) — the model drafts, then completes, on selected trajectories, so a prompt
@@ -211,7 +229,7 @@ CNNs, adapters · `EVAL` measurement.
 - **R701** `2611.23205` **QLoRA on a laptop** (11-17) — LoRA and QLoRA on an integrated GPU, 66 checked examples.
   An existence proof, not an accuracy claim.
 
-## B. What is still missing in this library (checked 2026-12-14)
+## B. What is still missing in this library (checked 2026-12-14; Part 7 counted by hand on 2026-12-15)
 
 Measured with a script over this file, so the numbers are exact for that date.
 
@@ -223,13 +241,14 @@ Measured with a script over this file, so the numbers are exact for that date.
 | 4. Models and training | 213 | 182 | 198 | 36 | 105 |
 | 5. Other | 99 | 82 | 93 | 19 | 28 |
 | 6. New on 2026-12-14 | 10 | 10 | 10 | 0 | 0 |
-| **All** | **713** | **613** | **615** | **120** | **309** |
+| 7. New on 2026-12-15 | 7 | 3 | 7 | 0 | 0 |
+| **All** | **720** | **616** | **622** | **120** | **309** |
 
 
 - **Every card has a What line, and none is a one-line note.** On 2026-12-14 there were 220 one-line cards.
   Round 15 rebuilt them from the arXiv abstract; rounds 16 and 17 added a number, a caveat and a setup or
   technical line in the paper's own words.
-- **613 cards carry a number, 615 carry a Watch line.** On 2026-12-14 the full text of 106 arXiv papers was
+- **616 cards carry a number, 622 carry a Watch line.** On 2026-12-14 the full text of 106 arXiv papers was
   opened for the cards that had no number: 37 gave a usable result sentence. Of those, 21 were then checked
   against the paper's table markup and now say `*(table checked, 2026-12-14)*`; the other 16 say the number was
   not found in a table, so it comes from the body text or a figure.
@@ -677,7 +696,7 @@ Papers that train a radiology report writer with reinforcement learning or prefe
   - **Watch:** Not kept: a free-text report has no majority vote. Useful only as evidence that a noisy consensus can stand in for a reward.
   - **Setup:** Notably, TTRL boosts the pass@1 performance of Qwen-2.5-Math-7B by approximately 211% on the AIME 2024 with only unlabeled test data.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
-- `R053` · **[LUFFY](https://arxiv.org/abs/2504.14945)** · Jianhao Yan et al., 21 Apr 2025 · arXiv 2504.14945 (Apr 2025)
+- `R053` · **[LUFFY](https://arxiv.org/abs/2504.14945)** · Jianhao Yan et al., 21 Apr 2025 · arXiv 2504.14945 (Apr 2025) · **in v2: E62**
   - *Learning to Reason under Off-Policy Guidance*
   - **What:** Pure on-policy RLVR can only learn what the model can already produce. LUFFY mixes off-policy expert trajectories with the model's own rollouts, under regularised importance sampling, so the model can learn beyond its initial ability.
   - **Result:** Qwen2.5-Math-1.5B averages 38.0, against 31.9 for SFT and 30.0 for on-policy RL (Table 3).
@@ -747,7 +766,7 @@ Papers that train a radiology report writer with reinforcement learning or prefe
   - **Setup:** In contrast, existing models typically lack this flexibility, often requiring prior studies for the model to function optimally.
   - **Technical:** Our proposed CXR report generator integrates elements of the radiologist workflow and introduces a novel reward for reinforcement learning.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
-- `R063` · **[On-policy-distillation](https://arxiv.org/abs/2306.13649)** · Lu et al. (Thinking Machines), blog, 2025 (27 Oct 2025). · arXiv 2306.13649 (Jun 2023)
+- `R063` · **[On-policy-distillation](https://arxiv.org/abs/2306.13649)** · Lu et al. (Thinking Machines), blog, 2025 (27 Oct 2025). · arXiv 2306.13649 (Jun 2023) · **in v2: E61**
   - *On-Policy Distillation*
   - **What:** The student samples its own outputs and the teacher scores every token, with a per-token reverse-KL loss and a discount of 0. This gives on-policy data, as in RL, with dense supervision, as in SFT.
   - **Result:** AIME'24, figures from the Qwen3 report quoted in the post: RL reaches 67.6% using 17,920 GPU-hours, on-policy distillation 74.4% using 1,800 GPU-hours.
@@ -1565,7 +1584,7 @@ General methods that v2's training and decoding draw on, mostly tested outside m
 - `R179` · **[Entropy Mechanism](https://arxiv.org/abs/2505.22617)** · Ganqu Cui et al., 28 May 2025 · arXiv 2505.22617 (May 2025)
   - *The Entropy Mechanism of Reinforcement Learning for Reasoning Language Models*
   - **What:** This paper aims to overcome a major obstacle in scaling RL for reasoning with LLMs, namely the collapse of policy entropy. Such phenomenon is consistently observed across vast RL runs without entropy intervention, where the policy entropy dropped sharply at the early training stage, this diminished exploratory ability is always accompanied with the…
-  - **Note:** fits R = −a·e^H + b, i.e. performance is bought by spending entropy; proposes Clip-Cov and KL-Cov. Not kept: covered by clip-higher and TRL's entropy controls.
+  - **Note:** fits R = −a·e^H + b, i.e. performance is bought by spending entropy; proposes Clip-Cov and KL-Cov. **In v2 since 2026-12-15: E60** (the notebook's `clipcov` variant detaches the top 2% of tokens by covariance; the paper detaches a random draw inside a covariance band, a share far too small for our ~1k-token batches).
   - **Watch:** Abstract only: this line comes from the arXiv abstract, and no number was re-run.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
   - *No number in the abstract (checked 2026-12-14).*
@@ -1683,7 +1702,7 @@ General methods that v2's training and decoding draw on, mostly tested outside m
   - **Technical:** We present NSA, a Natively trainable Sparse Attention mechanism that integrates algorithmic innovations with hardware-aligned optimizations to achieve efficient long-context modeling.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
 
-- `R195` · **[REINFORCE++](https://arxiv.org/abs/2501.03262)** · Hu et al., v1 Jan 2025 (v9 retitled *...with Global Normalization*) · arXiv 2501.03262 (Jan 2025)
+- `R195` · **[REINFORCE++](https://arxiv.org/abs/2501.03262)** · Hu et al., v1 Jan 2025 (v9 retitled *...with Global Normalization*) · arXiv 2501.03262 (Jan 2025) · **in v2: E24, E26** (global normalisation of value-head advantages)
   - **What:** Keeps the critic-free REINFORCE shape but replaces prompt-level (local) advantage normalisation with batch-level global normalisation, arguing local normalisation gives inaccurate advantages, overfits, and is a biased estimator; adds a token-level KL penalty for stability.
   - **Result:** reported more stable than GRPO and RLOO across RLHF benchmarks at 7B (see its tables). (Size/cost: no critic, no reference-model forward beyond the KL term.)
   - **Watch:** the bias claim is about sample-level normalisation under a particular estimator; verify before repeating it as fact.
@@ -4388,7 +4407,8 @@ Which route to take, before the cards:
 | FP4 or NVFP4 KV cache | the KV cache | cache memory | dequantisation cost | R693, R697 |
 | Mixed-precision KV | only the sensitive regions | cache memory | a policy to choose them | R694, R696 |
 
-**For v2:** `smallrl/README.md` §11 records that fp16 fails on this stack, so bf16 or fp32 is the default.
+**For v2:** Qwen3-0.6B-Base trains in fp16 on the T4 (the notebook's "Checked facts and traps" cell: the earlier
+failure was SmolLM2-360M's, and oversized image vectors), so fp16 is the default and `PRECISION="fp32"` the fallback.
 QLoRA (R685) and layer streaming (R690) are the two published routes that fit one 24 GB GPU without changing the
 maths. Neither is tested in our code yet.
   - **Setup:** Routine radiology reports offer abundant supervision for medical foundation models (FMs).
@@ -4642,7 +4662,8 @@ Kept for the record: conformal prediction, agents and decision support, longitud
   - *Policy Targeting with Market Equilibrium*
   - **What:** This paper develops a framework for individualized treatment allocation when interventions shift equilibrium prices and generate spillovers across treated and untreated units. The planner chooses which units receive a subsidy while allowing equilibrium prices to adjust endogenously.
   - **Result:** Finally, we illustrate the framework in a coupon allocation problem calibrated with household expenditure data from the Philippines.
-  - **Note:** `v2/drivers.py` (`train_rft`)
+  - **Note:** The label is wrong: by its own abstract (above) this is an economics paper on policy targeting, not a
+    rejection-sampling method, so it does not inform the notebook's `train_rft` (found 2026-12-15).
   - **Watch:** Abstract only: this line comes from the arXiv abstract, and no number was re-run.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
 
@@ -5253,8 +5274,8 @@ abstract only; no paper was read in full.
 - `R704` · **[One Order, One Vote](https://arxiv.org/abs/2612.09851)** · arXiv 2612.09851 (Dec 2026) · **in v2: E45**
   - **What:** Shows that GRPO divides each reward by the spread inside its training instance before every update, so every sample gets one vote whatever its size. Made exact in the Almgren-Chriss execution model, where cost, gradient and variance are available in closed form.
   - **Result:** In a noise-free benchmark where one schedule model serves every order, the exact GRPO limit costs the desk 5.0% more than its optimum.
-  - **Watch:** A finance setting, not report writing. The lesson is the per-group reward normalisation, which is exactly the open point in `rewards.mix`.
-  - **Use:** Read before the reward-mixing fix (PROGRESS step 1): batch-normalise, then skip the group-std division after a multi-term mix.
+  - **Watch:** A finance setting, not report writing. The lesson is the per-group reward normalisation, which was the open point in the old `rewards.mix`.
+  - **Use:** Applied in commit a1e7c6a (the notebook's `mix`): batch-normalise, then skip the group-std division after a multi-term mix.
   - *Round 18: from the arXiv abstract on 2026-12-14; the paper was not read in full.*
 - `R705` · **[Gradient Eligibility Is Not Learning Utility](https://arxiv.org/abs/2612.09666)** · arXiv 2612.09666 (Dec 2026)
   - **What:** With group-relative advantages and binary rewards, only mixed groups carry a signal. Dynamic sampling then gives those queries more updates, so the task mix that trains the model drifts even when the data mix is fixed. Proposes "response demand", the median thinking length from a fixed probe model, to predict which queries persist.
@@ -5306,3 +5327,80 @@ abstract only; no paper was read in full.
   - **Watch:** Optimizer-state quantisation only; it does not shrink the model. Test it before trusting it on a T4 run.
   - **Use:** A candidate for the quantisation table in Part 4 if T4 memory is tight.
   - *Round 18: from the arXiv abstract on 2026-12-14; the paper was not read in full.*
+
+
+## Part 7. Added 2026-12-15: on-policy distillation for E61
+
+Found by web search on 2026-12-15, when distillation (E61) was added to the notebook. Each card comes from the
+arXiv abstract or search-result snippets; no paper was read in full.
+
+- `R714` · **[KDRL](https://arxiv.org/abs/2506.02208)** · Hongling Xu et al., 2 Jun 2025 · arXiv 2506.02208 (Jun 2025) · **in v2: E61**
+  - *KDRL: Post-Training Reasoning LLMs via Unified Knowledge Distillation and Reinforcement Learning*
+  - **What:** One objective for the student: a rule-based verifier's reward on its own rollouts (RL) plus a teacher's
+    token-level supervision on the same rollouts (on-policy KD with a reverse-KL estimate), combined in one
+    policy-gradient update. It also studies the KL approximation, a schedule for the KL weight, and reward-guided
+    distillation.
+  - **Result:** reported +5.7% over SFT, +2.6% over GRPO and +1.1% over the on-policy KD baseline (KD-RKL), with fewer
+    reasoning tokens.
+  - **Watch:** Maths reasoning with checkable answers, not report writing; the gains are averages over benchmarks.
+  - **Use:** The notebook's `distill` variant is this recipe: task advantage + β · the per-token log-ratio
+    (teacher − student) on the student's own samples. `distill_only` is its KD-RKL baseline.
+  - *Added 2026-12-15 from a web search of the abstract; the paper was not read in full.*
+- `R715` · **[Qwen3 Technical Report](https://arxiv.org/abs/2505.09388)** · Qwen Team, 14 May 2025 · arXiv 2505.09388 (May 2025) · **in v2: E61, E9**
+  - **What:** The Qwen3 dense (0.6B–32B) and MoE models. The lightweight ones are trained by strong-to-weak
+    distillation: first off-policy, on teacher outputs; then on-policy, where the student samples and its logits are
+    matched to a large teacher's (Qwen3-32B or 235B-A22B) by minimising KL.
+  - **Result:** AIME'24, as quoted from this report in R063: RL 67.6% for 17,920 GPU-hours, on-policy distillation
+    74.4% for 1,800 GPU-hours.
+  - **Watch:** Large-scale general training with teachers 20–400× the student. Our teacher (1.7B) is 3× the student
+    (0.6B) and sees only the same 2k reports, so it may be barely better: the `teacher_sft` row shows how much.
+  - **Use:** Why teacher and student are both Qwen3: one tokenizer, so token-level distillation needs no vocabulary
+    mapping (the notebook asserts it).
+  - *Added 2026-12-15 from a web search of the report; not read in full.*
+- `R716` · **[HDPO](https://arxiv.org/abs/2603.23871)** · Ken Ding (NVIDIA), 25 Mar 2026 · arXiv 2603.23871 (Mar 2026)
+  - *HDPO: Hybrid Distillation Policy Optimization via Privileged Self-Distillation*
+  - **What:** Adds privileged self-distillation to RL. On "cliff" prompts where every rollout fails, the same model
+    acts as the teacher when given the ground-truth answer and as the student when given only the problem; correct
+    privileged generations are kept and the teacher's token distribution is distilled into the student. Shared
+    weights bound the teacher–student gap.
+  - **Result:** Qwen2.5-Math-1.5B-Instruct on OpenMathInstruct-2: better pass@4 and pass@8 coverage with greedy
+    accuracy kept. The percentages in the snippet were garbled: check the PDF before quoting any.
+  - **Watch:** Maths with checkable answers. Abstract fragments only.
+  - **Use:** A teacher-free form of E61 for v2: the writer shown the reference report teaches the writer shown only
+    the image. Not in the notebook; the first candidate if the 1.7B teacher is no better than the student.
+  - *Added 2026-12-15 from search-result fragments of the abstract.*
+- `R717` · **[Weak-to-Strong On-Policy Distillation](https://arxiv.org/abs/2607.26246)** · arXiv 2607.26246 (Jul 2026)
+  - **What:** Improves a strong student with no stronger teacher: a proxy teacher is built in logit space from a
+    positive and a negative small model; their logit difference is added to the student's base model, and the
+    student distils this proxy by per-token reverse KL on its own rollouts.
+  - **Result:** Not in the snippet.
+  - **Watch:** Abstract only, truncated in the mirror; authors not shown.
+  - **Use:** If no larger radiology LM exists (as on MIMIC-scale models), a capability direction from two small models
+    could stand in for the teacher. Not in the notebook.
+  - *Added 2026-12-15 from a Hugging Face mirror of the abstract.*
+- `R718` · **[OPRD](https://arxiv.org/abs/2609.08798)** · Youngrok Park, Sangmin Bae, …, Se-Young Yun (KAIST AI and others), NeurIPS 2026 · arXiv 2609.08798 (Sep 2026)
+  - *Eliciting Weak-to-Strong Generalization with On-Policy Reverse Distillation*
+  - **What:** Imitating a weak teacher imposes its ceiling. OPRD instead measures the teacher's policy shift from its
+    own reference on the student's rollouts and amplifies the component of the student's verifier-driven policy
+    gradient along that direction, which keeps the stationary points of policy optimisation.
+  - **Result:** Higher performance with fewer student updates than RL and distillation baselines, in successive model
+    transfer and multi-teacher settings (the abstract gives no figure).
+  - **Watch:** Abstract only.
+  - **Use:** A safer E61 when the teacher is weak: it only speeds up what the reward already wants. Candidate.
+  - *Added 2026-12-15 from search-result summaries of the abstract.*
+- `R719` · **[Prefix Teach, Suffix Fade](https://arxiv.org/abs/2605.13643)** · Kaiyuan Liu, Ziyuan Zhuang, Yang Bai, Bing Wang, Rongxiang Weng, Jieping Ye · arXiv 2605.13643 (May 2026)
+  - *Prefix Teach, Suffix Fade: Local Teachability Collapse in Strong-to-Weak On-Policy Distillation*
+  - **What:** Studies strong-to-weak on-policy distillation; per its title, the teacher's dense signal teaches on the
+    prefix of a student rollout and fades later in it ("local teachability collapse").
+  - **Result:** Not read: only the abstract's first sentence was found.
+  - **Watch:** The finding is inferred from the title and is unconfirmed. Read before tuning E61.
+  - **Use:** If E61 helps the first sentences of a report only, this is the first explanation to check.
+  - *Added 2026-12-15 from a listing of the abstract's first sentence.*
+- `R720` · **[On-Policy Distillation from Reasoning Prefixes](https://arxiv.org/abs/2602.15260)** · ACL Findings 2026 · arXiv 2602.15260 (Feb 2026)
+  - *Fast and Effective On-Policy Distillation from Reasoning Prefixes*
+  - **What:** Distils only on prefixes of the student's rollouts instead of the full outputs.
+  - **Result:** Matches full on-policy distillation on long reasoning outputs with 2×–40× fewer training FLOPs
+    (search snippet).
+  - **Watch:** Long reasoning chains; our reports are about 40 words, so the saving would be small.
+  - **Use:** If a larger teacher makes the teacher forward pass the bottleneck, distil the first sentences only.
+  - *Added 2026-12-15 from a search snippet of the ACL Anthology listing.*

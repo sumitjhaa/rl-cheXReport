@@ -3,7 +3,7 @@
 Every method v2 uses, tests, or competes with, with its maths, its settings, its result, and where it enters v2.
 One home per fact: the short paper cards are in [LITERATURE.md](LITERATURE.md), the plan and the status of each
 enhancement (E-numbers) in [OBJECTIVE.md](OBJECTIVE.md), and the terms in [GLOSSARY.md](GLOSSARY.md) (§6, §8).
-v1's own maths is in [papers/3-rl-acrgnet.md](papers/3-rl-acrgnet.md) §5.
+v1's own maths is in [papers/3-rl-acrgnet.md](../papers/3-rl-acrgnet.md) §5.
 
 **How sure each formula is.** Each block carries one tag:
 
@@ -72,8 +72,9 @@ J(θ)  = E_{x ~ data, y ~ π_θ(·|x)} [ r(x, y) ]
   - The test metrics must not be the reward (§5.1).
 
 ## 2. The policy-gradient objectives (E23, E30, E32, E21)
-v2 implements nine objectives. The loss shapes are in `smallrl/smallrl.py:ALGOS`, and the advantage rules are in
-`smallrl/v2/algos.py:advantages` [code]:
+v2 implements seven objectives; the random-reward control is a reward term, not an objective. The loss shapes are in
+the notebook's `ALGOS` and `policy_loss`, the advantage rules in `advantages` [code; tests in
+`scripts/test_notebook.py`]:
 
 | Name | Baseline b | ÷ std(r) | Ratio and clip | Loss averaged over | KL β | Source |
 |---|---|---|---|---|---|---|
@@ -84,14 +85,14 @@ v2 implements nine objectives. The loss shapes are in `smallrl/smallrl.py:ALGOS`
 | `dapo` | group mean | yes | per token, [0.8, 1.28] | sum ÷ all tokens in the batch | 0 | Yu 2025, 2503.14476 |
 | `gspo` | group mean | yes | per report, [1 − 3e-4, 1 + 4e-4] | mean over reports | 0 | Zheng 2025, 2507.18071 |
 | `cispo` | group mean | yes | weight capped at 4, every gradient kept | sum ÷ all tokens | 0 | MiniMax 2025, 2506.13585 |
-| `shrink` | group mean pulled toward the batch mean | yes | as `dapo` | as `dapo` | 0 | Zeng 2025, 2511.03710 (simplified, §12) |
+| `shrink` | group mean pulled toward the batch mean | yes | as `dapo` | as `dapo` | 0 | Zeng 2025, 2511.03710 (simplified, §12; not in the notebook) |
 | `random` | as `dapo`, fed a random reward | yes | as `dapo` | as `dapo` | 0 | Shao 2025, 2506.10947 |
 
 - The std is the group's standard deviation plus 1e-4 (`STD_EPS`).
-- Groups whose G rewards are all equal are dropped for `dapo`, `drgrpo` and `shrink` (§6.1).
+- Groups whose advantages are all zero are dropped from the loss, for every objective (`informative`, §6.1).
 
 ### 2.1 REINFORCE with a baseline: SCST and RLOO
-[standard; code `algos.advantages`, `smallrl.policy_loss`]
+[standard; code `advantages`, `policy_loss`]
 ```text
 SCST:  A_i = r(y_i) − r(ŷ),                  ŷ = the greedy (argmax) report for the same study
 RLOO:  A_i = r_i − (1/(G−1)) Σ_{j≠i} r_j
@@ -148,7 +149,7 @@ loss = −(1/(N · L_max)) Σ_i Σ_t min( ρ_{i,t} A_i, clip(ρ_{i,t}, 0.8, 1.2)
   entropy up.
 - **Token-level loss.** Every token in the batch weighs the same, so long reports are not down-weighted.
 - **Dynamic sampling.**
-  - A group whose rewards are all equal has A = 0 and is dropped (`algos.informative`).
+  - A group whose rewards are all equal has A = 0 and is dropped (`informative`).
   - DAPO refills the batch; v2 does not (§6.1, §12).
 - **No KL term.**
 - **Overlong shaping.** DAPO's overlong-reward shaping is not used: v2 caps reports at L_max.
@@ -222,7 +223,19 @@ A_{i,t} = sg( A_i − β Σ_{j=t}^{|y_i|} δ_{i,j} ),      δ_{i,j} = log π_θ(
 - **What v2 does.**
   - Every v2 RL gain is reported next to the same run with `REWARD=random`. An equal gain there would mean the
     reward taught nothing.
-  - The random term is seeded by the study id, so a re-run reproduces it exactly [code `rewards.Book`].
+  - The random term is seeded by the study id, so a re-run reproduces it exactly [code `reward_terms`, salted per seed].
+
+### 2.11 Entropy control: Clip-Cov (E60)
+[Cui et al. 2025, R179; code: the notebook's `policy_loss(..., clip_cov=0.02)`]
+```text
+Cov_t = (log π_θ(y_t) − mean log π) · (A_t − mean A)            over the valid tokens of a micro-batch
+paper:     stop the gradient of a small random share of the tokens whose Cov_t lies inside a band
+notebook:  stop the gradient of the top 2% of tokens by Cov_t
+```
+- **Why it works.** The paper derives that a policy-gradient step lowers entropy in proportion to the covariance
+  between a token's log-probability and its advantage, so a few high-covariance tokens drive the collapse.
+- **Why a top share here.** The paper's random share assumes millions of tokens per batch; at about a thousand it
+  rounds to zero tokens (§12).
 
 ## 3. Critics and value heads (E24, E25)
 - **v1's critic.**
@@ -399,6 +412,12 @@ A_s = V(prefix through sentence s) − V(prefix through sentence s − 1),      
   - Once E24's probe scores prefixes, this gives per-sentence credit directly.
   - It needs no alignment of segments with the reference, so it is the cheapest route to E26.
 - GRPO-λ (2510.00194) uses eligibility traces in a critic-free form; it was read from a search snippet only.
+- **What the notebook computes** (`sentence_gae`): GAE over sentence starts s_1 … s_K, with V_{K+1} := r,
+  ```text
+  δ_k = V_{k+1} − V_k,      A_k = Σ_{j ≥ k} λ^{j−k} δ_j
+  λ = 0:  A_k = δ_k, the formula above;      λ = 1 (default):  A_k = r − V_k
+  ```
+  Every token of sentence k gets A_k; the advantages are then normalised over the batch (REINFORCE++, R195).
 
 ## 5. Rewards (E13–E22, E31)
 
@@ -428,7 +447,7 @@ r_chexbert(y) = 2 |ℓ(y) ∧ ℓ(y*)| / ( |ℓ(y)| + |ℓ(y*)| ),     and 1 whe
   - The reward is an F1 between the two graphs.
 - **v2's model.**
   - v2 loads the base RadGraph model by default.
-  - RadGraph-XL, CheXbert and the writer do not fit on a T4 together ([smallrl/README.md](smallrl/README.md) §11).
+  - RadGraph-XL, CheXbert and the writer do not fit on a T4 together (the notebook's "Checked facts and traps" cell).
 - **Known hacks.**
   - Entity stuffing (2607.10147).
   - In another setting, very short reports when RadGraph is the only reward (2512.10691).
@@ -449,7 +468,7 @@ R = λ_fmt R_fmt + λ_sem R_sem,  λ = 1,  and R_sem = 0 if the format check fai
   - Compared with SFT and with exact-match GRPO, the average relative gains were +6.80% BERTScore, +7.82%
     RadGraph-F1 and +4.45% CheXbert-F1.
   - Data: MIMIC-CXR and ReXGradient, findings section.
-- **v2** [code `rewards.set_similarity`]:
+- **v2** [code `set_sim`]:
   - Findings only, with a MiniLM-L6 embedder (22M parameters).
   - score = ½ (mean over ŷ's sentences of the best cosine to y* + the same the other way), clipped to [0, 1].
 - **The algebra.**
@@ -480,7 +499,7 @@ S = Σ_k Ã_k;     Â = ( S − μ_batch(S) ) / ( σ_batch(S) + ε )
 - **Results** (tool calling with Qwen2.5-1.5B):
   - GDPO raised BFCL-v3 accuracy from 30.18% to 32.81% over GRPO.
   - DARA reached format compliance in up to 26% fewer steps.
-- **v2** [code `rewards.mix`, then `algos.advantages`]:
+- **v2** [code `mix`, then `advantages`]:
   - Each term is z-scored within its group (std with ddof = 1).
   - The DARA weight is 1/√(max(π_k, 1/G)), divided by the mean weight.
   - The terms are summed, and then the objective's own advantage rule runs.
@@ -496,7 +515,7 @@ S = Σ_k Ã_k;     Â = ( S − μ_batch(S) ) / ( σ_batch(S) + ε )
   (§12).
 
 ### 5.6 Stuffing guard (E20)
-[code `rewards.stuffing_penalty`]
+[code `guard`]
 ```text
 q = (words(ŷ) + 1) / (words(y*) + 1)
 penalty = 0                        if q ≤ 1.6
@@ -551,7 +570,7 @@ L = (1/B) Σ_i [ (1 − w_i) L_GRPO(x_i) + w_i L_DPO(x_i) ]
 ### 6.1 Dropping groups whose rewards are all equal (E29)
 - **The rule.**
   - DAPO drops each group whose rewards are all equal, since every advantage in it is 0, and refills the batch.
-  - v2 drops without refilling [code `algos.informative`].
+  - v2 drops without refilling [code `informative`].
 - **What such rules optimise** (Zhang, 2612.14065; round 11) [paper]. The question is which objective a
   reward-dependent sampling rule actually climbs, where p is a study's success rate:
 ```text
@@ -583,6 +602,17 @@ the success rate of each prompt is tracked as Beta(α_0 + k_i, β_0 + n_i − k_
 - **For v2.**
   - Rewards are continuous rather than pass/fail, so k(n − k)/n becomes the group's variance.
   - Worth it only if E41's compute limits bite.
+
+### 6.3 The reference report in the group (E62; LUFFY, R053)
+[code: the notebook's `add_references`]
+```text
+group for study x:   {y_1 … y_G ~ π_old(·|x)}  ∪  {y* = the reference report}
+advantages:          the same rule as the run (GDPO mix, or r − mean over G + 1 members)
+loss on y*:          the same clipped ratio π_θ(y*_t)/π_old(y*_t) as for any member      (LUFFY's "naive" mixing)
+```
+- **Why.** On-policy RL only reinforces what the writer already samples; y* puts a high-reward report in every group.
+- **LUFFY's own version** shapes the importance weight on off-policy tokens so that low-probability tokens still get
+  a gradient. The notebook does not, so the `ref` row measures the plain idea.
 
 ## 7. Decoding and selection (E34–E38)
 
@@ -660,7 +690,7 @@ final: (1 − β) z̃_SCD + β z_ECD,                                          �
 - **For v2.** It needs no training, so it is a candidate filter on top of any v2 writer, judged with the same metrics.
 
 ## 8. Cheaper rivals to RL (E33)
-[standard; code `drivers.train_rft`]
+[standard; code `train_rft`]
 ```text
 RFT:  sample n reports per study, keep the best half by reward, fine-tune on them with the SFT loss
 DPO:  L = −E log σ( β [ log π_θ(y_w|x)/π_ref(y_w|x) − log π_θ(y_l|x)/π_ref(y_l|x) ] )        Rafailov 2023
@@ -676,6 +706,26 @@ KTO:  r_θ = log π_θ(y|x)/π_ref(y|x),    z_0 ≈ KL(π_θ ‖ π_ref), estima
   - Sikora (2612.00364; round 11) found that RFT recovers at most a third of GRPO's gain on GSM8K.
   - The same paper found GRPO's gain sits at the base model's uncertain tokens: letting GRPO change only the 20% of
     positions with the highest entropy kept 67–85% of its gain.
+
+### 8.1 On-policy distillation (E61)
+[GKD and the Thinking Machines post, R063; KDRL, R714; Qwen3 report, R715; code: the notebook's `train_rl` with
+`distill`]
+```text
+y ~ π_S(·|x)                                                       the student samples, as in RL
+d_t = log π_T(y_t | x, y_<t) − log π_S(y_t | x, y_<t)              teacher minus student, per token
+E_{y~π_S} [ −Σ_t d_t ] = Σ_t KL(π_S ‖ π_T) at each position          reverse KL: the student is pulled toward
+                                                                   the teacher's modes on its own samples
+distill_only:   A_t = norm(clip(d_t, −3, 3))                       on-policy distillation; each token only its
+                                                                   own d_t (discount 0, as in the post)
+distill:        A_t = A_task + β · norm(clip(d_t, −3, 3)),  β = 0.5    RL and distillation in one update (KDRL)
+norm(·):        mean and std over every valid token of the batch
+```
+- **Teacher.** Qwen3-1.7B-Base after the same SFT as the student (Qwen3-0.6B-Base). Both use the Qwen3 tokenizer, so
+  d_t is defined token by token; the notebook asserts that the vocabularies are identical.
+- **Why it can beat RL per GPU-hour.** The reward is one number per report; d_t is one number per token. The Qwen3
+  report (as quoted in R063) reached a higher AIME score with on-policy distillation at about a tenth of RL's
+  GPU-hours.
+- **When it cannot help.** A teacher no better than the student gives d_t ≈ noise; read the `teacher_sft` row first.
 
 ## 9. Findings first (E12)
 - **CheXTR** (Seibold et al., 2611.40339) [paper] predicts the findings as a set, then writes:
@@ -697,12 +747,12 @@ L_ℓ(q) = −c_ℓ η log q − (1 − η) log(1 − q),     q* = c_ℓ η / (c
   - **Result** (CT-RATE): report-label macro-F1 was 0.625, against 0.391 when writing directly. Text-overlap metrics
     fell: RadGraph-F1 was 0.191, against 0.237.
 - **For v2.**
-  - A 14-label head on RAD-DINO (the group's O-ELM head, [papers/2-cnn-o-elmnet.md](papers/2-cnn-o-elmnet.md))
+  - A 14-label head on RAD-DINO (the group's O-ELM head, [papers/2-cnn-o-elmnet.md](../papers/2-cnn-o-elmnet.md))
     writes its labels as a prefix, and the writer conditions on them.
   - The cost-weighted loss sets each label's operating point.
 
 ## 10. Metrics and statistics (E42–E47)
-[standard; code `smallrl.label_metrics`, `smallrl.nlg_metrics`]
+[standard; code `evaluate`, `nlg`]
 ```text
 BLEU-n  = BP · exp( Σ_{k=1}^{n} (1/n) log p_k ),   p_k = clipped k-gram precision,   BP = min(1, e^{1 − |ref|/|hyp|})
 ROUGE-L = (1 + β²) P R / (R + β² P),   P = LCS/|hyp|,  R = LCS/|ref|,   β = 1.2 (pycocoevalcap)
@@ -727,7 +777,7 @@ match weight  w_p = (1/3)^{k_p} · c_det,   c_det ∈ {1.0, 0.75, 0.5}       k_p
   - **Agreement.** Against a five-level severity ordering of corrupted reports, Kendall τ_b was 0.957 (RaTEScore:
     0.597). There was no radiologist study.
   - **For v2.** The rewrite uses GPT-5, so v2 runs RadSEM off the T4, and only on the final test reports.
-- **Statistics** [standard; code `smallrl.py` `N_BOOT = 1000`, `v2/evals.py`]:
+- **Statistics** [standard; code `evaluate`, `paired`; `N_BOOT = 1000`]:
 ```text
 95% CI       resample the test studies with replacement 1,000 times; report the 2.5th and 97.5th percentiles
 paired test  resample the SAME studies for both systems; p = share of resamples where the difference ≤ 0   (planned, E45)
@@ -777,10 +827,15 @@ seed table   mean ± s.d. over 3 seeds
 ## 12. Where v2's code departs from the papers
 | Where | The paper | v2's code | Effect | Action |
 |---|---|---|---|---|
-| Reward mixing, then the advantage (E17) | GDPO Eq. 6 and DARA Eq. 8 normalise the summed per-term advantages over the **batch** | `rewards.mix` sums the terms; `algos.advantages` then divides by the **group's** std for `grpo`, `dapo`, `gspo`, `cispo`, `shrink` and `random` | The DARA weight cancels in every group where only one term varies (verified: advantages identical to GDPO's); GDPO's scale across groups is lost | Fix before any E17 run: batch-normalise in `mix`, skip the group-std division after a multi-term mix, and add a check |
-| Shrinkage baseline (E30) | Leave-one-out means; λ̂ estimated from the batch's noise and spread; no ÷std | Fixed w = G/(G + 2); the sample itself included; ÷std | A different, untuned estimator | Call it "fixed shrinkage", or implement Eqs. 10–16 |
+| Reward mixing, then the advantage (E17) | GDPO Eq. 6 and DARA Eq. 8 normalise the summed per-term advantages over the **batch** | Before a1e7c6a, `rewards.mix` summed the terms and `algos.advantages` then divided by the **group's** std for `grpo`, `dapo`, `gspo`, `cispo`, `shrink` and `random` | The DARA weight cancels in every group where only one term varies (verified: advantages identical to GDPO's); GDPO's scale across groups is lost | **Fixed 2026-12-15** (a1e7c6a): `mix` batch-normalises, the advantage step skips the group std after a multi-term mix, and a check asserts that DARA keeps a rare term |
+| Shrinkage baseline (E30) | Leave-one-out means; λ̂ estimated from the batch's noise and spread; no ÷std | Fixed w = G/(G + 2); the sample itself included; ÷std | A different, untuned estimator | Dropped from the notebook on 2026-12-15 (a *could* item); the code is in commit a1e7c6a |
 | Set distance (E15) | 1 − Chamfer with d = ½(1 − cos); mpnet; findings and impression | ½(mean best cosine, both ways) = 2(1 − D_Ch) − 1; MiniLM; findings only | Same ranking; advantages twice as large without z-scoring | Document only |
 | Dynamic sampling (E29) | DAPO refills the dropped groups | Drops them only | The step size varies from batch to batch | Log the share kept; refill below 50% |
+| Clip-Cov (E60) | A small random share of the tokens whose covariance lies in a band | The top 2% by covariance, per micro-batch | More tokens detached, deterministically | Document; compare the entropy curves with `dapo` |
+| Reference in the group (E62) | LUFFY shapes the importance weight of off-policy tokens; its guidance comes from a stronger model | The radiologist's report, with the plain clipped ratio | It can pull the writer back toward copying | Watch the copy rate and the KL curve |
+| Sentence credit (E24, E26) | PAC: token-level GAE, λ = 0.9 | Sentence-level GAE, λ = 1 (`GAE_LAMBDA`) | Monte Carlo credit per sentence: more variance, less dependence on the head | Try λ = 0.9 once the head is calibrated |
+| Value-guided beam (E34) | Log-probability + λ · value, λ chosen on validation | Value only (λ = ∞); k = 2 prefixes, m = 4 sampled sentences, temperature 0.7 | Can favour odd text where the head is wrong | Add the log-probability term and tune λ on validation |
+| Distillation (E61) | KDRL schedules the KL weight; Qwen3 distils from teachers 20–400× the student | Clipped (±3), batch-normalised log-ratio, fixed β = 0.5; a 1.7B teacher after the same SFT | A weak teacher gives a weak signal | Read `teacher_sft` first; HDPO's self-distillation (R716) if the teacher is weak |
 
 When a paper enters v2, its maths goes here, its card goes in LITERATURE.md, and its E-row goes in OBJECTIVE.md
 ([WORKFLOW.md](WORKFLOW.md) §7).

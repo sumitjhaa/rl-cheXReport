@@ -5,7 +5,7 @@
 >
 > **In one sentence:** take two pre-trained CNNs, pull features from several depths of each (not just the last layer), resize them so they fit together, and combine everything to classify a chest X-ray as COVID-19, pneumonia or normal.
 
-General terms (CNN, feature map, pooling, transfer learning, …) are explained in [GLOSSARY.md](../GLOSSARY.md). This file defines only the terms the paper itself introduces.
+General terms (CNN, feature map, pooling, transfer learning, …) are explained in [GLOSSARY.md](../docs/GLOSSARY.md). This file defines only the terms the paper itself introduces.
 
 ---
 

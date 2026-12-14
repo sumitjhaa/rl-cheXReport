@@ -16,7 +16,7 @@ Sections: [1 Medicine and imaging](#1-medicine-and-imaging) · [2 Learning from 
 
 ## 1. Medicine and imaging
 
-![A frontal chest X-ray with the landmarks that reports mention](figures/cxr-anatomy.svg)
+![A frontal chest X-ray with the landmarks that reports mention](../figures/cxr-anatomy.svg)
 
 | Term | Meaning | Intuition | Used in |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Sections: [1 Medicine and imaging](#1-medicine-and-imaging) · [2 Learning from 
 | **Tuberculosis (TB)** | A bacterial lung infection. It often shows as patchy opacities and cavities high in the lungs. | A slow infection that leaves shadows and holes. | P2 |
 | **Pneumothorax** | Air leaking into the space between the lung and the chest wall, so the lung partly collapses. On the image, a thin lung edge has a dark area with no lung markings beyond it. | A punctured balloon inside a box. Often small and subtle, which is why it is hard to detect. | P2 |
 | **Lung nodule / lung cancer** | A nodule is a small round spot (under 3 cm) in the lung. Some nodules are cancer. | A coin-shaped shadow: harmless or malignant? | P2 |
-| **Lobes vs zones** | Lobes are anatomy: the right lung has upper, middle and lower lobes; the left lung has only upper and lower. Zones are regions of the image (upper, middle and lower third of each lung) used for scoring and for saying where something is. | Lobes are rooms in a house; zones are stripes drawn on a photo of it. [Picture](figures/lobes-vs-zones.svg). | P2 P3 |
+| **Lobes vs zones** | Lobes are anatomy: the right lung has upper, middle and lower lobes; the left lung has only upper and lower. Zones are regions of the image (upper, middle and lower third of each lung) used for scoring and for saying where something is. | Lobes are rooms in a house; zones are stripes drawn on a photo of it. [Picture](../figures/lobes-vs-zones.svg). | P2 P3 |
 | **Brixia score** | A COVID-19 severity score for CXRs. The image is split into 6 zones, each zone is scored 0–3, and the scores are added to give 0–18. | Six boxes, each graded 0–3, then summed. There's a picture in P2's explainer. | P2 |
 | **Computer-aided diagnosis (CAD)** | Software that analyses medical images to *help* the clinician, not to replace them. | A second reader who never tires but can be confidently wrong. | P1 P2 |
 

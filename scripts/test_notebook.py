@@ -1,0 +1,298 @@
+"""Checks on the notebook's code without running it: pytest scripts/ (CPU, seconds, no data, no downloads).
+
+The cells before "## Run everything" only define functions (and run the notebook's own self-checks), so the
+fixture executes them and the tests call the RL maths with hand-computed answers. Ported from the first engine's
+tests (git show a1e7c6a:smallrl/tests/test_rl_objectives.py), whose derivations are in git history.
+"""
+import base64
+import itertools
+import json
+import math
+import os
+import zlib
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+from torch.testing import assert_close
+
+ROOT = Path(__file__).resolve().parent.parent
+NOTEBOOK = ROOT / "smallrl" / "chexreport_v2.ipynb"
+ALL = ["scst", "rloo", "grpo", "drgrpo", "dapo", "gspo", "cispo"]
+T = lambda *rows: torch.tensor(rows, dtype=torch.float64)  # noqa: E731
+
+
+@pytest.fixture(scope="module")
+def nb(tmp_path_factory):
+    os.environ["RUN"], os.environ["OUT"] = "smoke", str(tmp_path_factory.mktemp("out"))
+    code = []
+    for cell in json.loads(NOTEBOOK.read_text())["cells"]:
+        src = "".join(cell["source"])
+        if cell["cell_type"] == "markdown" and src.startswith("## Run everything"):
+            break
+        if cell["cell_type"] == "code":
+            code.append(src)
+    ns = {"__name__": "notebook"}
+    exec(compile("\n\n".join(code), str(NOTEBOOK), "exec"), ns)
+    return ns
+
+
+def grad_of(nb, algo, new, old, adv, mask, denom, ref=None):
+    new = new.clone().requires_grad_(True)
+    nb["policy_loss"](new, old, adv, mask, algo, denom, ref).backward()
+    return new.grad
+
+
+def test_embedded_split_matches_the_data_file(nb):
+    ref = json.loads((ROOT / "data" / "iu_r2gen_split.json").read_text())
+    got = {k: list(itertools.accumulate(v)) for k, v in json.loads(zlib.decompress(base64.b64decode(nb["SPLIT"]))).items()}
+    assert {k: sorted(ref[k]) for k in ("train", "val", "test")} == got
+
+
+def test_drgrpo_advantages_subtract_the_mean_only(nb):
+    assert_close(nb["advantages"](T([1., 0., 0., 1.]), "drgrpo"), T([0.5, -0.5, -0.5, 0.5]))
+
+
+def test_grpo_advantages_divide_by_unbiased_std(nb):
+    assert_close(nb["advantages"](T([1., 0., 0., 1.]), "grpo"), T([0.5, -0.5, -0.5, 0.5]) / (math.sqrt(1 / 3) + 1e-4))
+
+
+def test_rloo_baseline_is_the_mean_of_the_others(nb):
+    assert_close(nb["advantages"](T([1., 2., 3.]), "rloo"), T([-1.5, 0., 1.5]))
+
+
+def test_scst_baseline_is_the_greedy_reward(nb):
+    assert_close(nb["advantages"](T([1., 2.]), "scst", torch.tensor([1.5], dtype=torch.float64)), T([-0.5, 0.5]))
+
+
+def test_reward_scale(nb):
+    """The std division makes grpo scale-free; drgrpo's advantages follow the reward's scale."""
+    r, g = T([1., 2., 3., 4.]), nb["advantages"]
+    assert_close(g(10 * r, "grpo"), g(r, "grpo"), rtol=1e-3, atol=0)
+    assert_close(g(10 * r, "drgrpo"), 10 * g(r, "drgrpo"))
+
+
+def test_informative_drops_constant_groups(nb):
+    a = nb["advantages"](T([1., 1., 1.], [0., 1., 0.]), "drgrpo").reshape(-1, 1)
+    assert nb["informative"](a, torch.ones_like(a), 3).tolist() == [False] * 3 + [True] * 3
+
+
+@pytest.mark.parametrize("algo,expected", [("dapo", 3), ("cispo", 3), ("drgrpo", 6), ("grpo", 2), ("gspo", 2),
+                                           ("scst", 2), ("rloo", 2)])
+def test_loss_denominator(nb, algo, expected):
+    assert float(nb["loss_denominator"](algo, T([1, 1, 0], [1, 0, 0]), 3)) == expected
+
+
+def test_grpo_on_policy_gradient(nb):
+    """Per-report token mean, summed over reports, over the denominator: -A_i / (len_i * denom) on valid tokens."""
+    z = torch.zeros(2, 2, dtype=torch.float64)
+    assert_close(grad_of(nb, "grpo", z, z, T(1., -1.), T([1, 1], [1, 0]), 2.0), T([-0.25, -0.25], [0.5, 0.]))
+
+
+def test_clip_contrast_at_ratio_1_25(nb):
+    """1.25 is outside grpo's 1.2 but inside dapo's clip-higher 1.28."""
+    new, old, one = T([math.log(1.25)]), torch.zeros(1, 1, dtype=torch.float64), T([1.])
+    assert float(grad_of(nb, "grpo", new, old, T(1.), one, 1.0).abs().sum()) == 0.0
+    assert float(grad_of(nb, "dapo", new, old, T(1.), one, 1.0).abs().sum()) > 0.0
+
+
+def test_negative_advantage_is_not_clipped_from_above(nb):
+    new, old, one = T([math.log(1.5)]), torch.zeros(1, 1, dtype=torch.float64), T([1.])
+    assert float(nb["policy_loss"](new, old, T(-1.), one, "dapo", 1.0)) == pytest.approx(1.5)
+    assert float(grad_of(nb, "dapo", new, old, T(-1.), one, 1.0).abs().sum()) > 0.0
+
+
+def test_gspo_clips_the_length_normalised_sequence_ratio(nb):
+    old, mask = torch.zeros(1, 2, dtype=torch.float64), T([1., 1.])
+    assert float(grad_of(nb, "gspo", T([0.1, 0.3]), old, T(1.), mask, 1.0).abs().sum()) == 0.0   # exp(0.2) > 1 + 4e-4
+    assert float(grad_of(nb, "gspo", T([1e-5, 1e-5]), old, T(1.), mask, 1.0).abs().sum()) > 0.0
+
+
+def test_cispo_keeps_the_gradient_with_a_capped_weight(nb):
+    g = grad_of(nb, "cispo", T([math.log(10.)]), torch.zeros(1, 1, dtype=torch.float64), T(1.), T([1.]), 1.0)
+    assert_close(g, T([-4.0]))
+
+
+def test_drgrpo_weighs_tokens_equally_grpo_favours_short_reports(nb):
+    z, mask, adv = torch.zeros(2, 4, dtype=torch.float64), T([1, 1, 1, 1], [1, 0, 0, 0]), T(1., 1.)
+    gd = grad_of(nb, "drgrpo", z, z, adv, mask, nb["loss_denominator"]("drgrpo", mask, 4))
+    assert torch.unique(gd[mask.bool()]).numel() == 1
+    gg = grad_of(nb, "grpo", z, z, adv, mask, nb["loss_denominator"]("grpo", mask, 4))
+    assert_close(gg[1, 0], 4 * gg[0, 0])
+
+
+def test_grpo_kl_term(nb):
+    new, mask, loss = T([0.3, -0.2]), T([1., 1.]), nb["policy_loss"]
+    assert_close(loss(new, new, T(1.), mask, "grpo", 1.0, ref=new), loss(new, new, T(1.), mask, "grpo", 1.0))
+    k3 = 0.04 * (math.exp(-0.5) + 0.5 - 1)          # per token; the report's token mean is the same value
+    assert float(loss(new, new, T(0.), mask, "grpo", 1.0, ref=new - 0.5)) == pytest.approx(k3)
+
+
+def test_token_level_advantages_equal_report_level_when_constant(nb):
+    """Per-sentence credit (E26) hands policy_loss an (N, T) advantage; a constant row must match the (N,) form."""
+    torch.manual_seed(2)
+    new, adv, mask = torch.randn(3, 4, dtype=torch.float64), torch.randn(3, dtype=torch.float64), torch.ones(3, 4, dtype=torch.float64)
+    for algo in ALL:
+        assert_close(nb["policy_loss"](new, new + 0.01, adv, mask, algo, 3.0),
+                     nb["policy_loss"](new, new + 0.01, adv[:, None].expand(3, 4), mask, algo, 3.0))
+
+
+@pytest.mark.parametrize("algo", ALL)
+def test_micro_batches_add_up(nb, algo):
+    torch.manual_seed(0)
+    new = torch.randn(4, 5, dtype=torch.float64)
+    old = new + 0.01 * torch.randn(4, 5, dtype=torch.float64)
+    adv, mask = torch.randn(4, dtype=torch.float64), (torch.rand(4, 5) > 0.4).double()
+    mask[:, 0] = 1
+    denom, f = nb["loss_denominator"](algo, mask, 5), nb["policy_loss"]
+    whole = f(new, old, adv, mask, algo, denom, ref=old)
+    halves = sum(f(new[s], old[s], adv[s], mask[s], algo, denom, ref=old[s]) for s in (slice(0, 2), slice(2, 4)))
+    assert_close(halves, whole)
+
+
+@pytest.mark.parametrize("algo", ALL)
+def test_masked_positions_do_not_matter(nb, algo):
+    """float32 on purpose: exp(100) overflows there, so unmasked padding would give inf * 0 = nan."""
+    torch.manual_seed(1)
+    new = torch.randn(3, 4)
+    old = new + 0.01 * torch.randn(3, 4)
+    adv, mask = torch.randn(3), T([1, 1, 0, 0], [1, 0, 0, 0], [1, 1, 1, 0]).float()
+    denom, f = nb["loss_denominator"](algo, mask, 4), nb["policy_loss"]
+    junk_new, junk_old = new.masked_fill(mask == 0, 50.), old.masked_fill(mask == 0, -50.)
+    assert_close(f(junk_new, junk_old, adv, mask, algo, denom, ref=junk_old), f(new, old, adv, mask, algo, denom, ref=old))
+
+
+def test_gdpo_is_batch_normalised_and_sum_is_plain(nb):
+    comps = {"a": [0.1, 0.5, 0.9, 0.2, 0.2, 0.3], "b": [1.0, 0.0, 1.0, 0.0, 1.0, 1.0]}
+    m = nb["mix"](comps, 3, "gdpo")
+    assert abs(m.mean()) < 1e-9 and abs(m.std() - 1) < 1e-3
+    assert_close(torch.tensor(nb["mix"](comps, 3, "sum")), torch.tensor(comps["a"]) + torch.tensor(comps["b"]),
+                 check_dtype=False)
+
+
+def test_random_reward_is_reproducible_and_salted(nb):
+    studies = [{"uid": "42", "report": "x"}] * 4
+    a, b = (nb["reward_terms"](["x"] * 4, studies, ["random"], salt=s)["random"] for s in (1, 1))
+    c = nb["reward_terms"](["x"] * 4, studies, ["random"], salt=2)["random"]
+    assert (a == b).all() and not (a == c).all()
+
+
+def _encode_split(split):
+    """The notebook's SPLIT format: sorted uids, delta-encoded, JSON, zlib, base64."""
+    deltas = {k: [b - a for a, b in zip([0] + sorted(v), sorted(v))] for k, v in split.items()}
+    return base64.b64encode(zlib.compress(json.dumps(deltas).encode())).decode()
+
+
+def test_load_iu_picks_views_and_keeps_the_split(nb, tmp_path, monkeypatch):
+    """Frontal first and lateral second; two laterals when there is no frontal; a lone frontal is repeated."""
+    from PIL import Image
+    (tmp_path / "images").mkdir()
+    rows = [(1, "f1.png", "Frontal"), (1, "l1.png", "Lateral"), (2, "l2a.png", "Lateral"), (2, "l2b.png", "Lateral"),
+            (3, "f3.png", "Frontal")]
+    for _, name, _ in rows:
+        Image.new("RGB", (4, 4)).save(tmp_path / "images" / name)
+    (tmp_path / "indiana_projections.csv").write_text("uid,filename,projection\n" +
+                                                      "".join(f"{u},{n},{p}\n" for u, n, p in rows))
+    (tmp_path / "indiana_reports.csv").write_text(
+        "uid,findings,impression\n1,Heart  normal.,x\n2,Lungs clear.,y\n3,No effusion.,z\n")
+    monkeypatch.setitem(nb["CFG"], "IU_DIR", str(tmp_path))
+    monkeypatch.setitem(nb, "SPLIT", _encode_split({"train": [1, 2], "val": [], "test": [3]}))
+    out = nb["load_iu"]()
+    names = {s["uid"]: [p.name for p in s["images"]] for v in out.values() for s in v}
+    assert names == {"1": ["f1.png", "l1.png"], "2": ["l2a.png", "l2b.png"], "3": ["f3.png", "f3.png"]}
+    assert [s["uid"] for s in out["train"]] == ["1", "2"] and out["train"][0]["report"] == "Heart normal."
+    monkeypatch.setitem(nb, "SPLIT", _encode_split({"train": [1, 4], "val": [], "test": []}))
+    with pytest.raises(ValueError, match="study 4"):
+        nb["load_iu"]()
+
+
+def test_load_annotation_reads_r2gen_json_and_csv(nb, tmp_path):
+    """The loader for bigger data: R2Gen's annotation.json ('valid' means val) or a CSV; one image is repeated."""
+    from PIL import Image
+    for name in ("a0.png", "a1.png", "b0.png", "c0.png", "c1.png"):
+        Image.new("RGB", (4, 4)).save(tmp_path / name)
+    ann = {"train": [{"id": "a", "report": "Heart  normal.", "image_path": ["a0.png", "a1.png"]}],
+           "valid": [{"id": "b", "report": "No effusion.", "image_path": ["b0.png"]}], "test": []}
+    (tmp_path / "annotation.json").write_text(json.dumps(ann))
+    out = nb["load_annotation"](tmp_path / "annotation.json", tmp_path)
+    assert out["train"][0]["report"] == "Heart normal."
+    assert [p.name for p in out["val"][0]["images"]] == ["b0.png", "b0.png"]
+    (tmp_path / "ann.csv").write_text("uid,split,report,images\nc,test,Lungs clear.,c0.png;c1.png\n")
+    assert [p.name for p in nb["load_annotation"](tmp_path / "ann.csv", tmp_path)["test"][0]["images"]] == ["c0.png", "c1.png"]
+    ann["train"][0]["image_path"] = ["missing.png"]
+    (tmp_path / "annotation.json").write_text(json.dumps(ann))
+    with pytest.raises(AssertionError, match="images missing"):
+        nb["load_annotation"](tmp_path / "annotation.json", tmp_path)
+
+
+def test_example_f1_conventions(nb):
+    h = np.array([[1, 0, 0], [0, 0, 0], [1, 1, 0]])
+    r = np.array([[1, 0, 0], [0, 0, 0], [1, 0, 1]])
+    assert np.allclose(nb["example_f1"](h, r), [1.0, 1.0, 0.5])      # both empty = agreement; 2*1/(2+2)
+
+
+def test_floors(nb):
+    """The nearest neighbour is found by cosine on mean-pooled features; the other floor is the modal report."""
+    feats = {i: torch.zeros(2, 4, 3, dtype=torch.float16) for i in range(4)}
+    for i, axis in enumerate([0, 1, 1, 0]):
+        feats[i][..., axis] = 1.0
+    splits = {"train": [{"uid": 0, "report": "A"}, {"uid": 1, "report": "B"}, {"uid": 2, "report": "B"}],
+              "test": [{"uid": 3, "report": "?"}]}
+    floors = nb["floor_reports"](feats, splits)
+    assert floors["nearest"] == ["A"] and floors["most_common"] == ["B"]
+
+
+def test_image_tokens_sit_at_word_vector_scale(nb):
+    """Image tokens are RMS-scaled to the LM's word vectors, whatever the projector does. Unscaled, a N(0,1) view
+    vector made them 8-33x larger, and SmolLM2's activations then overflowed fp16 on a T4."""
+    class TinyLM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.emb = torch.nn.Embedding(50, 16)
+            torch.nn.init.normal_(self.emb.weight, std=0.03)
+
+        def get_input_embeddings(self):
+            return self.emb
+
+    torch.manual_seed(0)
+    w = nb["Writer"](TinyLM())
+    assert torch.all(w.view.weight == 0)
+    w.proj[2].weight.data *= 100.0                       # a projector that has drifted far from word scale
+    out = w.prefix(torch.randn(3, 2, 4, 768) * 7, torch.tensor([[1, 2]]))
+    assert out.shape == (3, 2 * 4 + 2, 16)
+    vis_rms = out[:, :8].pow(2).mean(-1).sqrt()          # per image token
+    word_rms = w.lm.emb.weight.pow(2).mean().sqrt()
+    assert torch.allclose(vis_rms, word_rms.expand_as(vis_rms), rtol=1e-3)
+    assert torch.equal(out[:, 8:], w.lm.emb(torch.tensor([[1, 2]])).expand(3, -1, -1))   # prompt untouched
+
+
+def test_evaluate_reports_precision_recall_and_a_bleu_only_interval(nb, monkeypatch):
+    """Reviewer 1 asked for CheXbert P/R/F1; the BLEU-4 interval must not re-run METEOR per resample."""
+    eff, nf = nb["LABELS"].index("Pleural Effusion"), nb["LABELS"].index("No Finding")
+
+    class FakeScorer:                       # 'effusion' -> Pleural Effusion, anything else -> No Finding
+        cx, rg = True, None
+
+        def labels(self, texts):
+            out = np.zeros((len(texts), 14), np.int64)
+            for i, t in enumerate(texts):
+                out[i, eff if "effusion" in t else nf] = 1
+            return out
+
+        def ref_labels(self, studies):
+            return self.labels([s["report"] for s in studies])
+
+        def embed(self, texts):             # letter counts at unit length: enough for set_sim's cosines
+            v = np.array([[t.count(c) for c in "abcdefghijklmnopqrstuvwxyz"] for t in texts], np.float32) + 1e-3
+            return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    monkeypatch.setitem(nb, "scorer", FakeScorer())
+    refs = ["small left effusion .", "lungs are clear .", "lungs are clear .", "right effusion ."]
+    hyps = ["left effusion .", "lungs are clear .", "small effusion .", "heart is normal ."]
+    out, per = nb["evaluate"](hyps, [{"uid": str(i), "report": r} for i, r in enumerate(refs)], refs)
+    assert abs(out["CheXbert-P-micro-14"] - 0.5) < 1e-9 and abs(out["CheXbert-R-micro-14"] - 0.5) < 1e-9
+    assert out["per_label"]["Pleural Effusion"] == {"P": 0.5, "R": 0.5, "F1": 0.5, "n_ref": 2}
+    assert len(per["example_f1"]) == 4 and "METEOR_error" not in str(out["CI95_BLEU-4"])
+    lo, hi = out["CI95_BLEU-4"]
+    assert 0.0 <= lo <= hi <= 1.0

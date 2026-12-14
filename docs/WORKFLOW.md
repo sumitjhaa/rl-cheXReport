@@ -1,7 +1,7 @@
 # Workflow
 
 How the work in [OBJECTIVE.md](OBJECTIVE.md) gets done: one loop for every enhancement, the order of the runs, the
-commands, and the rules that keep the numbers honest. Status lives in [PROGRESS.md](PROGRESS.md).
+commands, and the rules that keep the numbers honest. Status lives in [PROGRESS.md](../PROGRESS.md).
 
 Last updated: 2026-12-14.
 
@@ -18,19 +18,19 @@ Last updated: 2026-12-14.
 
 | Step | Do | Done when |
 |---|---|---|
-| 1. Spec | Write `smallrl/tasks/<E-id>-<name>.md`: goal, files, function signatures, edge cases, the check. | The spec names its check. |
-| 2. Code + check | Add the code to `smallrl/v2/`. Add one assert-based check to `v2/checks.py` that runs with no data and no GPU. | `STAGE=checks` passes; `pytest` passes. |
-| 3. Canary | A 64-study run on Kaggle, two RL steps. | It finishes; the losses are finite; the run JSON has every setting. |
-| 4. Full runs | The ladder rung or baseline that uses it (§3), 3 seeds. | The JSONs are in `smallrl/runs/`. |
-| 5. Evaluate | Seed table, CIs and floors from the JSONs (`STAGE=seeds`). | The numbers come from a script. |
+| 1. Spec | Write the goal, the cell it changes, edge cases and the check (a scratch file; not committed). | The spec names its check. |
+| 2. Code + check | Add the code to the notebook (`smallrl/chexreport_v2.ipynb`), as a switch in the CONFIG cell. Add one assert to its `self_checks` cell (no data, no GPU). | `pytest scripts/` passes; the smoke run passes (§4). |
+| 3. Canary | `RUN="canary"` on Kaggle: 64 studies per split, every variant, a few RL steps. | It finishes; the losses are finite; `results.json` has every row. |
+| 4. Full runs | `RUN="full"` with the variants that need it (§3), 3 seeds (`SEEDS`). | The kernel output (`results.json`, `results.csv`, `rl_curves.png`) is downloaded to `runs/` (ignored). |
+| 5. Evaluate | The notebook's last cells: main table, intervals, paired bootstrap, seeds, curves. | The numbers come from a script. |
 | 6. Write | Update the paper text and tables (§6). Tick the item in OBJECTIVE §4 (set its Code cell to *exists*). | PROGRESS updated. |
 
 A change that fails its check twice goes back to step 1: the spec was wrong.
 
 ## 2. Order of work
 
-1. **Decoder and precision.** Read the T4 probe (`smallrl/fp16_probe.py`): which precision is finite, and
-   what each decoder costs. This sets `PRECISION`, the decoder, and the run budget.
+1. **Decoder and precision.** Done: Qwen3-0.6B-Base in fp16 (the notebook's "Checked facts and traps" cell). The
+   canary re-checks it and measures the run budget.
 2. **L0 and L2** (§3): v1 re-run on the R2Gen split with clinical metrics; supervised training of the LM writer.
 3. **L3**: the RL objectives that already exist (E23), with the random-reward control (E21).
 4. **The three new pieces**, each through the loop: value head (E24), per-sentence advantages (E26), value-guided
@@ -65,30 +65,31 @@ best variants get 10 seeds at the end, because method rankings at this scale sit
 
 ## 4. Commands
 
-The engine lives in `smallrl/`. Settings are read from environment variables, so they go **before** the
-command.
+v2 is one notebook, `smallrl/chexreport_v2.ipynb`. Its CONFIG cell holds every setting; `RUN` picks the size, and
+any setting can be overridden by an environment variable of the same name.
 
 ```bash
-cd smallrl
-STAGE=checks ~/.venvs/lm/bin/python -m v2.entry                     # assertions: no data, no GPU, ~10 s
-~/.venvs/lm/bin/python -m pytest -q ../reproduce/tests tests        # unit tests (the MultiFusionNet tests need keras)
-
-# on Kaggle: build a job folder, push it to a T4, watch it
-python kaggle_v2.py /tmp/job STAGE=canary MAX_STUDIES=64
-cd /tmp/job && kaggle kernels push -p . --accelerator NvidiaTeslaT4  # without --accelerator, jobs sit queued
-smallrl/kaggle_watch.sh sumitjha57/<kernel-slug> 120                # from the repo root; prints status changes only
+pytest scripts/                                                     # the RL maths against hand-computed values, seconds
+RUN=smoke jupyter nbconvert --to notebook --execute smallrl/chexreport_v2.ipynb --output /tmp/smoke.ipynb
+                                                                    # whole pipeline: tiny models, fake images, ~10 min
+                                                                    # (needs jupyter, torch, transformers 4.57.6, peft)
+python scripts/kaggle_push.py canary                                # a private T4 kernel, 64 studies, ~40 min
+python scripts/kaggle_push.py full                                  # all of IU-Xray, ~8 h
+scripts/kaggle_watch.sh sumitjha57/chexreport-v2-canary 120         # prints status changes only
 kaggle quota                                                        # hours left this week
-kaggle kernels output sumitjha57/<kernel-slug> -p smallrl/runs/<run-name>
-
-# stages, as Kaggle job settings
-#   STAGE=sft | rft | rl | seeds    ALGO=scst|rloo|grpo|drgrpo|dapo|gspo|cispo|shrink|random
-#   REWARD=setdist+chexbert+radgraph   SEED=0   PRECISION=fp16|fp32w|fp32   DECODER=Qwen/Qwen3-0.6B-Base
+kaggle kernels output sumitjha57/chexreport-v2-canary -p runs/canary  # results.json, results.csv, rl_curves.png
 ```
+
+`kaggle_push.py` copies the notebook with `RUN` set, writes `kernel-metadata.json` (private, GPU, internet, the
+IU-Xray dataset) and pushes with `--accelerator NvidiaTeslaT4`; without that flag, jobs sit queued.
+
+Bigger data: `DATA="annotation"`, `ANNOTATION=<R2Gen annotation.json or CSV>`, `IMAGE_ROOT=<folder>`. MIMIC-CXR only
+on approved hardware (DATASETS.md), never on Kaggle.
 
 The v1 baseline: `reproduce/rl_acrgnet.py` (its options are at the top of the file). Its local output goes to
 `rl_acrgnet_out/`, which is ignored. Copy the results worth keeping to `reproduce/` (as `rl_acrgnet_results_*.json`).
 
-Package versions for Kaggle are pinned in `smallrl/kaggle_job.py` (why: [smallrl/README.md](smallrl/README.md) §11).
+Package versions for Kaggle are pinned in the notebook's first code cell (why: its "Checked facts and traps" cell).
 
 ## 5. Rules
 
@@ -108,11 +109,11 @@ Package versions for Kaggle are pinned in `smallrl/kaggle_job.py` (why: [smallrl
 
 ## 6. Writing the paper
 
-- The v1 text is `papers/3-rl-acrgnet.pdf`, explained in [papers/3-rl-acrgnet.md](papers/3-rl-acrgnet.md).
+- The v1 text is `papers/3-rl-acrgnet.pdf`, explained in [papers/3-rl-acrgnet.md](../papers/3-rl-acrgnet.md).
 - The new paper follows OBJECTIVE §2: each reviewer concern gets a table, figure or section, and the response
   letter quotes it.
 - The introduction follows E57: task → v1's three limits → v2.
-- Citations: [refs.bib](refs.bib). Add a paper there when it is cited, after checking its
+- Citations: [refs.bib](../data/refs.bib). Add a paper there when it is cited, after checking its
   abstract or PDF. Write every description of another paper from its abstract or its card: five descriptions
   written from memory were wrong in the old draft (REVA-PO, CLARIFID, UniRG, the GPT-4o follow-up study, RS-GRPO).
 - LaTeX traps (found 2026-12-08 on the old IEEEtran draft):
@@ -160,9 +161,10 @@ The cleanup on 2026-12-14 removed or merged these. Every tracked file is still i
 | `research/research_notes/` (105 write-ups), `PAPERS.md` (152 papers), `research/PAPER-INDEX.md`, the wiki inventories, `scripts/build_kb.py` | LITERATURE.md cards |
 | `docs/crrgn/` (the dropped CRRGN thesis: memo, plan, 149-paper log, 95 PDFs, conformal code), `research/crrgn/`, `research/reports/`, `research/paper/` (its LaTeX draft) | LITERATURE.md cards and `refs.bib`; the LaTeX traps in §6 |
 | `INDEX.md`, `CITATIONS.bib` | README.md; `refs.bib` |
-| `research/smallrl/DESIGN.md`, `PAPER-OUTLINE.md`, `v2/README.md`, `tasks/` (completed specs), `reproduce/tasks/` | `smallrl/README.md`; OBJECTIVE §5–§6; this file; the code and tests |
+| `research/smallrl/DESIGN.md`, `PAPER-OUTLINE.md`, `v2/README.md`, `tasks/` (completed specs), `reproduce/tasks/` | `smallrl/README.md` (removed 2026-12-15, see below); OBJECTIVE §5–§6; this file; the code and tests |
 | `papers/*/code/` (copies of the authors' and a third party's repositories, and `SOURCE.md`) | links pinned to the same commits in each paper explanation, §9 |
-| Wiki notes (thesis, rounds, competitors, baselines, base algorithms, LaTeX, study, compute rules) | `smallrl/README.md` §11, DATASETS.md, OBJECTIVE §8, LITERATURE.md, §6 above |
+| Wiki notes (thesis, rounds, competitors, baselines, base algorithms, LaTeX, study, compute rules) | `smallrl/README.md` §11 (now the notebook's "Checked facts and traps" cell), DATASETS.md, OBJECTIVE §8, LITERATURE.md, §6 above |
+| **2026-12-15:** everything in `smallrl/` but the notebook: `smallrl.py`, `v2/` (nine modules), `kaggle_job.py`, `kaggle_v2.py`, `m0_spike.py`, `fp16_probe.py`, `tests/`, `README.md` (C01–C19) | `smallrl/chexreport_v2.ipynb` (C28): the code, the self-checks, the split (embedded), the run instructions (first cell) and the engine README's §11 facts (last cell); `scripts/kaggle_push.py` (C29) replaces the two job builders; `scripts/test_notebook.py` (C31) holds the ported tests. The engine's explanation is OBJECTIVE §9 |
 
 Moved on 2026-12-14, first pass: `docs/wiki/` → `knowledge/`; `research/smallrl/` → `smallrl/`;
 `scripts/kaggle_watch.sh` → `smallrl/`. Third pass, also 2026-12-14: `knowledge/` was removed, because the method
@@ -181,8 +183,18 @@ Moved on 2026-12-14, second pass (fewer folders, one file per subject):
 | `papers/3-rl-acrgnet/private/` (REVIEWS, CODE-REVIEW, notebook) | `papers/private/` (one reviews file, Parts A and B; the notebook) |
 | `literature/*.md` (README and five topic files) | `LITERATURE.md`, Parts 1–5 |
 | `literature/refs.bib` | `refs.bib` |
-| `smallrl/EXPLAINED.md` (and the old `knowledge/nodes/engine-facts.md`) | `smallrl/README.md` (§11 holds the facts) |
+| `smallrl/EXPLAINED.md` (and the old `knowledge/nodes/engine-facts.md`) | `smallrl/README.md` (§11 holds the facts); since 2026-12-15 the notebook's last cell |
 | `smallrl/data/iu_r2gen_split.json` | `smallrl/iu_r2gen_split.json` |
+
+Moved on 2026-12-15 (folders by kind: documents, scripts, data):
+
+| Was | Now |
+|---|---|
+| `OBJECTIVE.md`, `WORKFLOW.md`, `METHODS.md`, `LITERATURE.md`, `GLOSSARY.md`, `DATASETS.md` | `docs/` (same names) |
+| `refs.bib` | `data/refs.bib` |
+| `smallrl/iu_r2gen_split.json` | `data/iu_r2gen_split.json` (also embedded in the notebook) |
+| `smallrl/kaggle_watch.sh` | `scripts/kaggle_watch.sh` |
+| `smallrl/tests/test_rl_objectives.py` | `scripts/test_notebook.py` (run against the notebook's functions) |
 
 ```bash
 git log --oneline --diff-filter=D --name-only -- <path>     # find the commit that deleted it

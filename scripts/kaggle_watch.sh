@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Watch one Kaggle kernel until it stops, and print only changes.
 #
-#   smallrl/kaggle_watch.sh sumitjha57/smallrl-v2-canary-dapo [max_minutes]
+#   scripts/kaggle_watch.sh sumitjha57/chexreport-v2-canary [max_minutes]
 #
 # Exit codes: 0 complete, 1 error or cancelled, 2 timeout (nothing happened for max_minutes).
 # The script prints a line only when the status changes, so a long queue costs a few lines, not a stream.

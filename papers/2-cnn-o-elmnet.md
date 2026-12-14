@@ -5,7 +5,7 @@
 >
 > **In one sentence:** a big frozen CNN turns each image into 1,280 numbers; an Extreme Learning Machine, a one-hidden-layer network solved with linear algebra instead of backpropagation, classifies them; and the Imperialist Competitive Algorithm improves the ELM's random hidden weights.
 
-General terms are in [GLOSSARY.md](../GLOSSARY.md); see especially §7, *Optimization without gradients*. The paper is © IEEE, so the pictures below were **drawn for these notes**. The original figures are in `paper.pdf` at the pages given.
+General terms are in [GLOSSARY.md](../docs/GLOSSARY.md); see especially §7, *Optimization without gradients*. The paper is © IEEE, so the pictures below were **drawn for these notes**. The original figures are in `paper.pdf` at the pages given.
 
 ---
 
