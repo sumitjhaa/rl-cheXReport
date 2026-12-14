@@ -1,27 +1,21 @@
-# PROGRESS (not committed)
+# PROGRESS
 
-**Goal (2026-12-08):** small-model RL study for CXR report generation: which 2025–26 RL methods let a <1B writer, trained on free Kaggle T4s, match 2–8B models on clinical accuracy; does RL improve seeing or only wording. Target: IEEE journal. Design: `research/smallrl/DESIGN.md`; wiki `small-model-rl-study`.
+**Goal:** RL-ACRGNet v2 (`OBJECTIVE.md`), done the `WORKFLOW.md` way. Decisions, made and open: OBJECTIVE §8.
 
-**Decisions (user, 2026-12-08):** thesis = small-model RL study (decision-aware dropped); IU-Xray on Kaggle now, MIMIC later on this Mac only (PhysioNet access unconfirmed); ReXrank external test (email; needs the user's OK); IEEE journal. Local AI for volume work; unload LM Studio models after use (memory).
+**State (2026-12-14):** the engine (`smallrl/`) is built and tested: `STAGE=checks` 6 PASS; pytest 52 pass and
+11 errors, all from `keras` missing for the MultiFusionNet tests. v1 is reproduced (`papers/3-rl-acrgnet.md` §11).
+No v2 runs yet. Merged into main and pushed on 2026-12-14, except `OBJECTIVE.md` (local until decided).
 
-**Built and tested (2026-12-08)**
-- `research/smallrl/smallrl.py`: data (R2Gen split, findings), RAD-DINO cache, writer (projector + LoRA), SFT, RL loop (7 methods in `ALGOS`, 4 optimiser steps per rollout batch, GDPO reward mix, SFT model as KL reference), CheXbert/RadGraph scorers (batched; package code read), NLG metrics, bootstrap CIs, floors, seeing checks. `SMOKE=1 STAGE=sft|rl` runs locally.
-- Tests: `research/smallrl/tests` 38 pass (losses vs spec, data views, GDPO, floors). `reproduce` 13 pass.
-- `research/smallrl/data/iu_r2gen_split.json`: 2,069/296/590 uids (text = findings, verified vs Kaggle CSV).
-- `research/smallrl/kaggle_job.py OUT STAGE=sft|rl ALGO= REWARD= SEED=`: job folder; push with `kaggle kernels push -p OUT --accelerator NvidiaTeslaT4`.
-- Kaggle CLI: scratchpad venv; `kaggle quota` shows 0.53/30 GPU-h used (refresh 2026-12-12). Without `--accelerator` runs sat QUEUED 2+ h (P100 retired); re-pushed with T4 at 20:45 IST.
-
-**Done 2026-12-09:** RL-ACRGNet reproduced (`papers/3-rl-acrgnet/REPRODUCED.md`). M0 spike v2 read: SmolLM2 inf on the T4, scorers broken under transformers 5. Pinned transformers 4.57.6, and both scorers were verified on known sentences. `PRECISION` setting added (fp16 / fp32w / fp32); NLL is NaN-safe; METEOR hang fixed; image decoding runs on all CPUs. The `fp16_probe.py` result on the Mac is in the wiki. Committed and pushed: branch `smallrl-study` on GitHub (7 commits; the user asked).
-
-**Running:** Kaggle `smallrl-probe-t4` (watcher). Mac smoke test of both stages (`SMOKE=1`, tests the threaded encoder).
+**Done 2026-12-14**
+- Literature rounds 10–11: 645 numbered cards (R001–R645) in LITERATURE.md; maths in METHODS.md.
+- OBJECTIVE, WORKFLOW, GLOSSARY §8; the authors' notebook reviewed (`papers/private/`, local only).
+- Repo flattened: one file per subject; code files numbered C01–C27 (README). Moves: WORKFLOW §8.
 
 **Next**
-1. Read the probe: which precision is finite and its cost per decoder → set the `PRECISION` default and decoder; budget the RL runs (30 GPU-h/week).
-2. Push the SFT job (STAGE=sft) → floors + SFT numbers; then the RL runs (7 methods × 3 seeds), reward ablation, size curve.
-3. Rewrite the paper (`research/paper/`) around the study; add the recent citations.
+1. Fix the reward mixing before any E17 run: batch-normalise in `rewards.mix` and skip the group-std
+   division after a multi-term mix (METHODS §12; DARA currently equals GDPO). Add a check.
+2. Read the T4 probe (`smallrl-probe-t4`; last checked 2026-12-09): set `PRECISION` and the decoder.
+3. Ladder L0 and L2 (WORKFLOW §3), then L3 with the random-reward control.
+4. Code E24 (value head with PAC's soft-target loss, METHODS §3.3), E26, E34, each with a check.
 
-**Done 2026-12-09 (round 6):** repo and paper audited; 48 new papers logged in `docs/enhancements/` (gap audit, technique matrix, memo, plan). Two gaps stand out: `research/paper/` is still the old decision-aware draft, and `smallrl` and `freebuff` share no code. Cheapest next changes: set-distance reward, density-aware reward aggregation, DoRA adapter, retention audit, conformal bridge with a per-site check.
-
-**Round 8 (2026-12-09):** statistics question raised. 30-run study says the RL-objective ranking is inside seed noise at 1.5B, and a random reward gave +21.4 points. So: random-reward control mandatory, 3 methods × 10 seeds for the ranking (7 × 1–3 for screening), RFT and self-distillation as baselines, one contrastive-decoding arm, adapter merge for retention, RA-RRG baseline. Files: `docs/enhancements/`.
-
-**Open:** PhysioNet access. Merge `smallrl-study` into main? "Get papers online" might also mean downloading the cited PDFs (freebuff has 95 of 125 locally).
+**Open (besides OBJECTIVE §8):** publish `OBJECTIVE.md`? Its §2 names the editor's and reviewers' concerns.

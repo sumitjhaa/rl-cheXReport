@@ -1,9 +1,9 @@
 # %% [markdown]
 # # RL-ACRGNet, reproduced
 #
-# Rebuilds **RL-ACRGNet** (Meena, Agarwal & Arya, arXiv 2606.02035, 2026) from `papers/3-rl-acrgnet/EXPLAINED.md` and
+# Rebuilds **RL-ACRGNet** (Meena, Agarwal & Arya, arXiv 2606.02035, 2026) from `papers/3-rl-acrgnet.md` and
 # checks its IU-Xray numbers: Table I (the final model) and Table II (BASE, BASE + RL without attention, BASE + RL with
-# attention). No official code exists (`papers/3-rl-acrgnet/code/SOURCE.md`).
+# attention). No official code exists (`papers/3-rl-acrgnet.md` §9).
 #
 # **The method.**
 # - Frozen CNN features, cached once.

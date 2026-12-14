@@ -1,113 +1,108 @@
 # CheXReport
 
-**Navigation:** [INDEX.md](INDEX.md) — full index of plans, papers, code and tests.
+Chest X-ray report generation with reinforcement learning. The repository holds one project, **RL-ACRGNet v2**,
+and the three papers it builds on.
 
-This repo holds study notes on three chest X-ray papers, plus a new research project:
-a small-model (sub-1B) reinforcement-learning study for chest X-ray report generation.
+**RL-ACRGNet v2** is a revised and extended version of RL-ACRGNet ([arXiv 2606.02035](https://arxiv.org/abs/2606.02035)).
+- It keeps v1's three ideas: a report writer, a critic that predicts how good the report will be, and a reward.
+- It rebuilds each one with 2025–26 methods.
+- It is trained on free Kaggle GPUs and measured with clinical metrics.
 
-## Current project: small-model RL for chest X-ray report generation
+There are no v2 results yet.
 
-Goal: test whether 2025-26 group-RL methods work under 1B parameters for chest X-ray
-report generation, and whether RL improves seeing (clinical accuracy) or only wording.
-Target: IEEE journal.
+## Where to start
 
-- Thesis: small-model RL study (decision-aware thesis dropped).
-- Dataset: IU-Xray R2Gen split, 2,069 train / 296 val / 590 test.
-- Writer: Qwen3-0.6B-Base, LoRA rank 16. Scorer: base RadGraph (for T4 memory).
-- Runs on Kaggle free T4 (30 GPU-h/week).
-- Status: canary kernel running; no measured numbers yet.
-- Code: `research/smallrl/` and `research/smallrl/v2/`.
-- Design: `research/smallrl/DESIGN.md`. Explainer: `research/smallrl/EXPLAINED.md`.
-- Paper outline: `research/smallrl/PAPER-OUTLINE.md`.
-
-Progress: see `PROGRESS.md`.
-
-## Three source papers
-
-Three papers by **Saurabh Agarwal, K. V. Arya and Yogesh Kumar Meena**,
-explained from zero, with intuition and pictures, alongside their PDFs and code.
-
-1. **[MultiFusionNet](papers/1-multifusionnet/EXPLAINED.md)** — *which disease?* Fuse features of two big CNNs from several depths.
-2. **[CNN-O-ELMNet](papers/2-cnn-o-elmnet/EXPLAINED.md)** — *which disease, cheaply, and how severe?* Frozen CNN plus a classifier solved by linear algebra and tuned by evolutionary search.
-3. **[RL-ACRGNet](papers/3-rl-acrgnet/EXPLAINED.md)** — *describe it in words.* CNN-LSTM report writer fine-tuned with reinforcement learning.
-
-Common thread: all three reuse ImageNet-pretrained CNNs as frozen feature extractors
-and put the new idea on top (fusion head, ELM classifier, RL-trained decoder).
-
-## Key documents
-
-| Document | What it is |
+| Read | For |
 |---|---|
-| `INDEX.md` | Full index of plans, papers, code and tests. |
-| `PAPERS.md` | Serial-numbered catalog of all 152 papers: architecture, results, findings, use. |
-| `PROGRESS.md` | Current status, done, next, open questions. |
-| `GLOSSARY.md` | General jargon (X-ray terms, CNNs, metrics, LSTMs, RL). |
-| `DATASETS.md` | Every dataset used and how to get it. |
-| `CITATIONS.bib` | BibTeX entries for the three papers. |
-| `docs/enhancements/9-ROADMAP-PIPELINE.md` | Roadmap: 12 coded techniques, 7 planned, Kaggle run plan, paper gaps. |
-| `docs/enhancements/10-ARCHITECTURE.md` | Full architecture: 12-step pipeline, RL loop, config, dataset stats, evaluation, failure modes. |
-| `docs/crrgn/README.md` | CRRGN paper (Chest Radiology Report Generation Network): memo, techniques, code, 149-paper log. |
-| `docs/wiki/INDEX.md` | Wiki index: one line per topic. |
+| [OBJECTIVE.md](OBJECTIVE.md) | What v2 is and why: the reviewer concerns, every enhancement (E1–E59), the claims, the risks, the decisions |
+| [WORKFLOW.md](WORKFLOW.md) | How the work is done: the loop, the run ladder, the commands, the rules, restoring removed files |
+| [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
+| [METHODS.md](METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
+| [LITERATURE.md](LITERATURE.md) | Every paper read, as short cards numbered R001–R645, in five parts; BibTeX in [refs.bib](refs.bib) |
 
-## Repository map
+**Reading order for a new reader:**
+1. [GLOSSARY.md](GLOSSARY.md), §6 and §8 for RL.
+2. [papers/3-rl-acrgnet.md](papers/3-rl-acrgnet.md): v1, and our reproduction of it.
+3. OBJECTIVE, then METHODS, then WORKFLOW.
+4. [smallrl/README.md](smallrl/README.md): the training engine.
 
-| Folder | What it holds |
+## The three source papers
+
+By **Saurabh Agarwal, K. V. Arya and Yogesh Kumar Meena**, explained from zero, with intuition and pictures. Each
+explanation is one file in `papers/`, with the PDF next to it when its licence allows.
+
+1. **[MultiFusionNet](papers/1-multifusionnet.md)** (Soft Computing 2024): *which disease?*
+   - It fuses features of two CNNs from several depths.
+2. **[CNN-O-ELMNet](papers/2-cnn-o-elmnet.md)** (IEEE TMI 2024): *which disease, cheaply, and how severe?*
+   - A frozen CNN plus a classifier solved by linear algebra and tuned by evolutionary search.
+3. **[RL-ACRGNet](papers/3-rl-acrgnet.md)** (arXiv 2026): *describe it in words.*
+   - A CNN-LSTM report writer fine-tuned with reinforcement learning.
+   - Our reproduction is its §11.
+
+Each explanation's §9 says where the paper's code is and how it differs from the paper.
+
+## Code files (numbered)
+
+Every code and data file, with its serial number. The engine's design is explained in
+[smallrl/README.md](smallrl/README.md), and the maths in [METHODS.md](METHODS.md). Run everything from `smallrl/`
+(commands: WORKFLOW §4).
+
+| No. | File | Job |
+|---|---|---|
+| **C01** | `smallrl/smallrl.py` | The tested core: data, frozen encoder, writer, SFT and RL (`ALGOS`, `policy_loss`, `Writer`, `train_rl`), `Scorer`, metrics, floors, seeing checks |
+| **C02** | `smallrl/v2/__init__.py` | The v2 package; its docstring lists the run commands |
+| **C03** | `smallrl/v2/config.py` | Every setting, read once from environment variables into one frozen dataclass |
+| **C04** | `smallrl/v2/rewards.py` | Reward terms (`chexbert`, `radgraph`, `setdist`, `unigram`, `random`), mixing (`sum`, `gdpo`, `dara`), the stuffing guard |
+| **C05** | `smallrl/v2/algos.py` | The advantage rule and loss shape of each of the nine objectives |
+| **C06** | `smallrl/v2/drivers.py` | The SFT, rejection-sampling (RFT) and group-RL loops, with per-step audit logs |
+| **C07** | `smallrl/v2/scorers.py` | The clinical scorers; base RadGraph by default, so everything fits on a T4 |
+| **C08** | `smallrl/v2/evals.py` | Clinical and text metrics, floors, seeing checks, the seed table |
+| **C09** | `smallrl/v2/checks.py` | Six assertions that need no data and no GPU (`STAGE=checks`) |
+| **C10** | `smallrl/v2/entry.py` | The single entry point: one stage per run (`checks`, `canary`, `sft`, `rft`, `rl`, `seeds`), one JSON out |
+| **C11** | `smallrl/kaggle_job.py` | Builds a Kaggle job folder for one `smallrl.py` run |
+| **C12** | `smallrl/kaggle_v2.py` | Builds a Kaggle job folder for one v2 stage |
+| **C13** | `smallrl/kaggle_watch.sh` | Watches a Kaggle kernel until it stops, printing only changes |
+| **C14** | `smallrl/m0_spike.py` | The feasibility spike: encoder speed, then a short SFT per decoder on a T4 |
+| **C15** | `smallrl/fp16_probe.py` | Probes whether each decoder trains in fp16 on a T4 |
+| **C16** | `smallrl/iu_r2gen_split.json` | IU-Xray on the R2Gen split (2,069 / 296 / 590), with its source and checksum |
+| **C17** | `smallrl/tests/conftest.py` | Test setup for the engine |
+| **C18** | `smallrl/tests/test_pipeline.py` | Data, reward and floor helpers (CPU, seconds) |
+| **C19** | `smallrl/tests/test_rl_objectives.py` | The RL objectives against hand-computed values |
+| **C20** | `reproduce/multifusionnet.py` | Paper 1 rebuilt (Keras) |
+| **C21** | `reproduce/cnn_o_elmnet.py` | Paper 2 rebuilt: frozen CNN features, ELM, ICA search |
+| **C22** | `reproduce/rl_acrgnet.py` | Paper 3 rebuilt; v2's baseline (ladder rung L0) |
+| **C23** | `reproduce/rl_acrgnet_results_iu_xray_2026-12-08.json` | Our v1 reproduction's numbers (papers/3-rl-acrgnet.md §11) |
+| **C24** | `reproduce/tests/conftest.py` | Test setup for the reproductions |
+| **C25** | `reproduce/tests/test_multifusionnet.py` | Tests for C20 (need `keras`) |
+| **C26** | `reproduce/tests/test_cnn_o_elmnet.py` | Tests for C21 |
+| **C27** | `reproduce/tests/test_rl_acrgnet.py` | Tests for C22, including v1's reward r₂ computed by hand |
+
+- **Adding a file.** A new file takes the next free number, C28 onward. A number never changes.
+- **Why the files are not renamed with numbers.** Python cannot import a module whose name starts with a digit.
+
+## Map
+
+| Path | What it holds |
 |---|---|
-| `papers/` | Three source papers: PDF, code, figures, explainers. |
-| `reproduce/` | Re-implementations of the three papers, with tests. |
-| `research/` | Survey, paper draft (`research/paper/`), small-model RL study (`research/smallrl/`). |
-| `research/smallrl/v2/` | Study as small modules: reward, algos, drivers, evals, checks. |
-| `docs/` | All research notes, sweeps and the wiki. |
-| `docs/wiki/` | Wiki notes + paper inventory (119 papers). |
-| `docs/crrgn/` | CRRGN paper: memo, techniques, code, 149-paper log, repro notes. |
-| `docs/enhancements/` | Literature sweeps (rounds 7-9), gap audit, technique matrix, memo, plan, roadmap, architecture. |
-| `figures/` | Pictures for the glossary. |
-| `scripts/` | Tooling: `build_kb.py`, `kaggle_watch.sh`. |
+| `OBJECTIVE.md`, `WORKFLOW.md`, `PROGRESS.md` | The plan, the process, the status |
+| `METHODS.md`, `LITERATURE.md`, `refs.bib` | The maths, the paper cards, the BibTeX |
+| `GLOSSARY.md`, `DATASETS.md` | Every term; every dataset, its licence and where it may be processed |
+| `papers/` | The three source papers: `<n>-<name>.md` (the explanation) and `<n>-<name>.pdf`. `papers/private/` is local only |
+| `figures/` | Every picture: `p1-…`, `p2-…`, `p3-…` belong to the papers; the rest to the glossary |
+| `smallrl/` | The training engine (C01–C19) |
+| `reproduce/` | Our rebuilds of the three papers, with tests (C20–C27) |
+| `knowledge/` | The index of where each kind of fact lives |
 
-## Paper logs
+## Quick find
 
-Three logs overlap but do not duplicate.
-
-| Log | Count | Where |
-|---|---|---|
-| CRRGN paper log | 149 entries | `docs/crrgn/papers/PAPER-LOG.md` |
-| Wiki inventory | 119 papers | `docs/wiki/papers/INVENTORY.md` |
-| Cross-index | 221 unique papers | `research/PAPER-INDEX.md` |
-
-## Code and tests
-
-| Location | What it is | How to run |
-|---|---|---|
-| `papers/*/code/` | Source code from the three papers. | Read only. |
-| `reproduce/` | Re-implementations with tests. | `pytest reproduce/tests/` |
-| `research/crrgn/` | CRRGN core: rewards, group advantages, conformal layer. | `pytest research/crrgn/test_crrgn_core.py` |
-| `docs/crrgn/code/` | Conformal decision module + repro checks. | `pytest docs/crrgn/code/` (needs `CONFORMAL_REPO`) |
-| `research/smallrl/` | Small-model RL study engine. | `python -m v2.entry STAGE=checks` from `research/smallrl/` |
-
-Checks for the study (six assertions, no data, no GPU, ~10 seconds):
-
-    cd research/smallrl
-    STAGE=checks ~/.venvs/lm/bin/python -m v2.entry
-
-## Viewing
-
-Diagrams in ` ```mermaid ` blocks render on GitHub.
-In VS Code, install the *Markdown Preview Mermaid Support* extension.
-All other pictures are plain PNG or SVG files.
-
-## Sources
-
-| # | Paper | Published | PDF | Code |
-|---|---|---|---|---|
-| 1 | MultiFusionNet | Soft Computing 2024 | arXiv 2401.00728, CC BY 4.0 | official: HAIx-Lab/MultiFusionNet @ 9fc1bec |
-| 2 | CNN-O-ELMNet | IEEE TMI 43(12) 2024 | publisher, personal use only | no official code |
-| 3 | RL-ACRGNet | arXiv 2606.02035, 2026 | arXiv v1, CC BY 4.0 | none public |
-
-Figures from papers 1 and 3 are CC BY 4.0. Paper 2 pictures were drawn for these notes.
-
-## Rules
-
-- `D_design` tunes, `D_cal` sets thresholds, `D_test` is opened once.
-- A number is quoted with its source and its protocol.
-- No history rewrite: all commits are by Sumit Jha.
-- New organized files only; do not delete existing folders.
+| I want... | Go to |
+|---|---|
+| Which enhancement answers a reviewer concern | OBJECTIVE §2 |
+| The maths of a method | METHODS (contents at the top) |
+| The papers behind an enhancement | `grep -n "in v2: E24" LITERATURE.md` |
+| A paper, by serial number, arXiv ID or name | `grep -n "R123" LITERATURE.md`, or the ID, or the name |
+| A code file, by number | the table above |
+| How to run something | WORKFLOW §4 |
+| The rules (test split, firewall, privacy, compute) | WORKFLOW §5 |
+| A removed or moved file | WORKFLOW §8 |
+| Why a package is pinned, or why fp16 fails on the T4 | smallrl/README.md §11 |
