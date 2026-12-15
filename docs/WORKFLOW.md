@@ -69,12 +69,14 @@ v2 is one notebook, `smallrl/chexreport_v2.ipynb`. Its CONFIG cell holds every s
 any setting can be overridden by an environment variable of the same name.
 
 ```bash
-pytest scripts/                                                     # the RL maths against hand-computed values, seconds
+./gate.sh                                                           # ruff + pytest scripts/: the maths, seconds (CI runs it too)
 RUN=smoke jupyter nbconvert --to notebook --execute smallrl/chexreport_v2.ipynb --output /tmp/smoke.ipynb
                                                                     # whole pipeline: tiny models, fake images, ~10 min
                                                                     # (needs jupyter, torch, transformers 4.57.6, peft)
-python scripts/kaggle_push.py canary                                # a private T4 kernel, 64 studies, ~40 min
-python scripts/kaggle_push.py full                                  # all of IU-Xray, ~8 h
+python scripts/kaggle_push.py canary                                # a private T4 kernel, 64 studies, ~1 h
+python scripts/kaggle_push.py full                                  # all of IU-Xray: ~1.5 h per variant, so the
+                                                                    # default list needs 3 sessions (~28 GPU-h)
+python scripts/kaggle_push.py full part2 RESUME_FROM=chexreport-v2-full  # the next session keeps the finished rows
 scripts/kaggle_watch.sh sumitjha57/chexreport-v2-canary 120         # prints status changes only
 kaggle quota                                                        # hours left this week
 kaggle kernels output sumitjha57/chexreport-v2-canary -p runs/canary  # results.json, results.csv, rl_curves.png

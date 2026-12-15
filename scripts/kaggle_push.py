@@ -1,7 +1,8 @@
 """Push the notebook to Kaggle as a private kernel on a T4.
 
-    python scripts/kaggle_push.py canary          # 64 studies per split, every variant, about 40 min
-    python scripts/kaggle_push.py full            # all of IU-Xray, about 8 h
+    python scripts/kaggle_push.py canary          # 64 studies per split, every variant, about 1 h
+    python scripts/kaggle_push.py full            # all of IU-Xray: about 1.5 h per variant (canary of 2026-12-14),
+                                                  # so the default list spans 3 sessions: continue with RESUME_FROM
     python scripts/kaggle_push.py full my-slug    # another kernel name
     python scripts/kaggle_push.py full part2 VARIANTS=privileged,g2 RESUME_FROM=chexreport-v2-full
                                                   # settings, and continue from an earlier kernel's output
@@ -10,7 +11,8 @@ Copies smallrl/chexreport_v2.ipynb into a scratch folder with RUN set, writes ke
 the T4 accelerator (without it the run waits for a retired P100). Then watch it: scripts/kaggle_watch.sh.
 KEY=value arguments become environment settings at the top of the notebook (the CONFIG cell reads them).
 RESUME_FROM=<slug> attaches that kernel's output and sets RESUME, so its finished rows and models are kept: a run
-longer than one 12 h session continues in the next.
+longer than one 12 h session continues in the next. GIT_COMMIT is set to the commit the notebook comes from
+("+dirty" if it has uncommitted changes), so results.json says which code produced it.
 """
 import json
 import subprocess
@@ -23,6 +25,11 @@ NB = Path(__file__).resolve().parent.parent / "smallrl" / "chexreport_v2.ipynb"
 KAGGLE = Path.home() / ".venvs" / "kaggle" / "bin" / "kaggle"
 
 
+def git_commit():
+    git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True, cwd=NB.parent).stdout.strip()  # noqa: E731
+    return git("rev-parse", "--short", "HEAD") + ("+dirty" if git("status", "--porcelain", "--", str(NB)) else "")
+
+
 def main(run, slug=None, *settings):
     if run not in ("canary", "full"):
         sys.exit("usage: kaggle_push.py canary|full [slug] [KEY=value ...]")
@@ -30,6 +37,7 @@ def main(run, slug=None, *settings):
     env = dict(x.split("=", 1) for x in settings)
     if any(not k.isupper() or not k.replace("_", "").isalnum() for k in env):
         sys.exit(f"settings must look like KEY=value: {settings}")
+    env.setdefault("GIT_COMMIT", git_commit())
     source = env.pop("RESUME_FROM", None)
     if source:
         env["RESUME"] = f"/kaggle/input/{source}/v2"

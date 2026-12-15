@@ -565,6 +565,17 @@ L = (1/B) Σ_i [ (1 − w_i) L_GRPO(x_i) + w_i L_DPO(x_i) ]
   - That paper's fix is to gate the factual reward on correct localisation.
 - **The other half of the defence** is the random-reward control (§2.10).
 
+### 5.10 Label dropout (E76)
+[2608.11669, R213, abstract only; code `label_mask`, variant `labeldrop`]
+```text
+keep_j ~ Bernoulli(1 − p) for each label j, once per step (the same for every report of the step); one label always kept
+r_CheXbert = example-F1( h[keep], r[keep] )        p = LABEL_DROP = 0.25;  validation and test use all 14 labels
+```
+- **Why.** The writer cannot fit the exact label set of the training judge. R213 reports that dropout narrowed the
+  gap between a training judge and a held-out one.
+- **Caveat.** Its benefit shows against a held-out judge (E43), which the T4 run lacks; `labeldrop` is therefore not
+  in the default run.
+
 ## 6. Which samples to train on (E29, E41)
 
 ### 6.1 Dropping groups whose rewards are all equal (E29)
@@ -698,6 +709,10 @@ KTO:  r_θ = log π_θ(y|x)/π_ref(y|x),    z_0 ≈ KL(π_θ ‖ π_ref), estima
       v(x, y) = λ_D σ( β (r_θ − z_0) )  for a good report,    λ_U σ( β (z_0 − r_θ) )  for a bad one
       L = E[ λ_y − v(x, y) ]                                                                  Ethayarajh 2024
 ```
+- **Continued SFT (E72)** [R012, R559; code `train_sft_more`, variant `sft_more`]: the SFT loss, continued from the
+  SFT model for `SFT_MORE_EPOCHS` epochs (about one RL run's GPU time), the epoch chosen by the validation clinical
+  reward that also picks RL's checkpoint. It separates "RL helped" from "more training, chosen on the same
+  criterion, helped". On Qwen3-0.6B, SFT scored 85.6, GRPO 79.2 and SFT→GRPO 81.1 (R559, Table 2).
 - **What each needs.**
   - DPO needs pairs, a better and a worse report.
   - KTO needs only a good/bad flag per report, which a threshold on the clinical reward provides.
@@ -780,11 +795,22 @@ match weight  w_p = (1/3)^{k_p} · c_det,   c_det ∈ {1.0, 0.75, 0.5}       k_p
 - **Statistics** [standard; code `evaluate`, `paired`; `N_BOOT = 1000`]:
 ```text
 95% CI       resample the test studies with replacement 1,000 times; report the 2.5th and 97.5th percentiles
-paired test  resample the SAME studies for both systems; p = share of resamples where the difference ≤ 0   (planned, E45)
+paired test  resample the SAME studies for both systems; p = 2 · min(share of differences ≤ 0, share ≥ 0)   (E45)
+Holm         sort the m p-values of one measure; p_(i) · (m − i + 1), made non-decreasing, capped at 1
+controls     every row against SFT, and each variant against its matched control, control(name)   (E77)
 seed table   mean ± s.d. over 3 seeds
+best of k    E[max of k of n samples] = Σ_{i=1}^{n} C(i−1, k−1) / C(n, k) · s_(i),   s_(1) ≤ … ≤ s_(n)   (E74; exact)
+Kendall τ    (concordant − discordant pairs of rows) / C(m, 2), between two measures' rankings of m rows   (E73)
 ```
 - **Matched length (E47).** v2 also reports every metric at matched length, because longer reports raise
   recall-type scores (2609.31450).
+- **Strata (E67).** Every comparison with SFT again on four subsets of the test studies: abnormal reference (any of
+  the 12 pathologies) or normal, and reference text seen verbatim in training or not (R351, R340).
+- **Metric check (E70)** [R354, R338; code `perturb`, `metric_check`]. Each reward term and BLEU-4 score the
+  references made wrong in one known way against the originals, over the studies the change touches: laterality
+  swapped, negations removed (`no`, `not`, `without`, `negative for`), the first sentence dropped, "There is a large
+  right pneumothorax." appended; and reordered (sentences reversed), which changes no finding. A term that stays near
+  1 after an error cannot see that error; after reordering, every clinical term should stay near 1.
 
 ## 11. Round 11: new papers, 2026-12-14
 - **How they were found.**
@@ -833,7 +859,8 @@ seed table   mean ± s.d. over 3 seeds
 | Dynamic sampling (E29) | DAPO refills the dropped groups | Drops them only | The step size varies from batch to batch | Log the share kept; refill below 50% |
 | Clip-Cov (E60) | A small random share of the tokens whose covariance lies in a band | The top 2% by covariance, per micro-batch | More tokens detached, deterministically | Document; compare the entropy curves with `dapo` |
 | Reference in the group (E62) | LUFFY shapes the importance weight of off-policy tokens; its guidance comes from a stronger model | The radiologist's report, with the plain clipped ratio | It can pull the writer back toward copying | Watch the copy rate and the KL curve |
-| Sentence credit (E24, E26) | PAC: token-level GAE, λ = 0.9 | Sentence-level GAE, λ = 1 (`GAE_LAMBDA`) | Monte Carlo credit per sentence: more variance, less dependence on the head | Try λ = 0.9 once the head is calibrated |
+| Sentence credit (E24, E26, E75) | PAC: token-level GAE, λ = 0.9 | Sentence-level GAE, λ = 0.9 (`GAE_LAMBDA`, since 2026-12-15); `value_mc` keeps λ = 1 | Sentence- rather than token-level steps | Compare `value_sentence` with `value_mc`; watch the head's calibration (`v_mae_*`) |
+| Dynamic sampling, truncated samples (E29, E71) | DAPO also masks samples cut off at the length limit ("overlong filtering") | Not masked: a cut-off report here is usually a repetition loop, which the guard (E20) must still penalise | Loops keep their negative advantage | Log the cut-off share (`truncated`); revisit if it rises |
 | Value-guided beam (E34) | Log-probability + λ · value, λ chosen on validation | Value only (λ = ∞); k = 2 prefixes, m = 4 sampled sentences, temperature 0.7 | Can favour odd text where the head is wrong | Add the log-probability term and tune λ on validation |
 | Distillation (E61) | KDRL schedules the KL weight; Qwen3 distils from teachers 20–400× the student | Clipped (±3), batch-normalised log-ratio, fixed β = 0.5; a 1.7B teacher after the same SFT | A weak teacher gives a weak signal | Read `teacher_sft` first; HDPO's self-distillation (R716) if the teacher is weak |
 

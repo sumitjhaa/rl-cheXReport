@@ -360,3 +360,50 @@ def test_samplers(nb, monkeypatch):
     v.update(train[:2], [0.0, 1.0, 0.5, 0.5], 2)          # study a varied, study b did not
     v.draw(1)
     assert v.w[0] > v.w[1] and v.w[2] == v.w[3] == v.w[0]  # unseen studies get the current maximum
+
+
+def test_variant_registry_names_a_matched_control_for_every_variant(nb):
+    V, control = nb["VARIANTS"], nb["control"]
+    assert {"sft_more", "value_mc", "labeldrop"} <= set(V) and set(nb["CFG"]["VARIANTS"].split(",")) <= set(V)
+    assert (control("dapo"), control("value"), control("value_sentence"), control("value_mc")) == ("sft", "sum", "value", "value_sentence")
+    assert control("privileged") == control("sft_more") == "dapo"
+    assert all(o.get("algo", "dapo") in nb["ALGOS"] for o in V.values())
+
+
+def test_label_mask_hides_a_reproducible_share_and_keeps_one(nb):
+    m = nb["label_mask"]
+    assert m(1, 0.0).all() and m(1, 0.0).shape == (14,)
+    assert (m(1, 0.25) == m(1, 0.25)).all() and any((m(s, 0.25) != m(1, 0.25)).any() for s in range(2, 6))
+    assert all(m(s, 1.0).sum() == 1 for s in range(5))
+
+
+def test_expected_max_matches_brute_force(nb):
+    em = nb["expected_max"]
+    assert em([[0.0, 1.0]], 1) == 0.5 and em([[0.0, 1.0]], 2) == 1.0
+    x = np.random.default_rng(0).random((3, 5))
+    brute = np.mean([np.mean([max(c) for c in itertools.combinations(r, 3)]) for r in x])
+    assert abs(em(x, 3) - brute) < 1e-12
+
+
+def test_perturbations_change_one_known_thing(nb):
+    p, t = nb["perturb"], "Left lung is clear. No pneumothorax."
+    assert p(t, "laterality") == "right lung is clear. No pneumothorax."
+    assert p(t, "negate") == "Left lung is clear. pneumothorax."
+    assert p(t, "drop") == "No pneumothorax." and p("One sentence.", "drop") == "One sentence."
+    assert p(t, "shuffle") == "No pneumothorax. Left lung is clear."
+    assert p(t, "insert").startswith(t) and "pneumothorax" in p(t, "insert")[len(t):]
+    with pytest.raises(ValueError):
+        p(t, "nonsense")
+
+
+def test_strata_loops_and_hedges(nb, monkeypatch):
+    class FakeScorer:
+        def ref_labels(self, studies):
+            return np.array([[1] + [0] * 13 if "effusion" in s["report"] else [0] * 13 + [1] for s in studies])
+
+    monkeypatch.setitem(nb, "scorer", FakeScorer())
+    st = nb["strata"]([{"report": "effusion"}, {"report": "clear"}], ["clear"])
+    assert st["abnormal"].tolist() == [True, False] and st["seen"].tolist() == [False, True]
+    assert (st["normal"] == ~st["abnormal"]).all() and (st["unseen"] == ~st["seen"]).all()
+    assert nb["has_repeat"]("no focal airspace disease no focal airspace disease") and not nb["has_repeat"]("the heart is normal")
+    assert nb["HEDGE"].search("possible atelectasis") and not nb["HEDGE"].search("no pneumothorax")
