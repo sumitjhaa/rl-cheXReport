@@ -457,6 +457,8 @@ def test_external_reports_come_in_test_order_and_must_cover_the_test_set(nb, tmp
     (tmp_path / "b" / "external_r2gen.json").write_text(json.dumps({"rows": {"v1": {"1": "a.", "2": "b."}}}))
     with pytest.raises(ValueError, match="a second row named 'v1'"):
         nb["external_reports"](f"{tmp_path / 'a'},{tmp_path / 'b'}", test)
+    with pytest.raises(FileNotFoundError, match="does not exist"):        # a wrong mount path is not "no rows"
+        nb["external_reports"](str(tmp_path / "not-mounted"), test)
 
 
 def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
@@ -477,7 +479,8 @@ def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
     env = {}
     exec(code[:code.index("# %%")].replace("import os", ""), {"os": type("os", (), {"environ": env})})
     assert json.loads(env["SPLIT_JSON"])["test"][:2] == [3030, 38]
-    assert env["EXTERNAL"] == "/kaggle/input/a,/kaggle/input/b" and env["GIT_COMMIT"].startswith("abc1234")
+    assert env["EXTERNAL"] == "/kaggle/input/notebooks/sumitjha57/a,/kaggle/input/notebooks/sumitjha57/b"
+    assert env["GIT_COMMIT"].startswith("abc1234")
 
 
 def test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip(tmp_path):

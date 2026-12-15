@@ -28,6 +28,7 @@ import tempfile
 from pathlib import Path
 
 USER, DATASET = "sumitjha57", "raddar/chest-xrays-indiana-university"
+INPUTS = f"/kaggle/input/notebooks/{USER}"   # where Kaggle mounts an attached kernel's output (probe, X30)
 ROOT = Path(__file__).resolve().parent.parent
 NB = ROOT / "smallrl" / "chexreport_v2.ipynb"
 KAGGLE = Path.home() / ".venvs" / "kaggle" / "bin" / "kaggle"
@@ -48,10 +49,10 @@ def settings_env(settings, path):
     gpu = env.pop("GPU", "1") != "0"
     sources = []
     if source := env.pop("RESUME_FROM", None):
-        env["RESUME"] = f"/kaggle/input/{source}/v2"
+        env["RESUME"] = f"{INPUTS}/{source}/v2"
         sources.append(source)
     if external := env.pop("EXTERNAL_FROM", None):
-        env["EXTERNAL"] = ",".join(f"/kaggle/input/{x}" for x in external.split(","))
+        env["EXTERNAL"] = ",".join(f"{INPUTS}/{x}" for x in external.split(","))
         sources += external.split(",")
     if models := env.pop("MODEL_FROM", None):    # Kaggle models (owner/model/framework/variation/version): a batch
         sources += models.split(",")             # session cannot download one, it must be attached

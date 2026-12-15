@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X29): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X30): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -613,6 +613,27 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:** `.github/workflows/check.yml`: the checkout step is four git commands (init as SHA-256, add the
   remote, fetch `$GITHUB_SHA`, check it out).
 - **Evidence:** runs 49499117247 and 49500037598 on GitHub; the local reproduction above.
+
+### X30 · 2026-12-15 · Where Kaggle mounts an attached kernel's output
+- **Tried:** before session 2, check the paths `kaggle_push.py` gives `RESUME` and `EXTERNAL`
+  (`/kaggle/input/<slug>`). Neither had run on Kaggle: X20's resume was a local smoke run. Two hints said the layout
+  had changed: the MedGemma canary found its model under `/kaggle/input/models/` (X28), and the baselines' image paths
+  start `/kaggle/input/datasets/raddar/`.
+- **Setup:** kernel `input-layout-probe`, a CPU session, a 15-line script that lists `/kaggle/input`, with
+  `rl-acrgnet-r2gen` and `baselines-chexagent` attached through `EXTERNAL_FROM`; about a minute.
+- **Result:**
+  - The outputs are at `/kaggle/input/notebooks/sumitjha57/<slug>/`, with both external files found there;
+    `/kaggle/input/rl-acrgnet-r2gen` does not exist. The dataset is at
+    `/kaggle/input/datasets/raddar/chest-xrays-indiana-university/`.
+  - So session 2 as planned would have stopped where the notebook copies `RESUME` (FileNotFoundError), and an
+    `EXTERNAL` folder that is not there yields no files: the external rows would have been skipped without an error.
+- **Verdict:** fixed (the probe's paths; the next session that resumes will confirm them).
+- **Changed:**
+  - `kaggle_push.py` builds both paths from `/kaggle/input/notebooks/<owner>/` (`INPUTS`).
+  - `external_reports` raises when a folder is not there. It runs only with `EXTERNAL` set, so no row that session 1
+    trained changes. Tests updated.
+  - The notebook's "Checked facts" record the mount layout.
+- **Evidence:** the probe's log (`input-layout-probe`, version 1 on Kaggle).
 
 ## 3. Bugs and traps caught by checks
 
