@@ -78,7 +78,7 @@ OBJECTIVE §9 and its maths in [METHODS.md](docs/METHODS.md). How to run it: WOR
 | `docs/` | Every other document: `OBJECTIVE.md` (the plan), `WORKFLOW.md` (the process), `METHODS.md` (the maths), `LITERATURE.md` (the paper cards), `GLOSSARY.md` (every term), `DATASETS.md` (every dataset, its licence and where it may be processed) |
 | `scripts/` | Helpers around the notebook: Kaggle push and watch, the tests (C29–C31) |
 | `data/` | Small files the code and the papers read: the split, the BibTeX (C32–C33). Datasets themselves stay out of git |
-| `papers/` | The three source papers: `<n>-<name>.md` (the explanation) and `<n>-<name>.pdf`. `papers/private/` is local only |
+| `papers/` | The three source papers: `<n>-<name>.md` (the explanation) and `<n>-<name>.pdf`. Also v1's journal reviews with our review of the authors' notebook (`3-rl-acrgnet-reviews.md`), and that notebook (`3-rl-acrgnet-notebook.ipynb`) |
 | `figures/` | Every picture: `p1-…`, `p2-…`, `p3-…` belong to the papers; the rest to the glossary |
 | `smallrl/` | One notebook, the whole of v2 (C28) |
 | `reproduce/` | Our rebuilds of the three papers, with tests (C20–C27) |

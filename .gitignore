@@ -14,8 +14,6 @@ __pycache__/
 
 # Local run output of reproduce/rl_acrgnet.py; results worth keeping go to papers/3-rl-acrgnet/reproduced/
 rl_acrgnet_out/
-# Private (the remote is public): the journal's reviews of RL-ACRGNet, the authors' unpublished notebook, our review of it
-papers/private/
 # Publisher's copy (© IEEE, personal use only); the arXiv PDFs of papers 1 and 3 are CC BY 4.0 and stay tracked
 papers/2-cnn-o-elmnet.pdf
 

@@ -102,8 +102,8 @@ Package versions for Kaggle are pinned in the notebook's first code cell (why: i
 4. **Every quoted number names its source**: the paper, the table, the split, the metric version. Mark second-hand
    numbers.
 5. **Controls go with claims** (OBJECTIVE §5). Report a negative result as a result.
-6. **Private files stay out of git**: images, reports, MIMIC-CXR and anything in `papers/private/`
-   (the reviews, the authors' notebook, our review of it). The remote is public. Check `git status` before each
+6. **Private files stay out of git**: images, radiology reports from the datasets, and MIMIC-CXR. The remote is
+   public. (v1's reviews and the authors' notebook were made public on 2026-12-15, by the user's decision.) Check `git status` before each
    commit. No history rewrite: all commits are by Sumit Jha.
 7. **Compute:** Kaggle T4s, 30 GPU-hours a week. MIMIC-CXR runs only on this Mac (DATASETS.md).
 8. **Local models** (LM Studio) may draft code and summaries. Claude checks their output against the spec and runs
@@ -159,7 +159,7 @@ The cleanup on 2026-12-14 removed or merged these. Every tracked file is still i
 | Removed | Its content now lives in |
 |---|---|
 | `docs/enhancements/` (rounds 7–9, plans, roadmap, architecture, technique matrix) | OBJECTIVE, WORKFLOW, LITERATURE.md |
-| Round 10 log and the draft v2 plan `ENHANCEMENT.md` (*never committed*) | LITERATURE.md cards; OBJECTIVE; WORKFLOW; GLOSSARY §8; `papers/private/` (local only) |
+| Round 10 log and the draft v2 plan `ENHANCEMENT.md` (*never committed*) | LITERATURE.md cards; OBJECTIVE; WORKFLOW; GLOSSARY §8; `papers/3-rl-acrgnet-reviews.md` |
 | `research/research_notes/` (105 write-ups), `PAPERS.md` (152 papers), `research/PAPER-INDEX.md`, the wiki inventories, `scripts/build_kb.py` | LITERATURE.md cards |
 | `docs/crrgn/` (the dropped CRRGN thesis: memo, plan, 149-paper log, 95 PDFs, conformal code), `research/crrgn/`, `research/reports/`, `research/paper/` (its LaTeX draft) | LITERATURE.md cards and `refs.bib`; the LaTeX traps in §6 |
 | `INDEX.md`, `CITATIONS.bib` | README.md; `refs.bib` |
@@ -182,7 +182,7 @@ Moved on 2026-12-14, second pass (fewer folders, one file per subject):
 | `papers/<n>-<name>/figures/<f>` | `figures/p<n>-<f>` |
 | `papers/3-rl-acrgnet/REPRODUCED.md` | `papers/3-rl-acrgnet.md` §11 |
 | `papers/3-rl-acrgnet/reproduced/results_iu_xray_2026-12-08.json` | `reproduce/rl_acrgnet_results_iu_xray_2026-12-08.json` |
-| `papers/3-rl-acrgnet/private/` (REVIEWS, CODE-REVIEW, notebook) | `papers/private/` (one reviews file, Parts A and B; the notebook) |
+| `papers/3-rl-acrgnet/private/` (REVIEWS, CODE-REVIEW, notebook) | `papers/3-rl-acrgnet-reviews.md` (Parts A and B) and `papers/3-rl-acrgnet-notebook.ipynb` (public since 2026-12-15) |
 | `literature/*.md` (README and five topic files) | `LITERATURE.md`, Parts 1–5 |
 | `literature/refs.bib` | `refs.bib` |
 | `smallrl/EXPLAINED.md` (and the old `knowledge/nodes/engine-facts.md`) | `smallrl/README.md` (§11 holds the facts); since 2026-12-15 the notebook's last cell |
