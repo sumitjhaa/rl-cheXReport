@@ -550,15 +550,25 @@ unigram reward. They check that every code path runs, not that anything learns.
 ### X28 · 2026-12-15 · MedGemma 1.5 4B canary: 3 test studies on a CPU (E51)
 - **Tried:** the new MedGemma runner (`reproduce/baselines.py`, `ONLY=medgemma`): Kaggle's `keras/medgemma` copy
   (X26) through KerasHub with the torch backend, float32, both views and the indication in Gemma's chat format.
-- **Setup:** kernel `baselines-medgemma` version 1, `LIMIT=3 GPU=0` (no GPU quota).
+- **Setup:** kernel `baselines-medgemma`, `LIMIT=3 GPU=0` (no GPU quota); version 1, then 2, then 3.
 - **Result:**
   - Attempt 1 failed in its first minute: a batch session cannot download a model that is not attached ("New
     Models cannot be attached in non-interactive sessions"). Unrelated, and harmless here: upgrading keras-hub to
     0.34.1 breaks Kaggle's keras-nlp 0.26.0 pin, which nothing imports.
   - Fix: `kaggle_push.py` takes `MODEL_FROM=<owner/model/framework/variation/version>` and lists it in the kernel's
-    `model_sources`; the runner reads the attached copy. Attempt 2 (version 2) pending.
-  - Still unchecked: KerasHub's input format for two images in one prompt, and how its output separates the prompt
-    from the answer (the runner prints both for the first 3 studies).
+    `model_sources`; the runner reads the attached copy.
+  - Attempt 2 (about 24 minutes on the CPU) loaded the attached copy, then failed at the first study's first
+    generation step: "shape mismatch: value tensor of shape [1024, 2560] cannot be broadcast to indexing result of
+    shape [512, 2560]". The vision encoder had 4 images (4 × 256 tokens) for a prompt with 2 image slots (512).
+  - Cause, read in KerasHub 0.34.1's source: `CausalLM.generate` makes a bare prompt string a batch of one but
+    leaves the image array as it is, so the preprocessor took the (2, 896, 896, 3) array as 2 prompts of one image
+    each and padded each to `max_images_per_prompt` = 2. Fix: images `[None]`, prompt `[prompt]`, output `[0]`.
+    Attempt 3 (version 3) pending.
+  - Still unchecked: how KerasHub's output separates the prompt from the answer (the runner prints both for the
+    first 3 studies).
+- **Verdict:** *pending* (attempt 3).
+- **Changed:** `kaggle_push.py MODEL_FROM=` (e3d2a82); the runner's batched input (this commit).
+- **Evidence:** attempt 2's log in `runs/baselines-medgemma/`.
 
 ## 3. Bugs and traps caught by checks
 

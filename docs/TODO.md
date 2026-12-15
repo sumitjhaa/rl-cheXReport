@@ -6,12 +6,12 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-15 13:15 IST (07:45 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-15 13:30 IST (08:00 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
-| MedGemma canary, attempt 2 (X28) | 2026-12-15, ~14:30 | KerasHub's two-image input working |
+| MedGemma canary, attempt 3 (X28) | 2026-12-15, ~14:30 | the batched-input fix (attempt 2 failed on it) |
 | CheXagent, full test set (X27) | 2026-12-15, ~15:00 | its speed on a T4 (not measured) |
 | Full run, session 1 (X19) | 2026-12-15, by 23:10 | – |
 | Full run, session 2 | 2026-12-16, ~11:00 | ~13 GPU-hours left this week for its ~12 |
@@ -29,7 +29,7 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] **R2Gen and R2GenCMN, attempt 2** (X23, on a CPU): download and log; fix and re-run if it failed.
 - [ ] **CheXagent on the full test set** (X27): running on the second GPU since 2026-12-15 07:23 UTC, about
       2 hours. Download and log.
-- [ ] **MedGemma canary** (X28): 3 test studies on a CPU, running. Download and log; fix and re-run if it failed.
+- [ ] **MedGemma canary** (X28): 3 test studies on a CPU, attempt 3 running. Download and log; fix and re-run if it failed.
 - [ ] **Session 2**, when session 1 ends: `python3 scripts/kaggle_push.py full chexreport-v2-full-part2
       RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent` (add `baselines-r2gen` if
       X23 wrote its files). About 12 GPU-hours, the rest of this week's quota.

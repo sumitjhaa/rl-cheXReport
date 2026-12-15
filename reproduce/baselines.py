@@ -159,7 +159,8 @@ for i, s in enumerate(studies):
     why = f"Indication: {s['indication']}\\n" if s["indication"] else ""
     prompt = ("<start_of_turn>user\\n" + "<start_of_image>\\n" * len(s["images"]) + why
               + "Write the findings section of the radiology report for this chest X-ray study.<end_of_turn>\\n" + turn)
-    text = lm.generate({"images": images, "prompts": prompt}, max_length=256 * len(s["images"]) + 640)
+    # a batch of one: generate() batches a bare prompt string but not the images, which then read as 2 prompts (X28)
+    text = lm.generate({"images": images[None], "prompts": [prompt]}, max_length=256 * len(s["images"]) + 640)[0]
     answer = text.split(turn)[-1] if turn in text else text.split("\\nmodel\\n", 1)[-1]
     out[s["id"]] = answer.split("<end_of_turn>")[0].strip()
     if i < 3 or i % 50 == 0:
