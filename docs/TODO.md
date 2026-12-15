@@ -2,27 +2,28 @@
 
 Everything still to do, in one list (2026-12-15). One line per item, with a pointer to the details: E## is a row of
 OBJECTIVE's experiment table (its priority: Must, Should or Could), X## an entry of EXPERIMENTS, M## of METHOD_LOG.
-Tick an item when it is done and record the result where the pointer says.
+When an item is done, record the result where the pointer says and delete the item.
 
 ## 1. Runs in progress (as each one ends)
 
 - [ ] **Full run, session 1** (X19): ends by 2026-12-15 17:40 UTC. Download to `runs/`, write its report
       (`scripts/run_report.py`), log X19, and re-estimate a seed's cost from its real times per row.
-- [x] **v1 on R2Gen's split** (X21): logged; BLEU-4 0.162 with its own scorer.
 - [ ] **R2Gen and R2GenCMN, attempt 2** (X23, on a CPU): download and log; fix and re-run if it failed.
-- [ ] **Session 2:** `python3 scripts/kaggle_push.py full chexreport-v2-full-part2 RESUME_FROM=chexreport-v2-full
-      EXTERNAL_FROM=<the kernels above that wrote external files>`. About 12 GPU-hours.
-- [ ] **CheXagent on the full test set** (X24 passed as a canary), after session 2, on this week's last ~2 GPU-hours:
-      `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-chexagent SPLIT_JSON=@data/iu_r2gen_split.json ONLY=chexagent`.
-- [ ] **Session 3**, after the quota resets on 2026-12-19 at 00:00 UTC: `... full chexreport-v2-full-part3
-      RESUME_FROM=chexreport-v2-full-part2 EXTERNAL_FROM=baselines-chexagent` (and MedGemma's kernel, if run).
+- [ ] **CheXagent on the full test set** (X27): running on the second GPU since 2026-12-15 07:23 UTC, about
+      2 hours. Download and log.
+- [ ] **MedGemma canary** (X28): 3 test studies on a CPU, running. Download and log; fix and re-run if it failed.
+- [ ] **Session 2**, when session 1 ends: `python3 scripts/kaggle_push.py full chexreport-v2-full-part2
+      RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent` (add `baselines-r2gen` if
+      X23 wrote its files). About 12 GPU-hours, the rest of this week's quota.
+- [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
+      `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json ONLY=medgemma`.
+- [ ] **Session 3**, after the reset: `... full chexreport-v2-full-part3 RESUME_FROM=chexreport-v2-full-part2
+      EXTERNAL_FROM=baselines-medgemma` (start it when MedGemma's kernel has finished, so its rows are scored).
 - [ ] **Seed 0's results:** its report, and the comparison table:
       `python3 scripts/comparison_table.py <last session>/v2/results.json docs/reports/comparison.md`.
 
 ## 2. Needs me
 
-- [x] MedGemma on Kaggle: nothing to accept. Its copy is `keras/medgemma` and my account downloads it; joining
-      the MedGemma Impact Challenge was not needed (X26).
 - [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with Yogesh sir as my
       reference (E2, OBJECTIVE §8.1, DATASETS.md). Free, but credentialed rather than open: a course, a reference,
       an approval and a signed data use agreement per person. The data stays on institutional hardware.
@@ -42,8 +43,6 @@ Tick an item when it is done and record the result where the pointer says.
 ## 3. Code not built
 
 **Must**
-- [ ] E51: the MedGemma zero-shot runner in `reproduce/baselines.py`, from `keras/medgemma` with KerasHub
-      (MedGemma 1.5 4B is the newer one; X26), before 2026-12-19 to score it in session 3.
 - [ ] E54: a script that fills every number in the paper's text from the run records (the LaTeX tables and the
       curves are already written by the notebook).
 - [ ] E29, the optional part: refill the groups skipped for equal rewards (the skip exists).

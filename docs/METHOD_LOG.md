@@ -50,7 +50,7 @@ T4; "works" means a check confirmed what it should do.
 | M28 | Best-of-k ceiling; deferral | – | runs | X15, X16 |
 | M29 | Analysis plan, matched controls, provenance | – | provenance recorded on a T4; plan amended once | X15, X16 |
 | M30 | Run reports | `run_report` | works: smoke run and three canaries | X18 |
-| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs and on Kaggle for v1 (X21) and CheXagent's canary (X24); R2Gen and R2GenCMN pending (X23); MedGemma's runner not written (X26) | X20–X26 |
+| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs and on Kaggle for v1 (X21) and CheXagent's canary (X24); R2Gen and R2GenCMN pending (X23); MedGemma's runner written, canary pending (X28) | X20–X28 |
 | – | Reproductions of papers 1 and 2 | `reproduce/` | code only, never run | X02 |
 | – | RL-ACRGNet reproduction | `reproduce/rl_acrgnet.py` | works: direction holds, size does not | X01 |
 
