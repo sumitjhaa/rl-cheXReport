@@ -4,6 +4,24 @@ Everything still to do, in one list (2026-12-15). One line per item, with a poin
 OBJECTIVE's experiment table (its priority: Must, Should or Could), X## an entry of EXPERIMENTS, M## of METHOD_LOG.
 When an item is done, record the result where the pointer says and delete the item.
 
+## 0. ETA
+
+Updated 2026-12-15 13:15 IST (07:45 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
+
+| What | Expected | Depends on |
+| --- | --- | --- |
+| MedGemma canary, attempt 2 (X28) | 2026-12-15, ~14:30 | KerasHub's two-image input working |
+| CheXagent, full test set (X27) | 2026-12-15, ~15:00 | its speed on a T4 (not measured) |
+| Full run, session 1 (X19) | 2026-12-15, by 23:10 | – |
+| Full run, session 2 | 2026-12-16, ~11:00 | ~13 GPU-hours left this week for its ~12 |
+| MedGemma, full test set | 2026-12-19, ~08:30 | the quota reset at 05:30; the canary |
+| Full run, session 3 | 2026-12-19, ~20:00 | started after MedGemma |
+| **Seed 0's results and the comparison table** | **2026-12-19, evening** | session 3 |
+| Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
+| Seeds 1 and 2 on Kaggle (~56 GPU-hours) | 2027-01-03 to 01-04 | two more weekly quotas; days on Yogesh sir's GPU |
+| 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
+
 ## 1. Runs in progress (as each one ends)
 
 - [ ] **Full run, session 1** (X19): ends by 2026-12-15 17:40 UTC. Download to `runs/`, write its report
