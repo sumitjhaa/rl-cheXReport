@@ -18,5 +18,5 @@ jobs:
       - name: Install CPU torch and the notebook's pins
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install "transformers==4.57.6" "peft==0.18.1" "huggingface_hub<1.0" numpy pandas scipy scikit-learn pycocoevalcap pytest ruff
+          pip install "transformers==4.57.6" "peft==0.18.1" "huggingface_hub<1.0" numpy pandas scipy scikit-learn pycocoevalcap pillow pytest ruff
       - run: ./gate.sh
