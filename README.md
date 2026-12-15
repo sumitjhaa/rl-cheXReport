@@ -60,11 +60,13 @@ OBJECTIVE §9 and its maths in [METHODS.md](docs/METHODS.md). How to run it: WOR
 | **C28** | `smallrl/chexreport_v2.ipynb` | **The whole of v2, and the only file in `smallrl/`**: data (IU-Xray or any R2Gen-style annotation file), RAD-DINO features, findings probe, SFT, every RL variant (critic, sentence credit, reference in group, Clip-Cov, distillation, the RFT rival), test-time search, evaluation, the report, and the checked facts behind its settings |
 | **C29** | `scripts/kaggle_push.py` | Pushes C28 to Kaggle as a private T4 kernel: `canary` or `full` |
 | **C30** | `scripts/kaggle_watch.sh` | Watches a Kaggle kernel and prints only status changes |
-| **C31** | `scripts/test_notebook.py` | `pytest scripts/`: the RL maths, the loaders, the floors and the evaluation in C28 against hand-computed values (44 tests, seconds, CPU) |
+| **C31** | `scripts/test_notebook.py` | `pytest scripts/`: the RL maths, the loaders, the floors and the evaluation in C28 against hand-computed values (56 tests, seconds, CPU) |
 | **C32** | `data/iu_r2gen_split.json` | IU-Xray's R2Gen split, 2,069 / 296 / 590 studies (C28 embeds the same split; C31 checks they match) |
 | **C33** | `data/refs.bib` | The BibTeX of every cited paper |
+| **C34** | `gate.sh` | The checks every change passes: ruff on C28 and `scripts/`, then C31. `PYTHON=` picks the interpreter |
+| **C35** | `.github/workflows/check.yml` | Runs C34 on GitHub for every push and pull request (CPU, no data, no secrets) |
 
-- **Adding a file.** A new file takes the next free number, C34 onward. A number never changes.
+- **Adding a file.** A new file takes the next free number, C36 onward. A number never changes.
 - **Why the files are not renamed with numbers.** Python cannot import a module whose name starts with a digit.
 
 ## Map
