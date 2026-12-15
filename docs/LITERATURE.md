@@ -264,6 +264,14 @@ Measured with a script over this file, so the numbers are exact for that date.
 - **Every card has a What line, and none is a one-line note.** On 2026-12-14 there were 220 one-line cards.
   Round 15 rebuilt them from the arXiv abstract; rounds 16 and 17 added a number, a caveat and a setup or
   technical line in the paper's own words.
+- **Cards v2 leans on that must be read in full before submission** (five agents read every card, 2026-12-15):
+  R065 (E24; held the wrong paper until 2026-12-14), R063 (E61; a blog post), R195 and R080 (E24, E26; unchecked),
+  R091 (E24; one task family), R216 (E21; Qwen-specific), R179 (E60; v2 detaches the top 2%, not a random in-band
+  draw), R096 (E29; binary rewards only), R214 (E15), R671 (E16; retrieval, not reward), R003 (E20), R006 (E4, E28;
+  says an NLG term is still needed), and the abstract-only R001, R005, R009, R010.
+- **Gaps the same read found:** no wide novelty search yet for value-guided decoding in report generation (E24, E34;
+  §5 of OBJECTIVE calls the searches narrow); the ReXrank leaderboard and recent IU-Xray tables not re-read for the
+  comparison rows (E51); only 21 card numbers checked against the papers' tables.
 - **618 cards carry a number, 631 carry a Watch line.** On 2026-12-14 the full text of 106 arXiv papers was
   opened for the cards that had no number: 37 gave a usable result sentence. Of those, 21 were then checked
   against the paper's table markup and now say `*(table checked, 2026-12-14)*`; the other 16 say the number was
