@@ -520,3 +520,8 @@ def test_quoted_rows_name_their_source_and_setting():
         assert {"method", "paper", "table", "r2gen_split", "setting", "metrics"} <= set(r) and isinstance(r["r2gen_split"], bool)
         assert r["metrics"] or r.get("also"), r["method"]
         assert all(0 < v / r.get("scale", 1) < 1 for v in r["metrics"].values()), r["method"]   # a scale slip shows here
+
+
+def test_chexagent_text_keeps_the_sentences_and_drops_the_markup():
+    said = "[Breathing: Lungs] The lungs are clear. [Everything else: Mediastinal] **Calcified mediastinal lymph nodes are noted.**"
+    assert _reproduction("baselines")["plain_text"](said) == "The lungs are clear. Calcified mediastinal lymph nodes are noted."

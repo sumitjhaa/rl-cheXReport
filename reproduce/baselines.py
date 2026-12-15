@@ -33,7 +33,8 @@
 #   transformers 4.40.0, which their remote code asserts), built with uv in its own virtual environment: Kaggle's
 #   Python 3.13 has no wheels for that transformers. huggingface_hub, accelerate and numpy, which the README leaves
 #   open, are pinned to releases from the same months.
-# - **Text:** kept as written, so its structured format costs it more on BLEU than on the clinical scores.
+# - **Text:** it writes structured findings ("[Breathing: Lungs] The lungs are clear. ..."). The bracketed section
+#   labels and markdown bold are removed and the sentences kept as written, so the format does not cost it BLEU.
 # - **Leakage:** the CheXagent paper says OpenI (IU X-Ray) was held out of training (arXiv 2401.12208); the card
 #   does not say so for this 2-3b release.
 # - **Cost:** a GPU session (`LIMIT=n` runs the first n test studies on a CPU as a canary).
@@ -45,6 +46,7 @@
 # %%
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -158,6 +160,11 @@ def checkpoint(download: Path) -> Path:
     return Path(zipfile.ZipFile(download).extract(inner[0], download.with_suffix(".unzipped")))
 
 
+def plain_text(text: str) -> str:
+    """CheXagent's structured findings as prose: its "[Breathing: Lungs]" section labels and markdown bold removed."""
+    return " ".join(re.sub(r"\[[^\]]*\]|\*\*", " ", text).split())
+
+
 def r2gen_reports(name: str, ann_path: Path, dest: Path):
     """The authors' code and released model, run by RUNNER: (row description, {study id: report})."""
     repo, commit, drive_id, flags = BASELINES[name]
@@ -194,7 +201,7 @@ def chexagent_reports(name: str, ann_path: Path, dest: Path):
     subprocess.run([str(env / "bin" / "python"), str(WORK / "chexagent_runner.py"), json.dumps(CHEXAGENT),
                     str(WORK / "chexagent_studies.json"), str(dest)], cwd=WORK, check=True)
     return (f"chexagent: {CHEXAGENT[0]} at {CHEXAGENT[1][:7]}, zero-shot, the authors' findings prompt with the study's "
-            f"indication, v2's test split", {k: " ".join(v.split()) for k, v in json.loads(dest.read_text()).items()})
+            f"indication, v2's test split", {k: plain_text(v) for k, v in json.loads(dest.read_text()).items()})
 
 
 MODELS = {"r2gen": r2gen_reports, "r2gencmn": r2gen_reports, "chexagent": chexagent_reports}
