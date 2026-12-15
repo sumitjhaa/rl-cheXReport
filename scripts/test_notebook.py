@@ -296,3 +296,67 @@ def test_evaluate_reports_precision_recall_and_a_bleu_only_interval(nb, monkeypa
     assert len(per["example_f1"]) == 4 and "METEOR_error" not in str(out["CI95_BLEU-4"])
     lo, hi = out["CI95_BLEU-4"]
     assert 0.0 <= lo <= hi <= 1.0
+
+
+def test_privileged_weights_keep_the_sign_and_each_reports_total(nb):
+    """E63: the reward sets each token's direction, the privileged writer only its size (mean 1 per report)."""
+    gap, valid = T([1.0, 0.0, -1.0, 5.0]), T([1.0, 1.0, 1.0, 0.0])
+    up = nb["privileged_weights"](T(2.0), gap, valid, 1.0, 2.0)
+    down = nb["privileged_weights"](T(-2.0), gap, valid, 1.0, 2.0)
+    assert (up[0, :3] > 0).all() and (down[0, :3] < 0).all() and up[0, 3] == 0 == down[0, 3]
+    assert up[0, 0] > up[0, 1] > up[0, 2] and down[0, 0].abs() < down[0, 1].abs() < down[0, 2].abs()
+    assert_close(up[0, :3].mean(), torch.tensor(2.0, dtype=torch.float64))
+    assert_close(nb["privileged_weights"](T(2.0), torch.zeros(1, 4, dtype=torch.float64), valid, 1.0, 2.0), 2.0 * valid)
+
+
+def test_wrong_patient_floor_is_a_derangement(nb):
+    feats = {i: torch.rand(2, 4, 3) for i in range(9)}
+    splits = {"train": [{"uid": i, "report": f"r{i}"} for i in range(3)], "test": [{"uid": i, "report": f"t{i}"} for i in range(3, 9)]}
+    wrong = nb["floor_reports"](feats, splits)["wrong_patient"]
+    assert sorted(wrong) == sorted(s["report"] for s in splits["test"])
+    assert all(w != s["report"] for w, s in zip(wrong, splits["test"]))
+
+
+def test_calibration_helpers(nb):
+    rng = np.random.default_rng(0)
+    p = rng.uniform(0, 1, 20000)
+    y = rng.uniform(0, 1, 20000) < p                      # calibrated by construction
+    assert nb["ece"](y, p) < 0.02 and nb["ece"](y, np.clip(p + 0.3, 0, 1)) > 0.15
+    z = rng.normal(0, 2, 20000)
+    yz = rng.uniform(0, 1, 20000) < 1 / (1 + np.exp(-z))
+    assert abs(nb["fit_temperature"](yz, 2 * z) - 2) < 0.25   # logits twice too confident: T close to 2
+
+
+def test_holm_and_paired(nb):
+    assert np.allclose(nb["holm"]([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06])
+    mean, lo, hi, p = nb["paired"]([1.0] * 50, [1.0] * 50)
+    assert mean == 0 and p == 1.0
+    mean, lo, hi, p = nb["paired"](np.linspace(1, 2, 60), np.zeros(60))
+    assert lo > 0 and p < 0.01
+
+
+def test_at_length_keeps_whole_sentences(nb):
+    out = nb["at_length"](["One two three. Four five. Six.", "A very long first sentence here."], [5, 2])
+    assert out == ["One two three. Four five.", "A very long first sentence here."]
+
+
+def test_risk_coverage_rewards_a_confidence_that_tracks_the_score(nb):
+    score = np.linspace(0, 1, 100)
+    good, bad = nb["risk_coverage"](score, score), nb["risk_coverage"](-score, score)
+    assert good["score"][0] > good["score"][-1] and good["area"] > bad["area"]
+    assert abs(good["score"][-1] - score.mean()) < 1e-9
+
+
+def test_samplers(nb, monkeypatch):
+    class FakeScorer:
+        def ref_labels(self, studies):
+            return np.array([[1] + [0] * 13 if s["uid"] in ("a", "b") else [0] * 13 + [1] for s in studies])
+
+    monkeypatch.setitem(nb, "scorer", FakeScorer())
+    train = [{"uid": u, "report": u} for u in "abcd"]
+    s = nb["Sampler"](train, "abnormal")
+    assert s.w.tolist() == [nb["CFG"]["ABNORMAL_W"]] * 2 + [1.0, 1.0] and len(s.draw(2)) == 2
+    v = nb["Sampler"](train, "variance")
+    v.update(train[:2], [0.0, 1.0, 0.5, 0.5], 2)          # study a varied, study b did not
+    v.draw(1)
+    assert v.w[0] > v.w[1] and v.w[2] == v.w[3] == v.w[0]  # unseen studies get the current maximum
