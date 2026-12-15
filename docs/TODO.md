@@ -54,7 +54,8 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] Decide whether to build the four Should items in §3.
 - [ ] Get the full text of LHR-RFL (IEEE TMI 2025) and FiR-rad (IEEE TMI 2026) through my university library,
       to quote their IU X-Ray rows (`data/quoted_iu_xray.json`; they were not readable here).
-- [ ] `docs/at-a-glance.md` is not in git and repeats EXPERIMENTS §1: commit it or delete it.
+- [ ] Push the local commits on `smallrl-study` (or merge them into `main`) when I want them on GitHub: the
+      workflow's checkout fix (X29) is confirmed only by the first run after a push.
 
 ## 3. Code not built
 
@@ -102,7 +103,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] Re-read the ReXrank rows (the IU X-Ray rows were re-read in X25).
 - [ ] Read in full the cards LITERATURE §B lists.
 - [ ] Re-run X03's count with a saved script before citing it.
-- [ ] Check that the GitHub workflow ran after the pushes.
 - [ ] Leakage: Qwen3-0.6B's perplexity on test against training reports (OBJECTIVE's risk table); whether
       CheXagent-2-3b saw IU X-Ray, which its card does not say (X25).
 
