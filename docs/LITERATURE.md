@@ -2281,7 +2281,7 @@ The systems v2 is compared with, how reports are scored, and the existing review
   - **Watch:** Abstract only: this line comes from the arXiv abstract, and no number was re-run.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
 
-- `R269` · **[CheXagent](https://arxiv.org/abs/2609.27607)** · Jiaju Huang et al., 23 Sep 2026 · arXiv 2609.27607 (Sep 2026)
+- `R269` · **[Jev as a report judge](https://arxiv.org/abs/2609.27607)** *(was mislabelled "CheXagent"; fixed 2026-12-15)* · Jiaju Huang et al., 23 Sep 2026 · arXiv 2609.27607 (Sep 2026)
   - *Can Jev Judge Radiology Reports? Evaluating a System One Model for Clinical Factuality*
   - **What:** An AI-generated radiology report can resemble a physician's report while omitting an abnormality, adding an unsupported finding, or reversing its presence. Measuring these factual differences is essential for evaluating report generators.
   - **Result:** A single-question configuration reaches Kendall correlations of 0.573 on RadEvalX and 0.398 on RadEvalExpert with expert error counts, outperforming an open natural language inference judge under matched decomposition and aggregation. One support question per statement retains similar expert agreement to seven while…
@@ -2453,7 +2453,7 @@ The systems v2 is compared with, how reports are scored, and the existing review
   - **Result:** We curate C-SRRG dataset by integrating comprehensive clinical context encompassing 1) multi-view X-ray images, 2) clinical indication, 3) imaging techniques, and 4) prior studies with corresponding comparisons based on patient histories.
   - **Setup:** Automated structured radiology report generation (SRRG) from chest X-ray images offers significant potential to reduce workload of radiologists by generating reports in structured formats that ensure clarity, consistency, and adherence to clinical reporting standards.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
-- `R292` · **[CheXagent](https://arxiv.org/abs/2510.00280)** · Ruochen Li et al., 30 Sep 2025 · arXiv 2510.00280 (Oct 2025)
+- `R292` · **[ReEvalMed](https://arxiv.org/abs/2510.00280)** *(was mislabelled "CheXagent"; fixed 2026-12-15)* · Ruochen Li et al., 30 Sep 2025 · arXiv 2510.00280 (Oct 2025)
   - *ReEvalMed: Rethinking Medical Report Evaluation by Aligning Metrics with Real-World Clinical Judgment*
   - **What:** Automatically generated radiology reports often receive high scores from existing evaluation metrics but fail to earn clinicians' trust. This gap reveals fundamental flaws in how current metrics assess the quality of generated reports.
   - **Note:** seen only in search snippets, UNVERIFIED.

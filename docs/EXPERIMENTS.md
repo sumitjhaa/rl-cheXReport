@@ -469,7 +469,8 @@ Bugs that have a run entry are not repeated here.
   hence the attention probe.
 - **PiSSA rejected:** it changes the base weights, so turning the adapter off no longer gives the KL reference.
 - **A reading list given on 2026-12-14 had wrong arXiv IDs:** cite from the cards only (LITERATURE, Warnings).
-- **Mislabelled or unrelated cards:** R558, R622 and R623 (45aee4c).
+- **Mislabelled or unrelated cards:** R558, R622 and R623 (45aee4c). R269 and R292 were titled "CheXagent" but are
+  a report judge (Jev) and ReEvalMed (fixed 2026-12-15); the original CheXagent (arXiv 2401.12208) has no card.
 - **Novelty is unconfirmed.** No report-generation paper was found using value-guided decoding, but the search was
   narrow (§6).
 
