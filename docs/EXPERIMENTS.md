@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X21): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X25): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -440,6 +440,62 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Verdict:** pending.
 - **Evidence:** `runs/rl-acrgnet-r2gen/` once downloaded.
 
+### X22 · 2026-12-15 · Released baselines, attempt 1: both failed
+- **Tried:** R2Gen and R2GenCMN from the authors' code and released IU X-Ray models on v2's test split (E51,
+  `reproduce/baselines.py` at 1dd244e).
+- **Setup:** kernel `baselines-r2gen`, on a CPU session (`GPU=0`). Kaggle runs two GPU sessions at once, and the full
+  run (X19) and v1 (X21) held both. The first push printed "Maximum batch GPU session count of 2 reached" but exited
+  0, so `kaggle_push` reported a push that never happened (fixed in f7c80c1).
+- **Result:**
+  - R2Gen passed their parser, tokenizer, data loader and checkpoint (read by torch's safe loader). It then stopped in
+    beam search: `AssertionError: Torch not compiled with CUDA enabled` at `it.cuda()`
+    (`modules/caption_model.py:194`).
+  - R2GenCMN: `StopIteration`. Its checkpoint is a torch zip, which the wrapper took for an archive with a .pth inside.
+  - The clones and checkpoints were saved as the kernel's output: 1.5 GB to download.
+- **Verdict:** failed, through the wrapper and a GPU-only code path, not the models.
+- **Changed:** 953c452.
+  - Without a GPU, `.cuda()` returns the tensor itself.
+  - Only a zip that holds a .pth is unpacked.
+  - Code and downloads go to a temporary folder.
+  - Full stops are joined to the word before, since R2Gen writes them as words.
+- **Evidence:** the kernel's version 1 on Kaggle. The traceback was read from its log; the downloaded files, the
+  log among them, were deleted, since they held the third-party checkpoints.
+
+### X23 · 2026-12-15 · Released baselines, attempt 2, on a CPU
+- **Tried:** X22 again with its fixes: `ONLY=r2gen,r2gencmn GPU=0`, code of 953c452.
+- **Result:** pending.
+- **Evidence:** `runs/baselines-r2gen/` once downloaded.
+
+### X24 · 2026-12-15 · CheXagent-2-3b canary: 3 test studies on a CPU
+- **Tried:** the zero-shot runner (`ONLY=chexagent LIMIT=3 GPU=0`, code of 953c452) before any GPU time is spent.
+  Does its remote code load with transformers 4.46.3 on Kaggle's Python 3.13, and what does it write?
+- **Why a canary:** the full test set needs a GPU for an estimated 1–2 hours (not measured). This week's quota is
+  kept for the full run's second session, so the full CheXagent run waits for the refresh on 2026-12-19.
+- **Result:** pending. A partial run writes no external file, by design.
+- **Evidence:** `runs/baselines-chexagent/` once downloaded.
+
+### X25 · 2026-12-15 · Leakage, novelty and quoted-row checks
+- **Tried:** the open checks of §6 that need no GPU: did a pretrained part see IU X-Ray, and are the quoted numbers
+  the papers' own?
+- **Result:**
+  - **RAD-DINO:** its model card (Hugging Face, read 2026-12-15) lists five training sets: MIMIC-CXR, CheXpert,
+    NIH-CXR, PadChest and BRAX (882,775 images). IU X-Ray is not among them.
+  - **CheXagent:** its paper says "the OpenI dataset was entirely held out during the training of CheXagent" (arXiv
+    2401.12208). The CheXagent-2-3b card does not list its training data.
+  - **MedGemma:** its technical report (arXiv 2507.05201) never mentions IU X-Ray, Open-i or Indiana. Silence is not
+    proof that the data was left out.
+  - **Qwen3-0.6B-Base:** not checkable from its card. The perplexity test in OBJECTIVE's risk table stays open.
+  - **Value-guided decoding:** one more web search found no report-generation paper that guides decoding with a value
+    model. The closest are group-RL papers that avoid a value model, and LEAD (arXiv 2602.04617), whose method was not
+    read.
+  - **Quoted rows:** each number in `data/quoted_iu_xray.json` was found, in order, in the named table of the
+    paper's arXiv HTML. A subagent had read DART's split as "77:11:22": the HTML repeats each number, and the split
+    is 7:1:2.
+- **Verdict:** the image encoder did not see IU X-Ray images, per its card. CheXagent's paper holds IU out, but the
+  2-3b release does not say. The quoted rows are the papers' own; only METransformer, KiUT and DART share R2Gen's
+  split.
+- **Evidence:** the RAD-DINO card; the papers named; `data/quoted_iu_xray.json` ("checked").
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.
@@ -494,10 +550,10 @@ Bugs that have a run entry are not repeated here.
 - **CheXbert micro-F1 over 14 labels counts No Finding.** On mostly-normal IU-Xray, a constant normal report
   already scores 0.54 (X13), and canary 3's rows score 0.54 over 14 labels but 0 over the 5 main findings (X16). Report the 5-label micro-F1 and the abnormal stratum beside it, and compare only with
   papers that use the same definition.
-- **RAD-DINO and IU-Xray:** whether RAD-DINO's pretraining images exclude IU-Xray.
+- **RAD-DINO and IU-Xray:** done (X25): its card lists five training sets, none of them IU X-Ray.
 - **Literature to re-check:**
-  - a wide novelty search for value-guided decoding (E24, E34);
-  - the ReXrank and IU-Xray comparison rows, re-read;
+  - a wide novelty search for value-guided decoding (E24, E34); one more search found none (X25);
+  - the ReXrank rows, re-read (the IU X-Ray comparison rows were re-read in X25);
   - the cards listed for a full read (LITERATURE §B).
 - **X03's count:** re-run it with a saved script before citing it.
 - **The GitHub workflow** runs only after a push.

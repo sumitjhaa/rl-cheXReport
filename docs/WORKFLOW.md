@@ -81,8 +81,11 @@ python scripts/kaggle_push.py full part3 RESUME_FROM=chexreport-v2-full-part2 EX
                                                                     # ...and scores other kernels' reports (E51)
 python scripts/kaggle_push.py script reproduce/rl_acrgnet.py rl-acrgnet-r2gen SPLIT_JSON=@data/iu_r2gen_split.json
                                                                     # v1 on v2's split; writes external.json
-python scripts/kaggle_push.py script reproduce/baselines.py baselines-r2gen SPLIT_JSON=@data/iu_r2gen_split.json
-                                                                    # R2Gen and R2GenCMN, released models (E51)
+python scripts/kaggle_push.py script reproduce/baselines.py baselines-r2gen SPLIT_JSON=@data/iu_r2gen_split.json \
+    ONLY=r2gen,r2gencmn GPU=0                                       # R2Gen and R2GenCMN, released models, on a CPU (E51)
+python scripts/kaggle_push.py script reproduce/baselines.py baselines-chexagent SPLIT_JSON=@data/iu_r2gen_split.json \
+    ONLY=chexagent                                                  # CheXagent-2-3b zero-shot: a GPU (LIMIT=3 GPU=0: a CPU canary)
+python scripts/comparison_table.py runs/full/results.json docs/reports/comparison.md   # measured rows, then quoted rows
 scripts/kaggle_watch.sh sumitjha57/chexreport-v2-canary 120         # prints status changes only
 kaggle quota                                                        # hours left this week
 kaggle kernels output sumitjha57/chexreport-v2-canary -p runs/canary  # results.json, results.csv, rl_curves.png
