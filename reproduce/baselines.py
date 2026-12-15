@@ -29,8 +29,10 @@
 #
 # - **Indication:** v2 does not read it, so this makes the baseline stronger, not weaker.
 # - **Precision:** float32, the stored weights' type (the authors cast to bfloat16, which a T4 lacks).
-# - **Library:** transformers 4.46.3. Its remote code needs the cache API of 4.36 to 4.47 (`seen_tokens`,
-#   `get_max_length`); the card's 4.40.0 has no wheels for Kaggle's Python 3.13.
+# - **Library:** the authors' environment from their README (Python 3.10, torch 2.7.1, torchvision 0.22.1 and
+#   transformers 4.40.0, which their remote code asserts), built with uv in its own virtual environment: Kaggle's
+#   Python 3.13 has no wheels for that transformers. huggingface_hub, accelerate and numpy, which the README leaves
+#   open, are pinned to releases from the same months.
 # - **Text:** kept as written, so its structured format costs it more on BLEU than on the clinical scores.
 # - **Leakage:** the CheXagent paper says OpenI (IU X-Ray) was held out of training (arXiv 2401.12208); the card
 #   does not say so for this 2-3b release.
@@ -66,6 +68,9 @@ BASELINES = {   # name: repository, commit, Google Drive id of the IU X-Ray mode
                  "--seed 7580 --beam_size 3 --log_period 50"),
 }
 CHEXAGENT = ("StanfordAIMI/CheXagent-2-3b", "8f19b53a2eceda4c33b0acec6c81fbc293ad80d0")    # repository, revision
+CHEXAGENT_ENV = ["torch==2.7.1", "torchvision==0.22.1", "transformers==4.40.0", "huggingface_hub==0.23.4",
+                 "accelerate==0.30.1", "numpy<2", "einops", "albumentations", "opencv-python-headless", "pillow",
+                 "matplotlib", "pyarrow", "sentencepiece", "protobuf", "regex", "requests"]   # on Python 3.10
 RUNNER = '''"""Their parser, tokenizer, data loader, model and decoding for the IU X-Ray test, as their tester runs them. It
 stops before their scoring and writes {study id: report}."""
 import json, sys
@@ -177,13 +182,16 @@ def chexagent_reports(name: str, ann_path: Path, dest: Path):
     import torch
     if not torch.cuda.is_available() and not LIMIT:
         raise RuntimeError("CheXagent needs a GPU session (LIMIT=n runs a CPU canary)")
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==4.46.3", "huggingface_hub<1.0",
-                    "einops", "albumentations"], check=True)
+    env = WORK / "chexagent_env"
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+    subprocess.run([sys.executable, "-m", "uv", "venv", "-q", "--python", "3.10", str(env)], check=True)
+    subprocess.run([sys.executable, "-m", "uv", "pip", "install", "-q", "--python", str(env / "bin" / "python"),
+                    *CHEXAGENT_ENV], check=True)
     test = json.loads(ann_path.read_text())["test"][:LIMIT or None]
     studies = [{"id": e["id"], "images": list(dict.fromkeys(e["image_path"])), "indication": e["indication"]} for e in test]
     (WORK / "chexagent_studies.json").write_text(json.dumps(studies))
     (WORK / "chexagent_runner.py").write_text(CHEXAGENT_RUNNER)
-    subprocess.run([sys.executable, str(WORK / "chexagent_runner.py"), json.dumps(CHEXAGENT),
+    subprocess.run([str(env / "bin" / "python"), str(WORK / "chexagent_runner.py"), json.dumps(CHEXAGENT),
                     str(WORK / "chexagent_studies.json"), str(dest)], cwd=WORK, check=True)
     return (f"chexagent: {CHEXAGENT[0]} at {CHEXAGENT[1][:7]}, zero-shot, the authors' findings prompt with the study's "
             f"indication, v2's test split", {k: " ".join(v.split()) for k, v in json.loads(dest.read_text()).items()})
