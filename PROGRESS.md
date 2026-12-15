@@ -2,25 +2,16 @@
 
 **Goal:** RL-ACRGNet v2 (`docs/OBJECTIVE.md`), done the `docs/WORKFLOW.md` way. Decisions, made and open: OBJECTIVE §8.
 
-**State (2026-12-15):** the whole of v2 is one notebook, `smallrl/chexreport_v2.ipynb` (C28), the only file in
-`smallrl/`. It runs end to end in smoke mode (tiny models, synthetic images, CPU/MPS), and `pytest scripts/` checks
-its maths and loaders (44 tests). Documents are in `docs/`, helpers in `scripts/`, the split and BibTeX in `data/`.
-`docs/OBJECTIVE.md` §9 explains every technique (what, why, how, W-questions); it is still local until decided.
+**State (2026-12-15):** 64 tests pass; GitHub main = b4fe13f; d311139 and 4277eae are local only. Kaggle:
+- `chexreport-v2-full`: full run, seed 0, session 1 of 3 (X19), T4, from 8fc5332.
+- `rl-acrgnet-r2gen`: done (X21); its `external.json` goes into session 2.
+- `baselines-r2gen` v2: R2Gen + R2GenCMN on a CPU (X23), from 953c452.
+- `baselines-chexagent` v3: full test set on a T4 (X27), since 07:23 UTC.
+- `baselines-medgemma` v1: canary, 3 studies on a CPU (X28).
+GPU quota: 26.87 h left at 2026-12-15 midday; refresh 2026-12-19 00:00 UTC. Two GPU sessions at most at once.
+**Until the full run's 3 sessions finish, notebook changes stay additive and off by default.**
 
-**Done 2026-12-15**
-- Reward mixing fixed (commit a1e7c6a): batch-normalised GDPO/DARA, no group-std division after it.
-- One notebook: value head with PAC targets (E24), per-sentence credit (E26), reference in the group (E62),
-  Clip-Cov (E60), on-policy distillation from Qwen3-1.7B (E61), value beam and best-of-n (E34, E35), findings
-  probe (E12), dynamic sampling for every objective (E29), the RFT rival (E33), an annotation-file loader and a
-  memmap cache for MIMIC-sized data, paired bootstrap, seed summary, curves, wording and failure analysis.
-- Old engine removed (C01–C19, in git history at a1e7c6a); the watch script, split and tests came back as
-  `scripts/` and `data/` files (C29–C33). `refs.bib` → `data/`; root documents → `docs/`.
-- LITERATURE Part 7: R714–R720 (on-policy distillation); LUFFY, Clip-Cov, REINFORCE++ marked as used in v2.
+**Next:** `docs/TODO.md` (committed) holds every open item: runs in progress with their commands, what needs the
+user, code not built, checks owed. Tick items there as they finish.
 
-**Next**
-1. Kaggle canary: `python scripts/kaggle_push.py canary` (~40 min on a T4); check memory, time, finite losses.
-2. Full IU-Xray run: `python scripts/kaggle_push.py full` (~7–8 h): every variant, one seed; then seeds 1–2 for
-   the best rows.
-3. Read the results against OBJECTIVE §9; decide which variants go to MIMIC-CXR (approved hardware only).
-
-**Open (besides OBJECTIVE §8):** commit `docs/OBJECTIVE.md`? Its §2 names the editor's and reviewers' concerns.
+**Where things are recorded:** `docs/EXPERIMENTS.md` (X01–X28), `docs/TODO.md`, `docs/reports/`, `docs/METHOD_LOG.md` (M0–M31, F1–F12).
