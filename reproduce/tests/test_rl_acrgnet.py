@@ -141,6 +141,6 @@ def test_it_learns_the_synthetic_task(nb, monkeypatch):
     assert (rn.r1(*te) > rn.r1(te[0], wrong)).float().mean() > 0.75
     pol = nb["fit"](nb["Policy"](len(itos), d), nb["xe_loss"], tr, te, 3e-3, 150, "writer")
     val = nb["train_value"](nb["ValueNet"](len(itos), d), pol, rn, *tr, itos)
-    assert nb["evaluate"](pol, val, *te, itos, 1.0)["BLEU-4"] > 0.9
+    assert nb["evaluate"](pol, val, *te, itos, 1.0)[0]["BLEU-4"] > 0.9
     nb["train_rl"](pol, val, rn, *tr, itos)
-    assert nb["evaluate"](pol, val, *te, itos, 0.5)["BLEU-4"] > 0.9
+    assert nb["evaluate"](pol, val, *te, itos, 0.5)[0]["BLEU-4"] > 0.9

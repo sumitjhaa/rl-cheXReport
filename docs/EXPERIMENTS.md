@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X19): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X20): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -411,6 +411,24 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:** until all three sessions finish, notebook changes are additive and off by default. Training and
   evaluation stay as they are, so every seed-0 row comes from the same code.
 - **Evidence:** `runs/full/` once downloaded.
+
+### X20 · 2026-12-15 · Comparison-table plumbing: v1 on v2's split, other methods scored by the notebook
+- **Tried:** the parts of the comparison table (E51) that need no GPU yet (METHOD_LOG M31).
+- **Setup:**
+  - `reproduce/rl_acrgnet.py` in smoke mode (synthetic data).
+  - The notebook in smoke mode, resumed from the X18 smoke run, with `EXTERNAL` pointing at a hand-made
+    `external.json` for its 4 test studies.
+  - The Kaggle quota on the same day: 27.46 of 30 GPU-hours left, refreshed on 2026-12-19 at 00:00 UTC.
+- **Result:**
+  - The reproduction wrote `external.json`: rows `v1_base`, `v1` and `v1_rl_no_attention`, 11 test studies each.
+  - The notebook scored `ext_v1` with no traceback. It appears in the run report's rows and main table.
+  - The hand-made reports differ from the references only in left and right, in 2 of the 4 studies. CheXbert's
+    14-label, 5-label and example F1 are all 1.000: the laterality blind spot again (X16).
+  - One seed of the full run (about 28 GPU-hours) does not fit this week's quota, so its third session waits for
+    the refresh. That leaves about 4.5 GPU-hours this week for other runs at no cost to the full run.
+- **Verdict:** works.
+- **Changed:** M31. The reproduction's `evaluate` also returns the reports; its two test calls were updated.
+- **Evidence:** the commit, and the tests named in M31.
 
 ## 3. Bugs and traps caught by checks
 

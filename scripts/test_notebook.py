@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 import os
+import shutil
 import zlib
 from pathlib import Path
 
@@ -35,6 +36,14 @@ def notebook_namespace(out):
             code.append(src)
     ns = {"__name__": "notebook"}
     exec(compile("\n\n".join(code), str(NOTEBOOK), "exec"), ns)
+    return ns
+
+
+def _rl_acrgnet():
+    """The v1 reproduction's library part (everything before its '# ## Run' cell), as a namespace."""
+    src = ROOT / "reproduce" / "rl_acrgnet.py"
+    ns = {"__name__": "rl_acrgnet"}
+    exec(compile(src.read_text().split("\n# ## Run\n")[0], str(src), "exec"), ns)
     return ns
 
 
@@ -207,6 +216,9 @@ def test_load_iu_picks_views_and_keeps_the_split(nb, tmp_path, monkeypatch):
     names = {s["uid"]: [p.name for p in s["images"]] for v in out.values() for s in v}
     assert names == {"1": ["f1.png", "l1.png"], "2": ["l2a.png", "l2b.png"], "3": ["f3.png", "f3.png"]}
     assert [s["uid"] for s in out["train"]] == ["1", "2"] and out["train"][0]["report"] == "Heart normal."
+    studies, idx = _rl_acrgnet()["load_r2gen"](tmp_path, {"train": [1, 2], "val": [], "test": [3]})
+    v1 = {k: [(str(studies[i]["uid"]), studies[i]["report"], studies[i]["images"]) for i in v] for k, v in idx.items()}
+    assert v1 == {k: [(s["uid"], s["report"], s["images"]) for s in v] for k, v in out.items()}  # E51: v1 sees what v2 sees
     monkeypatch.setitem(nb, "SPLIT", _encode_split({"train": [1, 4], "val": [], "test": []}))
     with pytest.raises(ValueError, match="study 4"):
         nb["load_iu"]()
@@ -429,3 +441,35 @@ def test_run_report_states_when_what_and_the_rule_based_observations(nb):
     text = nb["run_report"](R)
     assert text.startswith("# Run report: canary, 2026-12-15 03:11:21")
     assert "| dapo_s0 |" in text and "2026-12-15 03:20:00" in text and "## Rewards and BLEU on planted errors" in text
+
+
+def test_external_reports_come_in_test_order_and_must_cover_the_test_set(nb, tmp_path):
+    test = [{"uid": "1"}, {"uid": "2"}]
+    (tmp_path / "a").mkdir(), (tmp_path / "b").mkdir()
+    (tmp_path / "a" / "external.json").write_text(json.dumps({"about": "v1", "rows": {"v1": {"2": "b.", "1": "a."}}}))
+    assert nb["external_reports"](str(tmp_path / "a"), test) == [("ext_v1", ["a.", "b."], "v1")]
+    (tmp_path / "b" / "external_r2gen.json").write_text(json.dumps({"rows": {"r2gen": {"1": "a."}}}))
+    with pytest.raises(ValueError, match="no report for 1 of 2 test studies"):
+        nb["external_reports"](f"{tmp_path / 'a'},{tmp_path / 'b'}", test)
+    (tmp_path / "b" / "external_r2gen.json").write_text(json.dumps({"rows": {"v1": {"1": "a.", "2": "b."}}}))
+    with pytest.raises(ValueError, match="a second row named 'v1'"):
+        nb["external_reports"](f"{tmp_path / 'a'},{tmp_path / 'b'}", test)
+
+
+def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
+    import subprocess
+    import kaggle_push
+    calls = []
+    monkeypatch.setattr(kaggle_push.subprocess, "run",
+                        lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "abc1234", ""))
+    kaggle_push.main("script", "reproduce/rl_acrgnet.py", "rl-test", "SPLIT_JSON=@data/iu_r2gen_split.json",
+                     "EXTERNAL_FROM=a,b")
+    cmd = next(c for c in calls if "push" in c)
+    out = Path(cmd[cmd.index("-p") + 1])
+    meta, code = json.loads((out / "kernel-metadata.json").read_text()), (out / "rl_acrgnet.py").read_text()
+    shutil.rmtree(out)
+    assert meta["kernel_type"] == "script" and meta["kernel_sources"] == ["sumitjha57/a", "sumitjha57/b"]
+    env = {}
+    exec(code[:code.index("# %%")].replace("import os", ""), {"os": type("os", (), {"environ": env})})
+    assert json.loads(env["SPLIT_JSON"])["test"][:2] == [3030, 38]
+    assert env["EXTERNAL"] == "/kaggle/input/a,/kaggle/input/b" and env["GIT_COMMIT"].startswith("abc1234")

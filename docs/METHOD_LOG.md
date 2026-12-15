@@ -50,6 +50,7 @@ T4; "works" means a check confirmed what it should do.
 | M28 | Best-of-k ceiling; deferral | – | runs | X15, X16 |
 | M29 | Analysis plan, matched controls, provenance | – | provenance recorded on a T4; plan amended once | X15, X16 |
 | M30 | Run reports | `run_report` | works: smoke run and three canaries | X18 |
+| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs; v1 on Kaggle pending | X20 |
 | – | Reproductions of papers 1 and 2 | `reproduce/` | code only, never run | X02 |
 | – | RL-ACRGNet reproduction | `reproduce/rl_acrgnet.py` | works: direction holds, size does not | X01 |
 
@@ -470,6 +471,23 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** added 2026-12-15 at the user's request; the reporting items of E54 and E55.
 - **Check:** `test_run_report_states_when_what_and_the_rule_based_observations`; the smoke run of 2026-12-15 (its
   report holds all 14 results tables); the reports of canaries 1–3 in `docs/reports/` (X18).
+
+### M31 · Other methods' reports, scored by the notebook · E51 · `EXTERNAL`, `external_reports`, `SPLIT_JSON`
+
+- **What:** rows for methods run outside the notebook: v1 reproduced now, the released baselines and zero-shot
+  models later. Each writes its test reports to `external*.json` (`{"about", "rows": {name: {uid: report}}}`), and
+  the notebook scores them as rows `ext_<name>`.
+- **Why:** a comparison is fair only if every row is scored by the same code on the same test studies, with the same
+  CheXbert and RadGraph, bootstrap and paired tests (OBJECTIVE §1, criteria 2 and 3).
+- **How:**
+  - `reproduce/rl_acrgnet.py` with `SPLIT_JSON` uses v2's R2Gen split and the findings section, with the views picked
+    as `load_iu` picks them, and writes `external.json`.
+  - `kaggle_push.py script reproduce/rl_acrgnet.py <slug> SPLIT_JSON=@data/iu_r2gen_split.json` pushes it.
+  - A later session of the notebook attaches that output with `EXTERNAL_FROM=<slug>`. The driver scores it after
+    the variants, within the time budget. A file that misses a test study is an error.
+- **Who, when, where:** added 2026-12-15 for E51 and Done-means criterion 2; IU-Xray on Kaggle T4s.
+- **Check:** `test_load_iu_picks_views_and_keeps_the_split` (v1 and v2 read the same studies, text and images);
+  `test_external_reports_come_in_test_order_and_must_cover_the_test_set`; the smoke runs of X20.
 
 ## 3. Failed, dropped or rejected
 
