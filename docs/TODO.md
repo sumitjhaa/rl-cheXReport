@@ -22,10 +22,10 @@ Tick an item when it is done and record the result where the pointer says.
 ## 2. Needs you
 
 - [ ] Accept MedGemma's licence on Kaggle (google/medgemma), before 2026-12-19 to score it in session 3.
-- [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with your professor as
+- [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with Yogesh sir as your
       reference (E2, OBJECTIVE §8.1, DATASETS.md). Free, but credentialed rather than open: a course, a reference,
       an approval and a signed data use agreement per person. The data stays on institutional hardware.
-- [ ] Ask your professor for compute. Estimates of 2026-12-15, to tighten after session 1: the rest of the IU X-Ray
+- [ ] Ask Yogesh sir for compute. Estimates of 2026-12-15, to tighten after session 1: the rest of the IU X-Ray
       plan ~86 T4-hours (about 22 on an A100); MIMIC-CXR ~125 T4-hours for the minimum (SFT, continued SFT, random
       control, DAPO and the best two rows, 3 seeds) or ~300 for the full plan; a GPU with 16 GB or more; ~0.7 TB of
       disk for MIMIC; an account with internet access.
@@ -71,7 +71,7 @@ Tick an item when it is done and record the result where the pointer says.
 - [ ] E53: an external test (ReXrank or CheXpert Plus); see §2.
 - [ ] E59: lesion-aware token selection or detector regions.
 
-**Only off Kaggle** (on your professor's machine)
+**Only off Kaggle** (on Yogesh sir's machine)
 - [ ] A time-budget setting: the notebook stops itself at 11.5 hours, Kaggle's limit.
 - [ ] MIMIC-CXR: a smoke run on a slice (`MAX_STUDIES`) once access comes; the loader exists but has never run at
       that size.
