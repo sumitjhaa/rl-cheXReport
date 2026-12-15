@@ -624,7 +624,8 @@ T4; "works" means a check confirmed what it should do.
     DART), or not, and not comparable (v1 as published, MPO, MRG-R1, RA-RRG). Each number was found in the table the
     file names (2026-12-15).
   - A later session of the notebook attaches that output with `EXTERNAL_FROM=<slug>`. The driver scores it after
-    the variants, within the time budget. A file that misses a test study is an error.
+    the variants, within the time budget. A file that misses a test study is an error, and so is a
+    folder that is not there (X30).
 - **Who, when, where:** added 2026-12-15 for E51 and Done-means criterion 2; IU-Xray on Kaggle T4s.
 - **Check:** `test_load_iu_picks_views_and_keeps_the_split` (v1, the baselines and v2 read the same studies, text
   and images); `test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip`;
