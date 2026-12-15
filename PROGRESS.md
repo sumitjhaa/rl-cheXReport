@@ -2,7 +2,7 @@
 
 **Goal:** RL-ACRGNet v2 (`docs/OBJECTIVE.md`), done the `docs/WORKFLOW.md` way. Decisions, made and open: OBJECTIVE §8.
 
-**State (2026-12-15 15:50 IST):** 66 tests pass. `smallrl-study` merged into `main` and pushed.
+**State (2026-12-15 15:50 IST):** 66 tests pass. `smallrl-study` merged into `main` and pushed; GitHub CI green (X32).
 Kaggle:
 - `chexreport-v2-full`: full run, seed 0, session 1 of 3 (X19), T4, from 8fc5332, since 05:37 UTC.
 - `baselines-r2gen` v2: R2Gen + R2GenCMN on a CPU (X23), from 953c452, since 06:01 UTC.

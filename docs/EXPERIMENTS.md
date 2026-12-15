@@ -690,9 +690,9 @@ unigram reward. They check that every code path runs, not that anything learns.
     `test_load_annotation_reads_r2gen_json_and_csv`, which write test images). The install list had no Pillow, and
     neither test had run on GitHub before, since every earlier run stopped at the checkout.
   - With Pillow added, the gate in the replica venv passed: 66.
-- **Verdict:** fixed; the run after this push confirms it.
+- **Verdict:** fixed: run 49518548529 passed (checkout, ruff, 66 tests, in 1 min 5 s).
 - **Changed:** the workflow installs `pillow`.
-- **Evidence:** runs 49518011864 and the next one on GitHub.
+- **Evidence:** runs 49518011864 and 49518548529 on GitHub.
 
 ## 3. Bugs and traps caught by checks
 
