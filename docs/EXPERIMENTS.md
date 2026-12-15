@@ -475,9 +475,15 @@ unigram reward. They check that every code path runs, not that anything learns.
   - Attempt 1 (953c452, transformers 4.46.3): stopped while loading, at CheXagent's own
     `assert transformers.__version__ == "4.40.0"` (`modeling_visual.py` line 25, `modeling_chexagent.py` line 52).
     The earlier look at its code had read its imports, not its module-level asserts.
-  - Attempt 2 (14221a1, the authors' versions in a Python 3.10 virtual environment): pending.
-  - A partial run writes no external file, by design.
-- **Changed:** 14221a1. The pinned set resolves for Linux on Python 3.10 (`uv pip compile`, run locally).
+  - Attempt 2 (14221a1, the authors' versions in a Python 3.10 virtual environment): ran. Three sensible reports of
+    24–39 words, in its structured format, for example "[Breathing: Lungs] The lungs are clear. [Breathing:
+    Pleura] There is no pleural effusion or pneumothorax. [Cardiac: Heart Size] The heart size is normal.
+    [Everything else: Mediastinal] \*\*Calcified mediastinal lymph nodes are noted.\*\*" `status.json`: "partial: 3
+    of 590 test studies, so no external file", as designed.
+- **Verdict:** works. The full test set runs on a GPU (WORKFLOW).
+- **Changed:** 14221a1, the environment; the pinned set resolves for Linux on Python 3.10 (`uv pip compile`, run
+  locally). Then the bracketed section labels and markdown bold are removed before scoring
+  (`plain_text`), so the format does not cost it BLEU; the sentences are kept as written.
 - **Evidence:** `runs/baselines-chexagent/` once downloaded.
 
 ### X25 · 2026-12-15 · Leakage, novelty and quoted-row checks
