@@ -70,10 +70,11 @@ METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFL
 | **C34** | `gate.sh` | The checks every change passes: ruff on C28 and `scripts/`, then C31. `PYTHON=` picks the interpreter |
 | **C35** | `.github/workflows/check.yml` | Runs C34 on GitHub for every push and pull request (CPU, no data, no secrets) |
 | **C36** | `scripts/run_report.py` | Writes C28's run report for a finished run, from its `results.json` and Kaggle log (`docs/reports/`) |
-| **C37** | `reproduce/baselines.py` | Released models on v2's test split: R2Gen and R2GenCMN (the authors' code at pinned commits, their IU X-Ray models) and CheXagent-2-3b zero-shot; writes `external_*.json` for C28 to score (E51) |
+| **C37** | `reproduce/baselines.py` | Released models on v2's test split: R2Gen and R2GenCMN (the authors' code at pinned commits, their IU X-Ray models), and CheXagent-2-3b and MedGemma 1.5 4B zero-shot; writes `external_*.json` for C28 to score (E51) |
 | **C38** | `scripts/comparison_table.py` | The comparison table: a run's measured rows, then the rows quoted from papers in `data/quoted_iu_xray.json` (each with its table), split by setting (E51) |
+| **C39** | `scripts/method_figures.py` | The pictures in `docs/METHOD_LOG.md`: one SVG per method, `figures/m<nn>-<name>.svg` (standard library only) |
 
-- **Adding a file.** A new file takes the next free number, C39 onward. A number never changes.
+- **Adding a file.** A new file takes the next free number, C40 onward. A number never changes.
 - **Why the files are not renamed with numbers.** Python cannot import a module whose name starts with a digit.
 
 ## Map
@@ -85,7 +86,7 @@ METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFL
 | `scripts/` | Helpers around the notebook: Kaggle push and watch, the tests (C29–C31) |
 | `data/` | Small files the code and the papers read: the split, the BibTeX (C32–C33). Datasets themselves stay out of git |
 | `papers/` | The three source papers: `<n>-<name>.md` (the explanation) and `<n>-<name>.pdf`. Also v1's journal reviews with our review of the authors' notebook (`3-rl-acrgnet-reviews.md`), and that notebook (`3-rl-acrgnet-notebook.ipynb`) |
-| `figures/` | Every picture: `p1-…`, `p2-…`, `p3-…` belong to the papers; the rest to the glossary |
+| `figures/` | Every picture: `p1-…`, `p2-…`, `p3-…` belong to the papers; `m00-…` to `m31-…` to the method log (drawn by C39); the rest to the glossary |
 | `smallrl/` | One notebook, the whole of v2 (C28) |
 | `reproduce/` | Our rebuilds of the three papers, with tests (C20–C27) |
 | `docs/LITERATURE.md` section A | The cheap index: newest work and the short list for v2, one line per paper |

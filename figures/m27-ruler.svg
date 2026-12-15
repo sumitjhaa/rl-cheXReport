@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 312" width="340" height="312" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="312" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M27 · Is the ruler right?</text>
+<text x="16" y="46" font-size="10" fill="#6b7280" text-anchor="start">planted errors, scored against the unchanged reference (X16)</text>
+<text x="164" y="66" font-size="10" fill="#6b7280" text-anchor="middle">set sim.</text>
+<text x="214" y="66" font-size="10" fill="#6b7280" text-anchor="middle">CheXbert</text>
+<text x="264" y="66" font-size="10" fill="#6b7280" text-anchor="middle">RadGraph</text>
+<text x="314" y="66" font-size="10" fill="#6b7280" text-anchor="middle">BLEU-4</text>
+<text x="16" y="89" font-size="10.5" fill="#111827" text-anchor="start">left ↔ right swapped</text>
+<rect x="141" y="74" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="164" y="88.0975" font-size="10.5" fill="#111827" text-anchor="middle">0.995</text>
+<rect x="191" y="74" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="214" y="88.0975" font-size="10.5" fill="#111827" text-anchor="middle">0.991</text>
+<rect x="241" y="74" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="264" y="88.0975" font-size="10.5" fill="#111827" text-anchor="middle">0.955</text>
+<rect x="291" y="74" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="314" y="88.0975" font-size="10.5" fill="#111827" text-anchor="middle">0.915</text>
+<text x="16" y="114" font-size="10.5" fill="#111827" text-anchor="start">negations removed</text>
+<rect x="141" y="99" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="164" y="113.097" font-size="10.5" fill="#111827" text-anchor="middle">0.938</text>
+<rect x="191" y="99" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="214" y="113.097" font-size="10.5" fill="#111827" text-anchor="middle">0.315</text>
+<rect x="241" y="99" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="264" y="113.097" font-size="10.5" fill="#111827" text-anchor="middle">0.890</text>
+<rect x="291" y="99" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="314" y="113.097" font-size="10.5" fill="#111827" text-anchor="middle">0.860</text>
+<text x="16" y="139" font-size="10.5" fill="#111827" text-anchor="start">first sentence dropped</text>
+<rect x="141" y="124" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="164" y="138.097" font-size="10.5" fill="#111827" text-anchor="middle">0.916</text>
+<rect x="191" y="124" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="214" y="138.097" font-size="10.5" fill="#111827" text-anchor="middle">0.833</text>
+<rect x="241" y="124" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="264" y="138.097" font-size="10.5" fill="#111827" text-anchor="middle">0.768</text>
+<rect x="291" y="124" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="314" y="138.097" font-size="10.5" fill="#111827" text-anchor="middle">0.698</text>
+<text x="16" y="164" font-size="10.5" fill="#111827" text-anchor="start">pneumothorax added</text>
+<rect x="141" y="149" width="46" height="22" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="164" y="163.097" font-size="10.5" fill="#111827" text-anchor="middle">0.957</text>
+<rect x="191" y="149" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="214" y="163.097" font-size="10.5" fill="#111827" text-anchor="middle">0.284</text>
+<rect x="241" y="149" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="264" y="163.097" font-size="10.5" fill="#111827" text-anchor="middle">0.880</text>
+<rect x="291" y="149" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="314" y="163.097" font-size="10.5" fill="#111827" text-anchor="middle">0.816</text>
+<text x="16" y="195" font-size="10.5" fill="#6b7280" text-anchor="start">sentences reversed</text>
+<rect x="141" y="180" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="164" y="194.097" font-size="10.5" fill="#111827" text-anchor="middle">0.998</text>
+<rect x="191" y="180" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="214" y="194.097" font-size="10.5" fill="#111827" text-anchor="middle">0.931</text>
+<rect x="241" y="180" width="46" height="22" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="264" y="194.097" font-size="10.5" fill="#111827" text-anchor="middle">0.923</text>
+<rect x="291" y="180" width="46" height="22" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="314" y="194.097" font-size="10.5" fill="#111827" text-anchor="middle">0.818</text>
+<line x1="16" y1="175" x2="328" y2="175" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5 3"/>
+<rect x="16" y="216" width="10" height="10" rx="0" fill="#fee2e2" stroke="#b91c1c" stroke-width="1"/>
+<text x="30" y="225" font-size="10.5" fill="#374151" text-anchor="start">missed: an error left at 0.9 or more</text>
+<rect x="16" y="232" width="10" height="10" rx="0" fill="#dcfce7" stroke="#15803d" stroke-width="1"/>
+<text x="30" y="241" font-size="10.5" fill="#374151" text-anchor="start">noticed, or rightly unmoved</text>
+<rect x="16" y="248" width="10" height="10" rx="0" fill="#fef3c7" stroke="#b45309" stroke-width="1"/>
+<text x="30" y="257" font-size="10.5" fill="#374151" text-anchor="start">punished a harmless change</text>
+<text x="170" y="284" font-size="10.5" fill="#6b7280" text-anchor="middle">Also: a wrong-patient floor, and Kendall τ between</text><text x="170" y="297.125" font-size="10.5" fill="#6b7280" text-anchor="middle">the rankings each measure gives</text>
+</svg>

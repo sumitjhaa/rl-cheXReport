@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 290" width="340" height="290" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="290" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M13 · Clip-Cov: keep the writer exploring</text>
+<rect x="24" y="44" width="140" height="130" rx="0" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="30" y1="109" x2="158" y2="109" stroke="#d1d5db" stroke-width="1"/>
+<line x1="94" y1="50" x2="94" y2="168" stroke="#d1d5db" stroke-width="1"/>
+<circle cx="60" cy="96" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="72" cy="120" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="84" cy="100" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="100" cy="118" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="110" cy="104" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="118" cy="122" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="76" cy="108" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="92" cy="126" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="104" cy="92" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="66" cy="130" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="126" cy="100" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="88" cy="88" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="114" cy="132" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="80" cy="140" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="130" cy="116" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="98" cy="104" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="70" cy="86" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="122" cy="86" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="62" cy="112" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="108" cy="140" r="3" fill="#9ca3af" stroke="none" stroke-width="1.5"/>
+<circle cx="150" cy="58" r="4.5" fill="#b91c1c" stroke="none" stroke-width="1.5"/>
+<circle cx="36" cy="162" r="4.5" fill="#b91c1c" stroke="none" stroke-width="1.5"/>
+<text x="94" y="188" font-size="10.5" fill="#6b7280" text-anchor="middle">log-prob (centred)</text>
+<text x="16" y="109" font-size="10.5" fill="#6b7280" text-anchor="middle" transform="rotate(-90 16 109)">advantage</text>
+<text x="94" y="206" font-size="10.5" fill="#b91c1c" text-anchor="middle">red: top 2% by covariance,</text><text x="94" y="219.125" font-size="10.5" fill="#b91c1c" text-anchor="middle">their gradient is stopped</text>
+<rect x="184" y="44" width="142" height="130" rx="0" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+<line x1="192" y1="166" x2="320" y2="166" stroke="#9ca3af" stroke-width="1"/>
+<line x1="192" y1="52" x2="192" y2="166" stroke="#9ca3af" stroke-width="1"/>
+<path d="M192,70 C210,72 214,150 240,157 S300,162 320,162" fill="none" stroke="#b91c1c" stroke-width="2"/>
+<path d="M192,70 C230,74 262,102 320,112" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+<text x="318" y="152" font-size="10.5" fill="#b91c1c" text-anchor="end">no control</text>
+<text x="318" y="104" font-size="10.5" fill="#1d4ed8" text-anchor="end">Clip-Cov</text>
+<text x="198" y="62" font-size="10.5" fill="#6b7280" text-anchor="start">entropy</text>
+<text x="256" y="188" font-size="10.5" fill="#6b7280" text-anchor="middle">RL steps</text>
+<text x="170" y="246" font-size="11" fill="#374151" text-anchor="middle">Tokens whose log-prob and advantage move together</text><text x="170" y="259.75" font-size="11" fill="#374151" text-anchor="middle">drive the collapse; Clip-Cov detaches the top 2%.</text>
+<text x="330" y="284" font-size="9.5" fill="#6b7280" text-anchor="end" font-style="italic">schematic</text>
+</svg>

@@ -13,7 +13,7 @@ Refresh 2026-12-19 00:00 UTC. Two GPU sessions at most at once.
 **Until the full run's 3 sessions finish, notebook changes stay additive and off by default.**
 
 **Next:** `docs/TODO.md` holds every open item: runs in progress with their commands, what needs the user, code not
-built, checks owed. Tick items there as they finish. In progress: pictures for every method in `docs/METHOD_LOG.md`
-(asked 2026-12-15: a picture per method, right-floated when small, ASCII where it is clearer).
+built, checks owed. Tick items there as they finish. `docs/METHOD_LOG.md` has a picture per method (C39 draws
+`figures/m*.svg`) and a text sketch per failure.
 
 **Where things are recorded:** `docs/EXPERIMENTS.md` (X01–X28), `docs/TODO.md`, `docs/reports/`, `docs/METHOD_LOG.md` (M0–M31, F1–F12).
