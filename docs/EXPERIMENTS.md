@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X26): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X28): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -540,6 +540,19 @@ unigram reward. They check that every code path runs, not that anything learns.
   accepted was wrong: a 403 from Kaggle's API means "not found or no access", not "gated".
 - **Evidence:** `kaggle models get`, `kaggle models list --search medgemma`, `kaggle competitions list --search
   medgemma` and `kagglehub.model_download(..., path="metadata.json")`, all on 2026-12-15.
+
+### X27 · 2026-12-15 · CheXagent-2-3b on the full test set (E51)
+- **Tried:** CheXagent's zero-shot reports for all 590 test studies, after its canary (X24).
+- **Setup:** kernel `baselines-chexagent` version 3, `ONLY=chexagent`, a T4, started 07:23 UTC beside the full run's
+  first session, on the GPU slot the v1 run (X21) freed. Moved ahead of session 2 so that session 2 scores it.
+- **Result:** pending.
+
+### X28 · 2026-12-15 · MedGemma 1.5 4B canary: 3 test studies on a CPU (E51)
+- **Tried:** the new MedGemma runner (`reproduce/baselines.py`, `ONLY=medgemma`): Kaggle's `keras/medgemma` copy
+  (X26) through KerasHub with the torch backend, float32, both views and the indication in Gemma's chat format.
+- **Setup:** kernel `baselines-medgemma` version 1, `LIMIT=3 GPU=0` (no GPU quota).
+- **Result:** pending. Unchecked before the run: KerasHub's input format for two images in one prompt, and how its
+  output text separates the prompt from the answer (the runner prints both for the first 3 studies).
 
 ## 3. Bugs and traps caught by checks
 

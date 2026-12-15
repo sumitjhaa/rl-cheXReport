@@ -39,8 +39,18 @@
 #   does not say so for this 2-3b release.
 # - **Cost:** a GPU session (`LIMIT=n` runs the first n test studies on a CPU as a canary).
 #
+# **medgemma:** MedGemma 1.5 4B, instruction-tuned (Google, Health AI Developer Foundations terms), zero-shot, from
+# Kaggle's copy `keras/medgemma` (Keras format, version pinned), run by KerasHub with the torch backend.
+#
+# - **Prompt:** Gemma's chat turns, both views as images, the study's indication (as CheXagent gets it) and a request
+#   for the findings section. Greedy decoding, at most 512 new tokens.
+# - **Images:** resized to 896 x 896, the model's input size, before KerasHub's own preprocessing.
+# - **Precision:** float32 on a CPU, bfloat16 on a GPU; `MEDGEMMA_DTYPE` overrides it.
+# - **Leakage:** its technical report (arXiv 2507.05201) never mentions IU X-Ray (X25).
+# - **Cost:** a GPU session (`LIMIT=n` runs the first n test studies on a CPU as a canary).
+#
 # **Kaggle:** `python scripts/kaggle_push.py script reproduce/baselines.py <slug> SPLIT_JSON=@data/iu_r2gen_split.json
-# ONLY=r2gen,r2gencmn GPU=0` (or `ONLY=chexagent`). Internet must be on. An `external_<name>.json` is written only when
+# ONLY=r2gen,r2gencmn GPU=0` (or `ONLY=chexagent`, `ONLY=medgemma`). Internet must be on. An `external_<name>.json` is written only when
 # a model covered every test study.
 
 # %%
@@ -55,7 +65,7 @@ from pathlib import Path
 
 SPLIT_JSON = os.environ.get("SPLIT_JSON", "")
 ONLY = os.environ.get("ONLY", "")                   # comma-separated model names; empty: all
-LIMIT = int(os.environ.get("LIMIT") or 0)           # chexagent only: the first n test studies, a canary
+LIMIT = int(os.environ.get("LIMIT") or 0)           # chexagent, medgemma: the first n test studies, a canary
 OUT = Path(os.environ.get("OUT_DIR") or ("/kaggle/working" if Path("/kaggle/working").exists() else "baselines_out"))
 WORK = Path(tempfile.mkdtemp(prefix="e51-"))       # code and downloads, kept out of OUT (Kaggle's saved output)
 BASELINES = {   # name: repository, commit, Google Drive id of the IU X-Ray model, the flags of their test_iu_xray.sh
@@ -70,6 +80,7 @@ BASELINES = {   # name: repository, commit, Google Drive id of the IU X-Ray mode
                  "--seed 7580 --beam_size 3 --log_period 50"),
 }
 CHEXAGENT = ("StanfordAIMI/CheXagent-2-3b", "8f19b53a2eceda4c33b0acec6c81fbc293ad80d0")    # repository, revision
+MEDGEMMA = "keras/medgemma/keras/medgemma_1.5_instruct_4b/1"   # Kaggle model handle, version pinned
 CHEXAGENT_ENV = ["torch==2.7.1", "torchvision==0.22.1", "transformers==4.40.0", "huggingface_hub==0.23.4",
                  "accelerate==0.30.1", "numpy<2", "einops", "albumentations", "opencv-python-headless", "pillow",
                  "matplotlib", "pyarrow", "sentencepiece", "protobuf", "regex", "requests"]   # on Python 3.10
@@ -122,6 +133,29 @@ for i, s in enumerate(studies):
     out[s["id"]] = tok.decode(o[ids.size(1):-1])
     if i < 3 or i % 50 == 0:
         print(i, repr(out[s["id"]][:300]), flush=True)
+json.dump(out, open(dest, "w"))
+'''
+MEDGEMMA_RUNNER = '''"""MedGemma zero-shot findings with KerasHub. Writes {study id: report}."""
+import json, os, sys
+os.environ.setdefault("KERAS_BACKEND", "torch")
+import numpy as np, keras, keras_hub
+from PIL import Image
+handle, studies, dest, dtype = sys.argv[1], json.loads(open(sys.argv[2]).read()), sys.argv[3], sys.argv[4]
+print("keras", keras.__version__, "keras_hub", keras_hub.__version__, "dtype", dtype, flush=True)
+lm = keras_hub.models.Gemma3CausalLM.from_preset("kaggle://" + handle, dtype=dtype)
+lm.compile(sampler="greedy")
+turn = "<start_of_turn>model\\n"
+out = {}
+for i, s in enumerate(studies):
+    images = np.stack([np.asarray(Image.open(p).convert("RGB").resize((896, 896)), dtype="float32") for p in s["images"]])
+    why = f"Indication: {s['indication']}\\n" if s["indication"] else ""
+    prompt = ("<start_of_turn>user\\n" + "<start_of_image>\\n" * len(s["images"]) + why
+              + "Write the findings section of the radiology report for this chest X-ray study.<end_of_turn>\\n" + turn)
+    text = lm.generate({"images": images, "prompts": prompt}, max_length=256 * len(s["images"]) + 640)
+    answer = text.split(turn)[-1] if turn in text else text.split("\\nmodel\\n", 1)[-1]
+    out[s["id"]] = answer.split("<end_of_turn>")[0].strip()
+    if i < 3 or i % 50 == 0:
+        print(i, repr(text[-500:]), flush=True)
 json.dump(out, open(dest, "w"))
 '''
 
@@ -204,7 +238,25 @@ def chexagent_reports(name: str, ann_path: Path, dest: Path):
             f"indication, v2's test split", {k: plain_text(v) for k, v in json.loads(dest.read_text()).items()})
 
 
-MODELS = {"r2gen": r2gen_reports, "r2gencmn": r2gen_reports, "chexagent": chexagent_reports}
+def medgemma_reports(name: str, ann_path: Path, dest: Path):
+    """MedGemma zero-shot, run by MEDGEMMA_RUNNER: (row description, {study id: report})."""
+    import torch
+    if not torch.cuda.is_available() and not LIMIT:
+        raise RuntimeError("MedGemma needs a GPU session (LIMIT=n runs a CPU canary)")
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", "keras-hub", "kagglehub"], check=True)
+    dtype = os.environ.get("MEDGEMMA_DTYPE") or ("bfloat16" if torch.cuda.is_available() else "float32")
+    test = json.loads(ann_path.read_text())["test"][:LIMIT or None]
+    studies = [{"id": e["id"], "images": list(dict.fromkeys(e["image_path"])), "indication": e["indication"]} for e in test]
+    (WORK / "medgemma_studies.json").write_text(json.dumps(studies))
+    (WORK / "medgemma_runner.py").write_text(MEDGEMMA_RUNNER)
+    subprocess.run([sys.executable, str(WORK / "medgemma_runner.py"), MEDGEMMA, str(WORK / "medgemma_studies.json"),
+                    str(dest), dtype], cwd=WORK, check=True, env={**os.environ, "KERAS_BACKEND": "torch"})
+    return (f"medgemma: {MEDGEMMA} (KerasHub, {dtype}), zero-shot, a findings prompt with the study's indication, "
+            f"v2's test split", {k: plain_text(v) for k, v in json.loads(dest.read_text()).items()})
+
+
+MODELS = {"r2gen": r2gen_reports, "r2gencmn": r2gen_reports, "chexagent": chexagent_reports,
+          "medgemma": medgemma_reports}
 
 
 # %% [markdown]
