@@ -467,11 +467,17 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Evidence:** `runs/baselines-r2gen/` once downloaded.
 
 ### X24 · 2026-12-15 · CheXagent-2-3b canary: 3 test studies on a CPU
-- **Tried:** the zero-shot runner (`ONLY=chexagent LIMIT=3 GPU=0`, code of 953c452) before any GPU time is spent.
-  Does its remote code load with transformers 4.46.3 on Kaggle's Python 3.13, and what does it write?
+- **Tried:** the zero-shot runner (`ONLY=chexagent LIMIT=3 GPU=0`) before any GPU time is spent. Does its remote
+  code load on Kaggle, and what does it write?
 - **Why a canary:** the full test set needs a GPU for an estimated 1–2 hours (not measured). This week's quota is
   kept for the full run's second session, so the full CheXagent run waits for the refresh on 2026-12-19.
-- **Result:** pending. A partial run writes no external file, by design.
+- **Result:**
+  - Attempt 1 (953c452, transformers 4.46.3): stopped while loading, at CheXagent's own
+    `assert transformers.__version__ == "4.40.0"` (`modeling_visual.py` line 25, `modeling_chexagent.py` line 52).
+    The earlier look at its code had read its imports, not its module-level asserts.
+  - Attempt 2 (14221a1, the authors' versions in a Python 3.10 virtual environment): pending.
+  - A partial run writes no external file, by design.
+- **Changed:** 14221a1. The pinned set resolves for Linux on Python 3.10 (`uv pip compile`, run locally).
 - **Evidence:** `runs/baselines-chexagent/` once downloaded.
 
 ### X25 · 2026-12-15 · Leakage, novelty and quoted-row checks
