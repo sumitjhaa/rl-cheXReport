@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X31): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X32): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -608,8 +608,7 @@ unigram reward. They check that every code path runs, not that anything learns.
     starts a SHA-1 repository, where a 64-character commit ID is not an object ID. Reproduced locally: a SHA-1
     `git init` then `git fetch --depth 1 origin <commit>` fails with the same message, and the same fetch into
     `git init --object-format=sha256` checks the commit out.
-- **Verdict:** fixed, but unconfirmed on GitHub: the workflow checks out with the SHA-256 commands, and no push has
-  run it yet.
+- **Verdict:** fixed: the first run after a push checked out (X32).
 - **Changed:** `.github/workflows/check.yml`: the checkout step is four git commands (init as SHA-256, add the
   remote, fetch `$GITHUB_SHA`, check it out).
 - **Evidence:** runs 49499117247 and 49500037598 on GitHub; the local reproduction above.
@@ -681,6 +680,19 @@ unigram reward. They check that every code path runs, not that anything learns.
   - No training code changed: rows that session 2 trains match session 1's.
 - **Evidence:** the probe's logs (`input-layout-probe`, versions 2–4, on Kaggle). The smoke outputs were
   scratch files and were not kept.
+
+### X32 · 2026-12-15 · The workflow's first run past the checkout
+- **Tried:** the push of 1cb0c48 to `main` (X29's fix in it) and the `check` workflow it started.
+- **Setup:** run 49518011864 on GitHub; then a local venv with the workflow's exact install list.
+- **Result:**
+  - The SHA-256 checkout step passed (X29 confirmed), then `./gate.sh` failed: ruff passed and 2 of 66 tests failed
+    with "No module named 'PIL'" (`test_load_iu_picks_views_and_keeps_the_split`,
+    `test_load_annotation_reads_r2gen_json_and_csv`, which write test images). The install list had no Pillow, and
+    neither test had run on GitHub before, since every earlier run stopped at the checkout.
+  - With Pillow added, the gate in the replica venv passed: 66.
+- **Verdict:** fixed; the run after this push confirms it.
+- **Changed:** the workflow installs `pillow`.
+- **Evidence:** runs 49518011864 and the next one on GitHub.
 
 ## 3. Bugs and traps caught by checks
 
