@@ -50,7 +50,7 @@ T4; "works" means a check confirmed what it should do.
 | M28 | Best-of-k ceiling; deferral | – | runs | X15, X16 |
 | M29 | Analysis plan, matched controls, provenance | – | provenance recorded on a T4; plan amended once | X15, X16 |
 | M30 | Run reports | `run_report` | works: smoke run and three canaries | X18 |
-| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs; v1 on Kaggle pending | X20 |
+| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs; v1 on Kaggle pending; the baselines' wrapper built, not run | X20 |
 | – | Reproductions of papers 1 and 2 | `reproduce/` | code only, never run | X02 |
 | – | RL-ACRGNet reproduction | `reproduce/rl_acrgnet.py` | works: direction holds, size does not | X01 |
 
@@ -483,10 +483,15 @@ T4; "works" means a check confirmed what it should do.
   - `reproduce/rl_acrgnet.py` with `SPLIT_JSON` uses v2's R2Gen split and the findings section, with the views picked
     as `load_iu` picks them, and writes `external.json`.
   - `kaggle_push.py script reproduce/rl_acrgnet.py <slug> SPLIT_JSON=@data/iu_r2gen_split.json` pushes it.
+  - `reproduce/baselines.py` runs R2Gen and R2GenCMN on the same studies: the authors' code at pinned commits, their
+    released IU X-Ray models (read with torch's safe loader only) and their test flags (beam 3). Their own scoring is
+    skipped (its METEOR needs Java). It writes `external_r2gen.json` and `external_r2gencmn.json`. METransformer
+    released no code, so it is quoted.
   - A later session of the notebook attaches that output with `EXTERNAL_FROM=<slug>`. The driver scores it after
     the variants, within the time budget. A file that misses a test study is an error.
 - **Who, when, where:** added 2026-12-15 for E51 and Done-means criterion 2; IU-Xray on Kaggle T4s.
-- **Check:** `test_load_iu_picks_views_and_keeps_the_split` (v1 and v2 read the same studies, text and images);
+- **Check:** `test_load_iu_picks_views_and_keeps_the_split` (v1, the baselines and v2 read the same studies, text
+  and images); `test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip`;
   `test_external_reports_come_in_test_order_and_must_cover_the_test_set`; the smoke runs of X20.
 
 ## 3. Failed, dropped or rejected

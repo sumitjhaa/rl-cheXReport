@@ -39,10 +39,10 @@ def notebook_namespace(out):
     return ns
 
 
-def _rl_acrgnet():
-    """The v1 reproduction's library part (everything before its '# ## Run' cell), as a namespace."""
-    src = ROOT / "reproduce" / "rl_acrgnet.py"
-    ns = {"__name__": "rl_acrgnet"}
+def _reproduction(name):
+    """A reproduction script's library part (everything before its '# ## Run' cell), as a namespace."""
+    src = ROOT / "reproduce" / f"{name}.py"
+    ns = {"__name__": name}
     exec(compile(src.read_text().split("\n# ## Run\n")[0], str(src), "exec"), ns)
     return ns
 
@@ -216,9 +216,11 @@ def test_load_iu_picks_views_and_keeps_the_split(nb, tmp_path, monkeypatch):
     names = {s["uid"]: [p.name for p in s["images"]] for v in out.values() for s in v}
     assert names == {"1": ["f1.png", "l1.png"], "2": ["l2a.png", "l2b.png"], "3": ["f3.png", "f3.png"]}
     assert [s["uid"] for s in out["train"]] == ["1", "2"] and out["train"][0]["report"] == "Heart normal."
-    studies, idx = _rl_acrgnet()["load_r2gen"](tmp_path, {"train": [1, 2], "val": [], "test": [3]})
-    v1 = {k: [(str(studies[i]["uid"]), studies[i]["report"], studies[i]["images"]) for i in v] for k, v in idx.items()}
-    assert v1 == {k: [(s["uid"], s["report"], s["images"]) for s in v] for k, v in out.items()}  # E51: v1 sees what v2 sees
+    want = {k: [(s["uid"], s["report"], s["images"]) for s in v] for k, v in out.items()}   # E51: all see what v2 sees
+    studies, idx = _reproduction("rl_acrgnet")["load_r2gen"](tmp_path, {"train": [1, 2], "val": [], "test": [3]})
+    assert {k: [(str(studies[i]["uid"]), studies[i]["report"], studies[i]["images"]) for i in v] for k, v in idx.items()} == want
+    ann = _reproduction("baselines")["annotation"](tmp_path, {"train": [1, 2], "val": [], "test": [3]})
+    assert {k: [(e["id"], e["report"], [Path(p) for p in e["image_path"]]) for e in v] for k, v in ann.items()} == want
     monkeypatch.setitem(nb, "SPLIT", _encode_split({"train": [1, 4], "val": [], "test": []}))
     with pytest.raises(ValueError, match="study 4"):
         nb["load_iu"]()
@@ -473,3 +475,13 @@ def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
     exec(code[:code.index("# %%")].replace("import os", ""), {"os": type("os", (), {"environ": env})})
     assert json.loads(env["SPLIT_JSON"])["test"][:2] == [3030, 38]
     assert env["EXTERNAL"] == "/kaggle/input/a,/kaggle/input/b" and env["GIT_COMMIT"].startswith("abc1234")
+
+
+def test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip(tmp_path):
+    import zipfile
+    find = _reproduction("baselines")["checkpoint"]
+    (tmp_path / "plain").write_bytes(b"not a zip")
+    assert find(tmp_path / "plain") == tmp_path / "plain"
+    with zipfile.ZipFile(tmp_path / "packed", "w") as z:
+        z.writestr("models/model_iu_xray.pth", b"weights")
+    assert find(tmp_path / "packed").read_bytes() == b"weights"
