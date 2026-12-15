@@ -1,0 +1,387 @@
+# Experiment log
+
+Every run, probe and check from 2026-12-07 to 2026-12-15: what was tried, what it showed, and what changed
+because of it. Write the paper's implementation details, negative results and limitations from here.
+
+- **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
+- **Same fields in every entry:** Tried · Setup · Result · Verdict · Changed · Evidence.
+- **Verdict** is one word: *works*, *failed*, *inconclusive* or *pending*.
+- **Evidence** names the commit or file that holds the numbers. Kaggle outputs sit in `runs/<run>/`, which git
+  ignores because it holds features and weights (hundreds of MB). A number given without a file came from a
+  session's own output and is marked *(session)*.
+- **After every run or check:** add an entry here, update §1, and record a new fact in the notebook's "Checked
+  facts" cell.
+
+## 1. Summary for the paper
+
+**Works (checked on a T4 unless marked)**
+- Qwen3-0.6B-Base with LoRA trains in fp16 on a T4: activations peak at 6,444, far below fp16's 65,504 (X08).
+- Cost at the full run's batch (B = 8 studies, G = 4 samples): 32 s per RL step. Peak memory is 4.75 GB for RL,
+  5.27 GB for RFT and 8.04 GB with the 1.7B teacher (X13).
+- 16 of the 19 variants in the table have run end to end on a T4 (X13, X15). Canary 3 covers the other three
+  (X16, pending).
+- 2-GRPO (G = 2) uses half the rollout tokens of G = 4 (3,101 against 6,671) and 63% of the time (X15).
+- The engine's checks hold on a T4: identical advantages for 7 objectives, the guard, the random reward and set
+  distance (X10).
+- The scorers: a paraphrase gets full CheXbert credit and wrong findings get none (Mac, X06).
+- RL-ACRGNet's direction reproduces: RL beats its base and attention helps (X01).
+
+**Failed or dropped**
+- RL-ACRGNet's gains: BLEU-4 0.172, not its 0.276. Its METEOR is not the official one (X01).
+- SmolLM2-360M as the writer: fp16 overflow after the image prefix (X04, X08).
+- RadGraph-XL next to the writer and CheXbert on one T4: out of memory (X09).
+- METEOR inside the bootstrap: the evaluation took 7.9 h (X10).
+- DARA as first coded: identical to GDPO (X11).
+- The decision-aware thesis on IU-Xray: too few next-step sentences (X03).
+- The omission-aware probe (E3) on 64 studies: worse than the plain probe (X15). Validation now picks between
+  them.
+- DAPO's overlong filtering and PiSSA: rejected on design grounds (X14, §4).
+
+**Open**
+- **Does RL beat SFT, continued SFT and the random reward?** No run so far could show it: at canary size (64
+  studies, 4 RL steps) every row writes normal reports and scores the floor (X13, X15). Only the full run can
+  answer.
+- See §6 for the other checks still owed before the results section.
+
+## 2. Runs and checks, in date order
+
+### X01 · 2026-12-08 · RL-ACRGNet reproduction on a Kaggle T4
+- **Tried:** a re-implementation of RL-ACRGNet on IU-Xray, as the baseline:
+  - frozen DenseNet-121 features and an RNN writer with attention;
+  - a reward network, and RL on a BLEU, METEOR and ROUGE-L reward.
+- **Setup:**
+  - `reproduce/rl_acrgnet.py`, kernel `rl-acrgnet-reproduction`, one T4 session of 85 min.
+  - A seeded 70/10/20 split by report over the 3,666 studies with a frontal image; 734 test studies.
+- **Result:**
+  - BLEU-4 0.129 (base), 0.147 (RL without attention) and 0.172 (RL with attention), against the paper's 0.276.
+  - METEOR: the paper's 0.384 sits next to our simple METEOR (0.391). The official METEOR 1.5 of the same reports
+    is 0.195.
+  - RL lowered CIDEr from 0.289 to 0.236.
+- **Verdict:** works for the direction, failed for the size of the gain.
+- **Changed:**
+  - v2 takes BLEU, METEOR and ROUGE out of the reward.
+  - METEOR is always the official one.
+  - Published numbers are quoted apart from our re-implementations.
+- **Also:** the first push failed with "cudnn RNN backward can only be called in training mode". The fix (train
+  mode) came with a test.
+- **Evidence:** `papers/3-rl-acrgnet.md` §11; `reproduce/rl_acrgnet_results_iu_xray_2026-12-08.json`; ce957ef.
+
+### X02 · 2026-12-08 · Reproducing papers 1 and 2 (MultiFusionNet, CNN-O-ELMNet)
+- **Tried:** one script per paper, with unit tests.
+- **Result:**
+  - Both scripts were written and unit-tested but never run on real data, so they produced no numbers.
+  - The MultiFusionNet tests need `keras`, which the local environment lacks (11 test errors).
+- **Verdict:** inconclusive (not run).
+- **Changed:** nothing; v2 does not depend on them.
+- **Evidence:** `reproduce/multifusionnet.py`, `reproduce/cnn_o_elmnet.py`, `reproduce/tests/`.
+
+### X03 · 2026-12-09 · Can IU-Xray support a decision-aware reward?
+- **Tried:** the first thesis. A report would be rewarded for leading to the radiologist's next step (8 action
+  classes), with conformal miss-rate guarantees.
+- **Setup:** count the IU-Xray reports that contain a next-step (recommendation) sentence.
+- **Result:** 372 of 3,851 reports at most. This is an upper bound *(session)*.
+- **Verdict:** failed. That is too few for 8 classes, and MIMIC-CXR, which would have more, may not go to Kaggle
+  (DATASETS).
+- **Changed:**
+  - The small-model RL study replaced the thesis.
+  - Its draft and code are in git history (677186e).
+- **Evidence:** the counting script was not kept; re-run the count before citing it.
+
+### X04 · 2026-12-08 · M0 spike: does the v1 pipeline run on a T4?
+- **Tried:** RAD-DINO features, then SFT and RL of a SmolLM2-360M writer, timed on a T4.
+- **Setup:** `smallrl/m0_spike.py` (in git at a1e7c6a), kernel `smallrl-m0-spike`.
+- **Result:**
+  - SFT ran in 35.9 s and the encoder in 85.4 s *(session)*.
+  - RL sampling then hit a CUDA device-side assert ("probability tensor contains either inf, nan or element < 0").
+    The assert poisoned the CUDA context, so no results file was written.
+- **Verdict:** failed (fp16 NaN while sampling).
+- **Changed:**
+  - A second spike ran each model and precision in its own process and wrote results after each part.
+  - X08's probe then settled the question.
+- **Evidence:** ef9a6bd (`m0_spike.py`).
+
+### X05 · 2026-12-08 · Kaggle jobs queued for hours
+- **Result:** jobs pushed without an accelerator waited over 2 h. Kaggle retired the P100, the CLI's default.
+- **Verdict:** fixed.
+- **Changed:**
+  - The stuck jobs were deleted and pushed again with `--accelerator NvidiaTeslaT4`; `scripts/kaggle_push.py`
+    always passes it.
+  - The watcher used to die on a DNS error. It now stops only on COMPLETE, ERROR or CANCEL
+    (`scripts/kaggle_watch.sh`).
+- **Evidence:** notebook "Checked facts" (Kaggle).
+
+### X06 · 2026-12-09 · Do the scorers score what they should? (Mac)
+- **Tried:** CheXbert (f1chexbert 0.0.2) and RadGraph (radgraph 0.1.18) on sentences with known findings.
+- **Result:**
+  - **Loading:** both failed under transformers 5, which removed `encode_plus`. Pinning 4.57.6 (with peft 0.18.1 and
+    huggingface_hub < 1.0) fixed it.
+  - **CheXbert:** after the pin, it labelled every test sentence correctly. A same-findings paraphrase scored
+    example F1 1, and wrong findings scored 0.
+  - **RadGraph:** partial F1 was 0.545 for a paraphrase and 1 for an exact copy.
+- **Traps found in the scorers' source:**
+  - f1chexbert downloads with an argument huggingface_hub dropped.
+  - Its "rrg" mapping counts uncertain findings as positive.
+  - radgraph defaults to batch size 1 and takes the references first.
+- **Verdict:** works after the pin.
+- **Changed:**
+  - The pin.
+  - `chexbert.pth` is linked into the cache.
+  - Labelling is batched, and the reference graphs are cached.
+- **Also:**
+  - Without Java, METEOR hung forever: pycocoevalcap's destructor waits on its lock. `nlg` now checks for Java first.
+  - Padding could turn the SFT loss into NaN; fixed.
+  - Image loading was slow (no fast RAD-DINO processor in 4.57.6, about 40 ms per image). Images are now decoded in
+    parallel.
+- **Evidence:** notebook "Checked facts" (Packages and scorers); ef9a6bd.
+
+### X07 · 2026-12-09 · fp16 headroom, measured on the Mac
+- **Tried:** the largest activation of every sublayer, in an fp32 forward pass.
+- **Result:** no sublayer passed fp16's 65,504.
+  - SmolLM2-360M peaked near 20,000 with text.
+  - Qwen3-0.6B peaked at 6,400 with text and 489 after the image prefix.
+- **Verdict:** inconclusive. The Mac did not reproduce the T4's NaN (X04); text alone missed the overflow that X08
+  found after the image prefix.
+- **Evidence:** notebook "Checked facts" (fp16 on the T4).
+
+### X08 · 2026-12-09 (read 2026-12-14) · fp16 probe on a T4
+- **Tried:** each candidate writer (SmolLM2-360M, Qwen3-0.6B-Base, Qwen3-1.7B-Base) in three precisions, each with
+  and without PyTorch's reduced-precision fp16 reductions:
+  - fp16;
+  - fp32 weights with fp16 autocast;
+  - fp32.
+
+  For each, the probe recorded peak activations on text, after the image prefix, on a run of EOS tokens and on a
+  padded batch.
+- **Setup:** `smallrl/fp16_probe.py` (git a1e7c6a), kernel `smallrl-probe-t4`.
+- **Result:**
+  - **Qwen3-0.6B-Base in fp16:** peaks of 6,444 on text, 513–514 after the image prefix, 768–770 on EOS runs and 520
+    on a padded batch. No inf or NaN, with or without fp16 reductions.
+  - **SmolLM2-360M**, measured in fp32: 83,047 in layers 30–31 after the image prefix, above fp16's limit. Its fp16
+    and autocast runs hit inf, and the probe crashed while formatting the inf.
+  - **Every run then ended in an error** after its measurements: the inf above, or out of memory in the probe's later
+    steps (allocations of up to 4.23 GiB). Training does not hit this: the 1.7B model later trained as the teacher
+    in 8.04 GB (X13).
+- **Verdict:** works for Qwen3-0.6B-Base in fp16; failed for SmolLM2-360M.
+- **Changed:**
+  - The writer is Qwen3-0.6B-Base in fp16.
+  - The SFT cell stops if the validation NLL is not finite; `PRECISION="fp32"` is the fallback.
+- **Also:** view embeddings start at zero. The default N(0, 1) start made image vectors 8–33× larger than word
+  vectors, which overflowed fp16.
+- **Evidence:** `runs/probe-t4/` (`results.json`, `probe_*.json`, log).
+
+### X09 · 2026-12-09 · v1 canary, attempts 1 and 2: out of memory
+- **Tried:** the v1 study package on a T4.
+- **Result:** the GPU filled before the first step, twice. RadGraph-XL alone did not fit beside the writer and
+  CheXbert on 15 GB.
+- **Verdict:** failed.
+- **Changed:**
+  - The base RadGraph model is the default.
+  - The canary runs in fp16 with a batch of two (708409d).
+- **Also, in the same commit:** CXRMate already trains a 0.2B generator with SCST, so the claim "no RL under 1B"
+  became "the 2025–26 group-RL family is untested under 1B".
+
+### X10 · 2026-12-09 to 2026-12-14 · v1 canary, attempt 3: ran, in 7.9 h
+- **Setup:**
+  - Qwen3-0.6B-Base in fp16, kernel `smallrl-v2-canary-dapo`.
+  - DAPO with GDPO mixing of set distance, CheXbert and RadGraph.
+  - 32 studies, SFT batch 2, and 2 RL steps of 4 studies × 4 samples.
+  - 1,000 bootstrap resamples.
+- **Result:**
+  - **Time:** 476.2 min in all; SFT 105.7 s; 24.4 s per RL step; peak 9.61 GB.
+  - **Why so slow:** nearly all of it was evaluation. The BLEU-4 bootstrap re-ran METEOR's Java process for each of
+    the 1,000 resamples.
+  - **The six engine checks passed on the T4:**
+    - the advantages match the reference code for 7 objectives (largest absolute difference 0);
+    - the shrinkage baseline interpolates;
+    - DARA keeps the rare term (spread 1.41, against GDPO's 1.00);
+    - stuffing entities is penalised;
+    - the random reward is uncorrelated (r = −0.152 over 64 samples);
+    - set distance prefers the paraphrase (0.919 against 0.765).
+  - **Scores** on 32 studies mean nothing: CheXbert micro-F1 is 0.70 for the RL writer, and 0.0 and 0.375 for the
+    two floors.
+- **Verdict:** works, but the evaluation was unusable.
+- **Changed:** the bootstrap interval is computed for BLEU-4 alone (a1e7c6a).
+- **Evidence:** `runs/v1-canary/canary.json` and its log.
+
+### X11 · 2026-12-14 · DARA was GDPO in disguise
+- **Found:** while writing METHODS §5.5. In a group where only one reward term varies, dividing by the group's
+  standard deviation after the mix cancels DARA's weights. With the repo's own functions, DARA and GDPO gave
+  identical advantages.
+- **Why the check missed it:** X10's "DARA keeps the rare term" tested the mix, not the advantages after the group
+  step.
+- **Verdict:** fixed.
+- **Changed:**
+  - The mix is normalised over the batch, with DARA's paper weights.
+  - There is no group-std division after a mix of several terms.
+  - The check now tests the final advantages (a1e7c6a).
+- **Lesson:** a check must test the quantity the gradient sees, not an intermediate.
+
+### X12 · 2026-12-14 to 2026-12-15 · Local smoke runs of the one notebook
+Tiny models (SmolLM-135M writer, SmolLM2-360M teacher), synthetic images, the CPU or MPS, and a set-distance plus
+unigram reward. They check that every code path runs, not that anything learns.
+
+| Run | Rows | Result | What it caught or showed |
+|---|---|---|---|
+| #1 | 11 variants | passed | End to end with search, reports and curves; RL rows equal SFT at this size |
+| #2 | – | failed | TypeError from a float `R["sft_val"]` in the rows filter. Five fixes had been made to part files in memory only; since then the assembled script is the single source |
+| #4 | all | passed | – |
+| #5 | all | misleading | "All rows done in 0.00 h": it reused the rows an earlier run had stored. Every smoke run now uses a fresh `OUT` |
+| #6, #7 | 16 variants | passed | #7, on the extended notebook: 0 errors, 0 tracebacks, 0 warnings; all rows in 0.08 h |
+| #8 | 19 variants | passed | 17 LaTeX tables, `rl_curves.pdf`, provenance, and per-step `adv_rms` and `truncated`; `sft_more` picked its epoch by validation reward. E70's perturbations on the smoke scorers: shuffled sentences kept set distance at 1.0, swapped sides 0.98 (a blind spot), a dropped sentence 0.82, an inserted finding 0.92 |
+| #9 | 2 variants | passed | The probe chosen by validation AUROC (X15); a tie keeps the omission-aware one |
+
+- **Also fixed along the way:**
+  - the loader had lost its validation errors in the move (restored, and tested on a fake dataset);
+  - peft warned about several adapters (fixed by deleting `peft_config` after the merge);
+  - `float(loss)` warned about gradients (fixed with `.item()`).
+- Smoke run #3 was not recorded.
+- **Evidence:** *(session)*; c7b1372, c4a91c3, f8f7d08.
+
+### X13 · 2026-12-15 · Canary 1: every v2 row on a T4
+- **Setup:**
+  - Kernel `chexreport-v2-canary`, the one-notebook code of eb71773, before the research extensions.
+  - 64 studies per split, 1 SFT epoch and 4 RL steps at the full run's B = 8 and G = 4.
+  - All 12 variants of the table then, plus SFT, the teacher, two floors and the template.
+- **Result:**
+  - **Time:** 64 min in all, no traceback. RL steps take 32 s each (dapo's step ends: 32.9, 65.2, 121.6 and
+    153.9 s, with an evaluation after step 2).
+  - **Memory:** 2.9–3.3 min per RL row; peak 4.75 GB for RL, 4.77 GB with the value head, 5.27 GB for RFT and
+    8.04 GB with the 1.7B teacher.
+  - **No learning signal, as expected at this size:**
+    - every RL row scored CheXbert micro-F1 0.5385, the same as the most-common-report floor;
+    - `random` scored 0.5303 and SFT 0.5344;
+    - after one epoch, the teacher wrote 64-word reports (micro-F1 0.315).
+  - **Probe** (plain, before E3): validation AUROC 0.726.
+- **Verdict:** works for the mechanics; the scores are inconclusive by design.
+- **Changed:**
+  - Cost: 1.5 h per variant, so about 28 GPU-hours per seed of the 17 default variants. That is three 12-h sessions
+    with `RESUME_FROM`, not the "about 8 h" first estimated.
+  - The facts cell was updated (ffab5f1).
+- **Evidence:** `runs/canary/` (`v2/results.json`, log).
+
+### X14 · 2026-12-15 · The literature checked against the code
+- **Tried:** five readers went through all 720 cards in LITERATURE.md and proposed what the notebook lacked. Every
+  claim about our code was checked against the code before it was used.
+- **Result:** about 50 proposals. Three claims about the code were true:
+  - GAE λ was 1, where PAC (which we cite) uses 0.9;
+  - SFT chose its checkpoint by validation NLL, but RL chose by validation reward;
+  - the seeing check swapped image and label words together, so it could not tell which one the writer used.
+- **Verdict:** works.
+- **Changed:**
+  - **Added** E67–E77: strata, seeing by route, the value head's image AUC, the metric check on perturbed
+    references, loops and hedges, Kendall τ, best-of-k, λ 0.9 (with `value_mc` at λ 1), label dropout, continued
+    SFT and the analysis plan (c4a91c3).
+  - **Deferred, with reasons:**
+    - RaTEScore (a new dependency);
+    - the planted-marker audit (needs the full run's outputs);
+    - blending SFT and RL weights, and matched-norm noise (both need exact LoRA bookkeeping);
+    - 14 smaller items.
+  - **Rejected:** DAPO's overlong filtering. Here a cut-off report is usually a repetition loop, which the guard
+    must still penalise.
+  - **Recorded:** the cards to read in full before submission, and three gaps (LITERATURE §B, 007e2e1).
+- **Evidence:** c4a91c3; OBJECTIVE §9.19–9.29 (local).
+
+### X15 · 2026-12-15 · Canary 2: the research-extension variants
+- **Setup:**
+  - Kernel `chexreport-v2-canary2`, code of c7b1372, sizes as in canary 1.
+  - Rows `dapo`, `value`, `privileged`, `g2`, `vcrl` and `abnormal`, plus the floors, the template and SFT.
+- **Result:**
+  - **Time and memory:** 32 min in all, no traceback; 2.6–2.8 min per RL row; peak 4.73–4.77 GB.
+  - **`g2` (G = 2):** 1.7 min against `dapo`'s 2.7, and 3,101 rollout tokens against 6,671.
+  - **`privileged`:** its logged gap (mean log p(token | true labels) − log p(token | probe labels)) was −0.007 to
+    −0.010 per step. The sampled reports are slightly less likely when the writer sees the true labels.
+  - **`vcrl` and `abnormal`:** every group was kept at every step, because 4 steps are too few for the samplers to
+    matter.
+  - **Scores:** every row at the floor again (micro-F1 0.5385).
+  - **E3's probe**, omission-aware against plain:
+    - validation AUROC 0.547 against 0.718;
+    - test AUROC 0.563 against 0.625;
+    - ECE 0.498 against 0.191.
+- **Verdict:** works for the mechanics; failed for E3 at 64 studies.
+- **Changed:**
+  - The probe is trained both ways, and the writer gets the one with the higher validation AUROC.
+  - The analysis plan records the amendment, dated before the full run (f8f7d08).
+- **Evidence:** `runs/canary2/` (`v2/results.json`, log).
+
+### X16 · 2026-12-15 · Canary 3: the methods from the literature check (pending)
+- **Setup:**
+  - Kernel `chexreport-v2-canary3`, code of c4a91c3 (provenance commit set).
+  - Rows `dapo`, `value_sentence`, `value_mc`, `sft_more`, `labeldrop` and `distill`.
+- **To check:** the first T4 run of:
+  - continued SFT, label dropout, and λ 1 against 0.9;
+  - the value head's image AUC, best-of-k and seeing by route;
+  - the metric check with the real CheXbert and RadGraph;
+  - the LaTeX export and the provenance record.
+- **Verdict:** pending.
+
+## 3. Bugs and traps caught by checks
+
+Bugs that have a run entry are not repeated here.
+
+| What | How found | Effect if missed | Fix |
+|---|---|---|---|
+| SCST with group normalisation of several reward terms | engine test | NaN: one greedy sample has no spread | SCST sums the terms |
+| Full logits for 128 sequences × 410 positions × 151k words | arithmetic | about 16 GB | `logits_to_keep=T+1` |
+| Log-ratios exponentiated before masking | review | overflow on padding | mask first; KL masked |
+| MPS cannot pool 37 → 12 | local run | crash on the Mac | pool on the CPU there |
+| Floors and seeing checks put large tensors on the GPU | review | memory | pool on the CPU; move batches to the device |
+| `int(uid)` in the random reward | review | breaks string uids (MIMIC-CXR) | crc32 of the uid (a1e7c6a) |
+| `kaggle_push` inserted settings before `import os` | test | NameError on Kaggle | insert before the `RUN` line |
+| Seeds as strings in the row keys | review | rows never found again on resume | `map(int, ...)` |
+| SFT's seconds per report counted its checks | review | wrong cost table | timed before the checks (c4a91c3) |
+| The search table printed the deferral dict | smoke | unreadable table | excluded (c4a91c3) |
+| The guard's description did not match its code | review | wrong methods text | text fixed (c4a91c3) |
+
+## 4. Literature checks that changed the plan
+
+- **CXRMate trains a 0.2B generator with SCST** (X09): the claim narrowed to group RL under 1B.
+- **FiR-rad already rewards each segment of a report:** per-sentence credit is not claimed as new.
+- **CheXTR (110M parameters; a classifier and a template)** beats generators up to 85× its size on clinical metrics.
+  The template row is therefore a mandatory baseline.
+- **Learned critics are competitive again** (GenAC, AsyPPO, POISE, S3AC): the value head (E24) stays.
+- **Attention pooling over RAD-DINO** beat a linear head on its CLS token, 0.864 against 0.816 mean AUROC (R397):
+  hence the attention probe.
+- **PiSSA rejected:** it changes the base weights, so turning the adapter off no longer gives the KL reference.
+- **A reading list given on 2026-12-14 had wrong arXiv IDs:** cite from the cards only (LITERATURE, Warnings).
+- **Mislabelled or unrelated cards:** R558, R622 and R623 (45aee4c).
+- **Novelty is unconfirmed.** No report-generation paper was found using value-guided decoding, but the search was
+  narrow (§6).
+
+## 5. Directions dropped
+
+| Direction | When | Why | Where it is now |
+|---|---|---|---|
+| Decision-aware RL with conformal guarantees | 2026-12-09 | X03 | git 677186e |
+| 2–4B writers, MoE adapters | 2026-12-08 | a T4 has 15 GB and no bf16; the MoE evidence was weak | – |
+| SmolLM2-360M writer | 2026-12-09 | X04, X08 | facts cell |
+| RadGraph-XL | 2026-12-09 | X09 | – |
+| METEOR inside the bootstrap | 2026-12-14 | X10 | – |
+| A multi-file engine (`smallrl.py`, the `v2/` package) | 2026-12-15 | replaced by one notebook, as asked | git a1e7c6a |
+| DAPO's overlong filtering; PiSSA | 2026-12-14/15 | X14, §4 | METHODS §12 |
+
+## 6. Open checks before writing the results
+
+- **The full run.** No canary can show learning. Its first session also measures the real time per variant (so far
+  extrapolated from 4 steps).
+- **E3 on the full training split** (X15), and canary 3 (X16).
+- **CheXbert micro-F1 over 14 labels counts No Finding.** On mostly-normal IU-Xray, a constant normal report
+  already scores 0.54 (X13). Report the 5-label micro-F1 and the abnormal stratum beside it, and compare only with
+  papers that use the same definition.
+- **RAD-DINO and IU-Xray:** whether RAD-DINO's pretraining images exclude IU-Xray.
+- **Literature to re-check:**
+  - a wide novelty search for value-guided decoding (E24, E34);
+  - the ReXrank and IU-Xray comparison rows, re-read;
+  - the cards listed for a full read (LITERATURE §B).
+- **X03's count:** re-run it with a saved script before citing it.
+- **The GitHub workflow** runs only after a push.
+
+## 7. Working lessons (how, not results)
+
+- **Kaggle:** always push with `--accelerator NvidiaTeslaT4`. Watch with `scripts/kaggle_watch.sh`, which survives
+  DNS errors and long queues. A canary costs about 1 GPU-hour.
+- **Notebook source:** the notebook is built from one source file. Edit only that, then rebuild (X12, #2).
+- **Smoke runs:** use a fresh `OUT`, or stored rows are silently reused (X12, #5).
+- **Checks:** test the quantity the gradient sees, not an intermediate (X11).
+- **Local-model drafts:** code and tests from the local model came back truncated or wrong. Examples: a loader that
+  made one study per image row, fp32 pixels fed to an fp16 model, a test with no assertion. They were written by
+  hand instead.
