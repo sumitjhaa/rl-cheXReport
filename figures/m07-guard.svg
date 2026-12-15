@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 262" width="340" height="262" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="262" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M7 · The stuffing guard</text>
+<rect x="56" y="52" width="138.667" height="120" rx="0" fill="#f0fdf4" stroke="none" stroke-width="1"/>
+<text x="125" y="128" font-size="11" fill="#15803d" text-anchor="middle">no penalty</text>
+<line x1="56" y1="52" x2="316" y2="52" stroke="#9ca3af" stroke-width="1"/>
+<line x1="56" y1="46" x2="56" y2="176" stroke="#9ca3af" stroke-width="1"/>
+<path d="M56,52 L194.667,52 L281.333,172 L316,172" fill="none" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="250" y="100" font-size="11" fill="#b91c1c" text-anchor="start">−(ratio − 1.6)</text>
+<line x1="56" y1="172" x2="56" y2="177" stroke="#9ca3af" stroke-width="1"/>
+<text x="56" y="190" font-size="11" fill="#6b7280" text-anchor="middle">0</text>
+<line x1="142.667" y1="172" x2="142.667" y2="177" stroke="#9ca3af" stroke-width="1"/>
+<text x="142.667" y="190" font-size="11" fill="#6b7280" text-anchor="middle">1</text>
+<line x1="194.667" y1="172" x2="194.667" y2="177" stroke="#9ca3af" stroke-width="1"/>
+<text x="194.667" y="190" font-size="11" fill="#6b7280" text-anchor="middle">1.6</text>
+<line x1="229.333" y1="172" x2="229.333" y2="177" stroke="#9ca3af" stroke-width="1"/>
+<text x="229.333" y="190" font-size="11" fill="#6b7280" text-anchor="middle">2</text>
+<line x1="316" y1="172" x2="316" y2="177" stroke="#9ca3af" stroke-width="1"/>
+<text x="316" y="190" font-size="11" fill="#6b7280" text-anchor="middle">3</text>
+<text x="50" y="56" font-size="11" fill="#6b7280" text-anchor="end">0</text>
+<text x="50" y="116" font-size="11" fill="#6b7280" text-anchor="end">−0.5</text>
+<text x="50" y="176" font-size="11" fill="#6b7280" text-anchor="end">−1</text>
+<text x="186" y="206" font-size="11" fill="#6b7280" text-anchor="middle">report words ÷ reference words</text>
+<text x="18" y="112" font-size="11" fill="#6b7280" text-anchor="middle" transform="rotate(-90 18 112)">penalty</text>
+<text x="170" y="232" font-size="11" fill="#374151" text-anchor="middle">+ repeated sentences: −0.5 × the share repeated</text>
+<text x="170" y="250" font-size="11" fill="#6b7280" text-anchor="middle">never below −1; one more term in the mix (M8)</text>
+</svg>

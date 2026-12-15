@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 310" width="340" height="310" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="310" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M20 · Silence is unknown, not absent</text>
+<rect x="16" y="40" width="308" height="26" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/><text x="170" y="56.245" font-size="11" fill="#111827" text-anchor="middle">reference: “The heart is enlarged. No effusion.”</text>
+<text x="16" y="88" font-size="10.5" fill="#6b7280" text-anchor="start">finding</text>
+<text x="148" y="88" font-size="10.5" fill="#6b7280" text-anchor="middle">in the report</text>
+<text x="232" y="88" font-size="10.5" fill="#6b7280" text-anchor="middle">plain</text>
+<text x="290" y="88" font-size="10.5" fill="#6b7280" text-anchor="middle">omission</text>
+<line x1="16" y1="114" x2="324" y2="114" stroke="#f3f4f6" stroke-width="1"/>
+<text x="16" y="108" font-size="11" fill="#111827" text-anchor="start">Cardiomegaly</text>
+<text x="148" y="108" font-size="11" fill="#6b7280" text-anchor="middle">present</text>
+<text x="232" y="108" font-size="11" fill="#111827" text-anchor="middle">1</text>
+<text x="290" y="108" font-size="11" fill="#111827" text-anchor="middle">1</text>
+<line x1="16" y1="134" x2="324" y2="134" stroke="#f3f4f6" stroke-width="1"/>
+<text x="16" y="128" font-size="11" fill="#111827" text-anchor="start">Effusion</text>
+<text x="148" y="128" font-size="11" fill="#6b7280" text-anchor="middle">absent</text>
+<text x="232" y="128" font-size="11" fill="#111827" text-anchor="middle">0</text>
+<text x="290" y="128" font-size="11" fill="#111827" text-anchor="middle">0</text>
+<line x1="16" y1="154" x2="324" y2="154" stroke="#f3f4f6" stroke-width="1"/>
+<text x="16" y="148" font-size="11" fill="#111827" text-anchor="start">Pneumothorax</text>
+<text x="148" y="148" font-size="11" fill="#6b7280" text-anchor="middle">not mentioned</text>
+<text x="232" y="148" font-size="11" fill="#b91c1c" text-anchor="middle" font-weight="bold">0</text>
+<text x="290" y="148" font-size="11" fill="#b45309" text-anchor="middle" font-weight="bold">skipped</text>
+<line x1="16" y1="174" x2="324" y2="174" stroke="#f3f4f6" stroke-width="1"/>
+<text x="16" y="168" font-size="11" fill="#111827" text-anchor="start">Nodule</text>
+<text x="148" y="168" font-size="11" fill="#6b7280" text-anchor="middle">not mentioned</text>
+<text x="232" y="168" font-size="11" fill="#b91c1c" text-anchor="middle" font-weight="bold">0</text>
+<text x="290" y="168" font-size="11" fill="#b45309" text-anchor="middle" font-weight="bold">skipped</text>
+<line x1="16" y1="194" x2="324" y2="194" stroke="#f3f4f6" stroke-width="1"/>
+<text x="16" y="188" font-size="11" fill="#111827" text-anchor="start">No Finding</text>
+<text x="148" y="188" font-size="11" fill="#6b7280" text-anchor="middle">always counts</text>
+<text x="232" y="188" font-size="11" fill="#111827" text-anchor="middle">0</text>
+<text x="290" y="188" font-size="11" fill="#111827" text-anchor="middle">0</text>
+<text x="170" y="218" font-size="11" fill="#111827" text-anchor="middle">validation picks the probe (canary 2, AUROC):</text>
+<text x="90" y="238" font-size="11" fill="#374151" text-anchor="end">plain</text>
+<rect x="96" y="229" width="78" height="12" rx="0" fill="#93c5fd" stroke="none" stroke-width="1"/>
+<text x="180" y="239" font-size="11" fill="#111827" text-anchor="start">0.718</text>
+<text x="90" y="258" font-size="11" fill="#374151" text-anchor="end">omission</text>
+<rect x="96" y="249" width="17" height="12" rx="0" fill="#fcd34d" stroke="none" stroke-width="1"/>
+<text x="119" y="259" font-size="11" fill="#111827" text-anchor="start">0.547</text>
+<text x="170" y="282" font-size="10.5" fill="#6b7280" text-anchor="middle">Calibration: ECE and Brier, before and after</text><text x="170" y="295.125" font-size="10.5" fill="#6b7280" text-anchor="middle">one temperature fitted on validation</text>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 312" width="340" height="312" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="312" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M23 · Sentence credit with GAE</text>
+<line x1="36" y1="160" x2="306" y2="160" stroke="#9ca3af" stroke-width="1"/>
+<path d="M50,100 L130,64 L210,124 L290,112" fill="none" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="5 3"/>
+<line x1="50" y1="156" x2="50" y2="164" stroke="#9ca3af" stroke-width="1"/>
+<line x1="130" y1="156" x2="130" y2="164" stroke="#9ca3af" stroke-width="1"/>
+<line x1="210" y1="156" x2="210" y2="164" stroke="#9ca3af" stroke-width="1"/>
+<line x1="290" y1="156" x2="290" y2="164" stroke="#9ca3af" stroke-width="1"/>
+<text x="90" y="176" font-size="10.5" fill="#6b7280" text-anchor="middle">sentence 1</text>
+<text x="170" y="176" font-size="10.5" fill="#6b7280" text-anchor="middle">sentence 2</text>
+<text x="250" y="176" font-size="10.5" fill="#6b7280" text-anchor="middle">sentence 3</text>
+<circle cx="50" cy="100" r="5" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<circle cx="130" cy="64" r="5" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<circle cx="210" cy="124" r="5" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<circle cx="290" cy="112" r="6" fill="#15803d" stroke="none" stroke-width="1.5"/>
+<text x="50" y="90" font-size="10.5" fill="#1d4ed8" text-anchor="middle">V 0.5</text>
+<text x="130" y="54" font-size="10.5" fill="#1d4ed8" text-anchor="middle">V 0.8</text>
+<text x="210" y="142" font-size="10.5" fill="#1d4ed8" text-anchor="middle">V 0.3</text>
+<text x="290" y="98" font-size="10.5" fill="#15803d" text-anchor="middle" font-weight="bold">r 0.4</text>
+<text x="84" y="74" font-size="10.5" fill="#15803d" text-anchor="end">δ +0.3</text>
+<text x="178" y="86" font-size="10.5" fill="#b91c1c" text-anchor="start">δ −0.5</text>
+<text x="244" y="108" font-size="10.5" fill="#15803d" text-anchor="end">δ +0.1</text>
+<text x="60" y="202" font-size="10.5" fill="#6b7280" text-anchor="middle">sentence</text>
+<text x="140" y="202" font-size="10.5" fill="#6b7280" text-anchor="middle">δ</text>
+<text x="210" y="202" font-size="10.5" fill="#6b7280" text-anchor="middle">A, λ = 1</text>
+<text x="280" y="202" font-size="10.5" fill="#6b7280" text-anchor="middle">A, λ = 0.9</text>
+<text x="60" y="220" font-size="11" fill="#111827" text-anchor="middle">1</text>
+<text x="140" y="220" font-size="11" fill="#111827" text-anchor="middle">+0.3</text>
+<text x="210" y="220" font-size="11" fill="#111827" text-anchor="middle">−0.10</text>
+<text x="280" y="220" font-size="11" fill="#111827" text-anchor="middle">−0.07</text>
+<text x="60" y="236" font-size="11" fill="#111827" text-anchor="middle">2</text>
+<text x="140" y="236" font-size="11" fill="#111827" text-anchor="middle">−0.5</text>
+<text x="210" y="236" font-size="11" fill="#111827" text-anchor="middle">−0.40</text>
+<text x="280" y="236" font-size="11" fill="#111827" text-anchor="middle">−0.41</text>
+<text x="60" y="252" font-size="11" fill="#111827" text-anchor="middle">3</text>
+<text x="140" y="252" font-size="11" fill="#111827" text-anchor="middle">+0.1</text>
+<text x="210" y="252" font-size="11" fill="#111827" text-anchor="middle">+0.10</text>
+<text x="280" y="252" font-size="11" fill="#111827" text-anchor="middle">+0.10</text>
+<text x="170" y="282" font-size="10.5" fill="#6b7280" text-anchor="middle">A(k) = Σ λ^(j−k) δ(j). At λ = 1 everything after a sentence</text><text x="170" y="295.125" font-size="10.5" fill="#6b7280" text-anchor="middle">counts; at 0.9, the default, later changes count less.</text>
+<text x="330" y="44" font-size="9.5" fill="#6b7280" text-anchor="end" font-style="italic">example numbers</text>
+</svg>

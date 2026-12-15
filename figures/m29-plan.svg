@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 314" width="340" height="314" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="314" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M29 · Plan first, then paired tests</text>
+<line x1="30" y1="60" x2="30" y2="270" stroke="#d1d5db" stroke-width="2"/>
+<circle cx="30" cy="60" r="7" fill="#6d28d9" stroke="none" stroke-width="1.5"/>
+<text x="46" y="64" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">analysis plan committed</text>
+<text x="46" y="80" font-size="10.5" fill="#6b7280" text-anchor="start">primary measure, comparisons, Holm,</text><text x="46" y="93.125" font-size="10.5" fill="#6b7280" text-anchor="start">checkpoint rule, seeds, exclusions</text>
+<circle cx="30" cy="116" r="7" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="46" y="120" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">the full run</text>
+<text x="46" y="136" font-size="10.5" fill="#6b7280" text-anchor="start">each variant names its matched</text><text x="46" y="149.125" font-size="10.5" fill="#6b7280" text-anchor="start">control (vs)</text>
+<circle cx="30" cy="172" r="7" fill="#15803d" stroke="none" stroke-width="1.5"/>
+<text x="46" y="176" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">paired bootstrap</text>
+<text x="46" y="192" font-size="10.5" fill="#6b7280" text-anchor="start">against SFT and the matched control,</text><text x="46" y="205.125" font-size="10.5" fill="#6b7280" text-anchor="start">Holm-adjusted within each measure</text>
+<circle cx="30" cy="228" r="7" fill="#6b7280" stroke="none" stroke-width="1.5"/>
+<text x="46" y="232" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">provenance per session</text>
+<text x="46" y="248" font-size="10.5" fill="#6b7280" text-anchor="start">commit, settings, GPU, package versions</text>
+<circle cx="30" cy="270" r="7" fill="#6b7280" stroke="none" stroke-width="1.5"/>
+<text x="46" y="274" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">every table also in LaTeX</text>
+<text x="170" y="302" font-size="11" fill="#111827" text-anchor="middle">Every “beats” in the paper cites a paired-table row.</text>
+</svg>

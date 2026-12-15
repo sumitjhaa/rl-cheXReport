@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 266" width="340" height="266" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="266" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M16 · Random-reward control</text>
+<rect x="16" y="44" width="92" height="28" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="62" y="61.245" font-size="11" fill="#111827" text-anchor="middle">real reward</text>
+<line x1="110" y1="58" x2="128" y2="58" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="130" y="44" width="80" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="170" y="61.245" font-size="11" fill="#111827" text-anchor="middle">RL</text>
+<line x1="212" y1="58" x2="230" y2="58" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="232" y="44" width="92" height="28" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/><text x="278" y="61.245" font-size="11" fill="#111827" text-anchor="middle">row dapo</text>
+<rect x="16" y="80" width="92" height="28" rx="6" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="62" y="97.245" font-size="11" fill="#111827" text-anchor="middle">noise reward</text>
+<line x1="110" y1="94" x2="128" y2="94" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="130" y="80" width="80" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="170" y="97.245" font-size="11" fill="#111827" text-anchor="middle">RL</text>
+<line x1="212" y1="94" x2="230" y2="94" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="232" y="80" width="92" height="28" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/><text x="278" y="97.245" font-size="11" fill="#111827" text-anchor="middle">row random</text>
+<text x="170" y="130" font-size="11" fill="#6d28d9" text-anchor="middle" font-weight="bold">random must not beat sft on the clinical columns</text>
+<line x1="24" y1="172" x2="252" y2="172" stroke="#9ca3af" stroke-width="2"/>
+<circle cx="40" cy="172" r="4" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="40" y="160" font-size="10" fill="#6b7280" text-anchor="middle">0.31</text>
+<circle cx="80" cy="172" r="4" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="80" y="160" font-size="10" fill="#6b7280" text-anchor="middle">0.36</text>
+<circle cx="120" cy="172" r="4" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="120" y="160" font-size="10" fill="#6b7280" text-anchor="middle">0.42</text>
+<circle cx="160" cy="172" r="4" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="160" y="160" font-size="10" fill="#6b7280" text-anchor="middle">0.40</text>
+<circle cx="200" cy="172" r="4" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="200" y="160" font-size="10" fill="#6b7280" text-anchor="middle">0.39</text>
+<circle cx="240" cy="172" r="4" fill="#1d4ed8" stroke="none" stroke-width="1.5"/>
+<text x="240" y="160" font-size="10" fill="#6b7280" text-anchor="middle">0.41</text>
+<circle cx="120" cy="172" r="9" fill="none" stroke="#15803d" stroke-width="2"/>
+<line x1="254" y1="172" x2="264" y2="172" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="266" y="159" width="58" height="26" rx="6" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/><text x="295" y="175.245" font-size="11" fill="#111827" text-anchor="middle">test</text>
+<text x="134" y="196" font-size="10.5" fill="#6b7280" text-anchor="middle">validation every 30 steps (example scores);</text><text x="134" y="209.125" font-size="10.5" fill="#6b7280" text-anchor="middle">the best checkpoint is kept</text>
+<text x="295" y="200" font-size="10" fill="#6b7280" text-anchor="middle">once, at</text><text x="295" y="212.5" font-size="10" fill="#6b7280" text-anchor="middle">the end</text>
+<text x="170" y="240" font-size="11" fill="#111827" text-anchor="middle">If noise helps too, the gain came from the RL</text><text x="170" y="253.75" font-size="11" fill="#111827" text-anchor="middle">procedure, not from the reward.</text>
+</svg>

@@ -7,6 +7,9 @@ moved here from OBJECTIVE §9 on 2026-12-15; this file adds each method's status
   notebook does, with the function or switch to look up. **Who, when, where** gives the source and its card.
   **Check** says which row or curve shows whether it worked, and what can go wrong.
 - **Failed, dropped or rejected methods** (§3) add **What happened** and **Lesson**.
+- **Pictures:** each method opens with one, each failure with a text sketch. `scripts/method_figures.py` (C39) draws
+  them into `figures/m<nn>-<name>.svg`; edit a picture there and re-run it. Numbers come from this log, an X entry
+  or the notebook's defaults; made-up numbers that only show the mechanism say "example numbers".
 - **Elsewhere:** the maths in METHODS.md; each run, in date order, in EXPERIMENTS.md (X01, X02, ...); each run's
   full numbers in `docs/reports/`.
 - **After a run:** update §1; if a method failed, add it to §3.
@@ -50,13 +53,15 @@ T4; "works" means a check confirmed what it should do.
 | M28 | Best-of-k ceiling; deferral | – | runs | X15, X16 |
 | M29 | Analysis plan, matched controls, provenance | – | provenance recorded on a T4; plan amended once | X15, X16 |
 | M30 | Run reports | `run_report` | works: smoke run and three canaries | X18 |
-| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs and on Kaggle for v1 (X21) and CheXagent's canary (X24); R2Gen and R2GenCMN pending (X23); MedGemma's runner written, canary pending (X28) | X20–X28 |
+| M31 | Other methods' reports, scored by the notebook (E51) | `EXTERNAL` | works in smoke runs and on Kaggle for v1 (X21) and CheXagent on the full test set (X27); MedGemma's canary passed (X28), its full run waits for the quota; R2Gen and R2GenCMN pending (X23) | X20–X28 |
 | – | Reproductions of papers 1 and 2 | `reproduce/` | code only, never run | X02 |
 | – | RL-ACRGNet reproduction | `reproduce/rl_acrgnet.py` | works: direction holds, size does not | X01 |
 
 ## 2. The methods
 
 ### M0 · The objective itself
+
+![The pipeline: a study's two views (M1), frozen RAD-DINO (M2), the probe's label words (M3), the Qwen3-0.6B writer with LoRA (M4), SFT (M5), group RL (M6 to M24) and evaluation (M17 to M31). Below, one RL step: 8 studies, 4 sampled reports each, a reward each, advantages, a LoRA update with KL to SFT, then the next batch.](../figures/m00-objective.svg)
 
 - **What:** a chest X-ray report writer trained with reinforcement learning (RL), small enough for one free GPU, that
   writes the *findings* section from the frontal and lateral images. RL here means: the writer samples several
@@ -75,6 +80,8 @@ T4; "works" means a check confirmed what it should do.
 
 ### M1 · Data protocol · E1, E2 · `DATA`, `ANNOTATION`, `IMAGE_ROOT`
 
+<img src="../figures/m01-data.svg" align="right" width="340" alt="The split as a bar: 2,069 training, 296 validation and 590 test studies. One study is a frontal and a lateral image with the findings section only.">
+
 - **What:** IU-Xray on the R2Gen split: 2,069 / 296 / 590 studies (train / validation / test), findings section only.
   A second loader reads any R2Gen-style `annotation.json` or a CSV (uid, split, report, images).
 - **Why:** the R2Gen split is the one published IU-Xray numbers use, so our rows compare with theirs (C2, C4). The
@@ -85,7 +92,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** the split sizes printed at the start. Risk: IU-Xray is small and mostly normal, so differences between
   variants can be noise: read the intervals.
 
+<br clear="right">
+
 ### M2 · Frozen RAD-DINO patch tokens, both views · E6, E7 · `POOL`
+
+<img src="../figures/m02-rad-dino.svg" align="right" width="340" alt="An X-ray cut into 14 by 14 pixel patches goes through frozen RAD-DINO and is averaged to a 12 by 12 grid per view: 288 vectors per study. Nodule AUC: patch tokens 0.964, one CLS vector 0.836.">
 
 - **What:** RAD-DINO is a vision transformer (DINOv2, ViT-B/14) trained only on chest X-rays. Its *patch tokens* are
   one vector per 14×14-pixel square; we average them down to a 12×12 grid per view, so a study is 288 vectors.
@@ -97,7 +108,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** Pérez-García et al., Microsoft, 2024 (R393, 2401.10815).
 - **Check:** the "seeing" rows (M18). Risk: 12×12 may still blur tiny findings (E59 if the checks say so).
 
+<br clear="right">
+
 ### M3 · Findings first: the label probe and the template baseline · E12 · `FINDINGS`
+
+<img src="../figures/m03-probe.svg" align="right" width="340" alt="Fourteen queries attend over the 288 patch tokens. Thresholds chosen on validation turn their outputs into label words (&#x27;Labels: cardiomegaly: no; edema: yes; ...&#x27;), which lead the writer&#x27;s prompt and also pick the template row&#x27;s report.">
 
 - **What:** an *attention probe*: 14 learned queries, one per CheXbert finding, attend over both views' patch tokens
   and predict whether the reference report mentions that finding. Its yes/no answers are written as words before
@@ -112,7 +127,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** if the template row matches the writer, the writer adds nothing beyond the probe. Risk: a wrong "yes" is
   copied into the report; the per-label table shows where.
 
+<br clear="right">
+
 ### M4 · The writer: a small language model with LoRA · E9, E11 · `DECODER`, `LORA_R`, `LORA`
+
+<img src="../figures/m04-writer-lora.svg" align="right" width="340" alt="Image vectors pass a two-layer projector and join the prompt words in frozen Qwen3-0.6B-Base. Inside each linear layer the frozen weight W and a small trained LoRA path B times A are added: h = Wx + BAx.">
 
 - **What:** Qwen3-0.6B-Base, a 0.6-billion-parameter language model. A two-layer projector maps the 288 image vectors
   into its word-vector space. *LoRA* (low-rank adaptation) trains small extra matrices beside each linear layer
@@ -124,7 +143,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** Qwen Team, 2025 (R715); LoRA variants E11 (2512.23165).
 - **Check:** `sft_train` (validation NLL per epoch, peak GB). Risk: a bigger decoder may be better but slower (E10).
 
+<br clear="right">
+
 ### M5 · Supervised fine-tuning (SFT) · `SFT_EPOCHS`, `PATIENCE`
+
+<img src="../figures/m05-sft.svg" align="right" width="340" alt="Teacher forcing: the writer reads the true words &#x27;The heart is normal .&#x27; and is trained to predict each next word, &#x27;heart is normal . (end)&#x27;.">
 
 - **What:** *teacher forcing*: the writer reads the true report token by token and is trained to predict each next
   token (cross-entropy, or NLL, negative log-likelihood).
@@ -134,7 +157,11 @@ T4; "works" means a check confirmed what it should do.
   into the model and adds a fresh LoRA, so switching the adapter off gives the SFT model back exactly.
 - **Check:** the `sft` row; every RL row is compared with it by paired bootstrap.
 
+<br clear="right">
+
 ### M6 · Clinical rewards and the firewall · E13, E14, E15 · `REWARDS`
+
+<img src="../figures/m06-rewards.svg" align="right" width="340" alt="A sampled report and the reference go to three scorers, CheXbert example-F1, RadGraph partial F1 and set similarity, which make the reward terms. A firewall keeps BLEU, METEOR, ROUGE-L and CIDEr out of the reward: they are test measures only.">
 
 - **What:** three scores of a sampled report against the reference: **CheXbert example-F1** (a BERT labeller reads 14
   findings from each report, uncertain counted as present; F1 between the two label sets), **RadGraph partial F1**
@@ -148,7 +175,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** CheXbert and RadGraph (E14 papers 2512.10691, 2601.17151); set similarity from SDR (R214).
 - **Check:** BLEU and friends become honest held-out numbers. Risk: each scorer can be gamed (M7).
 
+<br clear="right">
+
 ### M7 · The stuffing guard · E20 · `GUARD`
+
+<img src="../figures/m07-guard.svg" align="right" width="340" alt="The guard&#x27;s penalty is 0 until a report has 1.6 times its reference&#x27;s words, then falls in a straight line to -1 at 2.6 times. Repeated sentences cost 0.5 times their share. The total is never below -1.">
 
 - **What:** a penalty, never above 0 and never below −1, for a report much longer than its reference (over 1.6× the
   words) or one that repeats sentences.
@@ -158,7 +189,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** the `words` curve and `mean_words` column. Risk: it also penalises honest long reports of complex
   studies; 1.6× leaves room.
 
+<br clear="right">
+
 ### M8 · Mixing the reward terms: GDPO and DARA · E17 · `mix` in `VARIANTS`
+
+<img src="../figures/m08-mix.svg" align="right" width="340" alt="A common term and a rare term are each z-scored within the group of 4 samples. GDPO weights both by 1; DARA weights the rare one by 3, min(5, square root of 0.9 / 0.1). The terms are added and normalised once over the batch. Example numbers.">
 
 - **What:** *GDPO* turns each reward term into a z-score inside its group (the G samples of one study) before adding
   them, so a term with a large spread cannot drown the others. *DARA* also weights each term by how rarely it
@@ -170,7 +205,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** GDPO, Liu et al. (NVIDIA), 2026 (R222, 2601.05242); DARA, Oct 2026 (R078, 2610.00574).
 - **Check:** `dapo` (GDPO) vs `dara` vs `sum` rows. Risk: on a small, mostly normal dataset, rare terms are also noisy.
 
+<br clear="right">
+
 ### M9 · Group RL objectives · E23 · `algo` in `VARIANTS`
+
+<img src="../figures/m09-group-rl.svg" align="right" width="340" alt="One study, four sampled reports with rewards 0.2, 0.6, 0.4 and 0.8. The group mean 0.5 is the baseline, so the advantages are -0.3, +0.1, -0.1 and +0.3. Example numbers.">
 
 - **What:** *group-relative* RL. For each study the writer samples G reports; each report's *advantage* is its reward
   minus the group's mean (optionally divided by the group's spread). Reports better than their siblings become more
@@ -186,7 +225,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** the `dapo` row against `sft`. Risk: G = 4 is a small group, so the mean is a noisy baseline; this is why
   the value head (M10) exists.
 
+<br clear="right">
+
 ### M10 · The value head, trained with PAC's soft targets · E24 · `value`
+
+<img src="../figures/m10-value-head.svg" align="right" width="340" alt="A value head reads layer 19 of the writer&#x27;s 36 layers, detached, and predicts the reward, V = 0.6; the advantage is the reward minus V. With beta = 3, an old estimate of 0.4 and a reward of 0.8 give a target of 0.5, a quarter of the way.">
 
 - **What:** a *value head* is a small network that predicts, from the writer's own hidden state, the reward the
   report will get. Used as the *baseline*, the advantage becomes reward − predicted reward. *PAC* (Proximal
@@ -204,7 +247,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `value` against `sum` (same reward, group-mean baseline): the only change is the baseline. `v_corr_end`
   must rise above 0, or the head is not learning.
 
+<br clear="right">
+
 ### M11 · One advantage per sentence · E26 · `value_sentence`, `align_sentence`
+
+<img src="../figures/m11-sentence-credit.svg" align="right" width="340" alt="Three sentences with value estimates 0.5, 0.8 and 0.3 before each, and a final reward of 0.4, get advantages -0.1, -0.4 and +0.1: the wrong sentence, &#x27;Large right effusion.&#x27;, is singled out. Example numbers.">
 
 - **What:** *credit assignment*: deciding which part of a report earned the reward. Instead of one advantage for the
   whole report, each sentence gets its own. Two ways: **value**: GAE (generalised advantage estimation) over
@@ -218,7 +265,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** SD-GRPO, Kim et al., Jun 2026 (R080; blend α = 0.5, METHODS §4.1); FiR-rad and the E26 list.
 - **Check:** `value_sentence` vs `value`, and `align_sentence` vs `dapo`. Risk: "2.5 cm" also splits a sentence.
 
+<br clear="right">
+
 ### M12 · The reference report inside the group · E62 · `ref`
+
+<img src="../figures/m12-reference-in-group.svg" align="right" width="340" alt="A group of four sampled reports with rewards 0.3, 0.4, 0.2 and 0.5, plus the radiologist&#x27;s report at 0.9. Against the mean 0.46 the reference has the largest positive advantage. Example numbers.">
 
 - **What:** *off-policy guidance*: the radiologist's report is added to each group as one more member, with its own
   (high) reward, next to the writer's own samples.
@@ -229,7 +280,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `ref` vs `dapo`. Risk: it can pull the writer back toward SFT-like copying (watch
   `copied_train_report_rate` and the KL curve).
 
+<br clear="right">
+
 ### M13 · Entropy control: Clip-Cov · E60 · `clipcov`
+
+<img src="../figures/m13-clip-cov.svg" align="right" width="340" alt="Left: tokens by log-probability and advantage; the 2 percent with the highest covariance are detached. Right: entropy over RL steps falls fast without control and stays higher with Clip-Cov. Schematic.">
 
 - **What:** *entropy* measures how spread the writer's next-token choices are. In RL it typically collapses early: the
   writer becomes certain and stops exploring. The *covariance* between a token's log-probability and its advantage
@@ -241,7 +296,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** Cui et al., May 2025 (R179, 2505.22617). DAPO's clip-higher is the other control.
 - **Check:** the entropy curve of `clipcov` against `dapo`. Risk: too much detaching slows learning.
 
+<br clear="right">
+
 ### M14 · On-policy distillation · E61 · `distill`, `distill_only`, `TEACHER`
+
+<img src="../figures/m14-distill.svg" align="right" width="340" alt="The 0.6B student writes &#x27;The heart is large .&#x27; and the 1.7B teacher scores each token. The per-token log-ratio is small except for a large negative value at &#x27;large&#x27;, where the teacher disagrees. Example numbers.">
 
 - **What:** *distillation* trains a small student to imitate a larger teacher. *On-policy* means on the student's own
   samples: the teacher scores every token the student wrote, and the per-token log-ratio
@@ -258,7 +317,11 @@ T4; "works" means a check confirmed what it should do.
   HDPO's self-distillation (the writer shown the reference teaches the writer shown only the image) is the next
   step. Risk: the teaching signal may fade late in a report (R719).
 
+<br clear="right">
+
 ### M15 · KL to the SFT model · E32
+
+<img src="../figures/m15-kl.svg" align="right" width="340" alt="Next-word probabilities of the SFT model (adapter off) and the RL model (adapter on), one network. A KL curve over RL steps with a sudden rise: the hacking signature.">
 
 - **What:** *KL divergence* measures how far the RL writer's token probabilities have moved from the SFT writer's.
 - **Why:** a large drift usually means reward hacking or broken language.
@@ -266,7 +329,11 @@ T4; "works" means a check confirmed what it should do.
   (β = 0.04). The SFT model is the same network with the adapter switched off, so it costs no extra memory.
 - **Check:** the KL curve. A sudden rise with a flat validation score is the hacking signature.
 
+<br clear="right">
+
 ### M16 · The random-reward control and selection on validation · E21
+
+<img src="../figures/m16-random-control.svg" align="right" width="340" alt="A real reward and a noise reward each train an RL row; the random row must not beat SFT. Validation every 30 steps keeps the best checkpoint; the test set is used once, at the end.">
 
 - **What:** the `random` run replaces the reward with noise (reproducible per step and study). Every run keeps the RL
   checkpoint with the best validation reward; the test set is used once, at the end.
@@ -274,7 +341,11 @@ T4; "works" means a check confirmed what it should do.
   not from the reward (Spurious Rewards, R216). Selecting on validation keeps the test honest.
 - **Check:** `random` must not beat `sft` on the clinical columns.
 
+<br clear="right">
+
 ### M17 · Test-time compute: value-guided search and best-of-n · E34, E35 · `SEARCH_N`
+
+![Left: best-of-n samples 8 reports and picks one by the value head, by consensus or by mean log-probability. Right: a value-guided beam keeps 2 prefixes, gives each 4 sampled next sentences and keeps the best 2 by value.](../figures/m17-search.svg)
 
 - **What:** spend more computation at test time instead of training. **Best-of-n** samples n = 8 reports and picks
   one: by the value head, by *consensus* (the sample most similar to the others), or by mean log-probability.
@@ -290,6 +361,8 @@ T4; "works" means a check confirmed what it should do.
 
 ### M18 · Evaluation and analysis · E42–E50
 
+<img src="../figures/m18-evaluation.svg" align="right" width="340" alt="Eight tiles: text metrics (never rewarded), clinical scores, 95 percent intervals, paired bootstrap against SFT, floors, seeing checks, RL curves and wording.">
+
 - **What:** text metrics (BLEU-1–4, METEOR, ROUGE-L, CIDEr; reported, never rewarded); CheXbert precision, recall and
   F1, micro and macro, over 14 and 5 labels, and per label; RadGraph-F1; set similarity; 95% bootstrap intervals;
   paired bootstrap of every row against SFT; floors (the commonest training report; the nearest training study's
@@ -301,7 +374,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** ReXrank's metric set (R343); the official pycocoevalcap METEOR.
 - **Check:** `visual_benefit_nll` must be positive and `blank_distinct` small, or the writer is not reading the image.
 
+<br clear="right">
+
 ### M19 · Privileged self-distillation · E63 · `privileged`, `PRIV_BETA`, `PRIV_CLIP`
+
+<img src="../figures/m19-privileged.svg" align="right" width="340" alt="The writer runs with the probe&#x27;s labels and again with the true labels; the per-token gap is +0.9 at &#x27;enlarged&#x27;. There, the step weight rises for a good report and falls for a bad one, clipped to between a half and 2, with mean 1. Example numbers.">
 
 - **What:** the writer is run a second time with the reference's *true* labels as its label words, a *privileged*
   teacher because it sees the answer. Per token, the log-ratio between the privileged and the normal writer says how
@@ -317,7 +394,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `privileged` against `dapo` (paired, E77). `privileged_gap` in the log should shrink as the writer learns
   the labels; a rising share of cut-off samples (E71) is the sign of collapse.
 
+<br clear="right">
+
 ### M20 · The omission-aware probe and its calibration · E3, E65 · `train_probe`, `probe_report`
+
+<img src="../figures/m20-omission.svg" align="right" width="340" alt="For the reference &#x27;The heart is enlarged. No effusion.&#x27;, findings it never mentions are 0 for the plain probe but skipped by the omission-aware probe. On canary 2 the validation AUROC was 0.718 plain against 0.547 with omission.">
 
 - **What:** a finding the report never mentions is *unknown*, not *absent*: the probe's loss skips unmentioned
   findings (`Scorer.ref_mentions`; No Finding always counts). E65 measures the probe's calibration: expected
@@ -333,7 +414,11 @@ T4; "works" means a check confirmed what it should do.
   without, test 0.563 against 0.625, ECE 0.50 against 0.19. On so little data the mask leaves few labels, so the
   choice was handed to validation before the full run (amendment in the notebook's analysis plan).
 
+<br clear="right">
+
 ### M21 · Which studies a step sees · E4, E78, E79 · `abnormal`, `vcrl`, `g2`
+
+<img src="../figures/m21-sampling.svg" align="right" width="340" alt="Rows of studies as dots: uniform drawing; abnormal studies twice as likely; VCRL by reward spread, unseen studies first; and g2&#x27;s two samples per study instead of four.">
 
 - **What:** three ways to spend rollouts. `abnormal` draws a study with any of the 12 pathologies `ABNORMAL_W` (2×)
   as often (E4). `vcrl` draws studies in proportion to how much their last group's rewards varied, studies not yet
@@ -346,7 +431,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** each against `dapo` (paired). The per-step `abnormal_drawn` and `abnormal_kept` show which studies the
   gradient actually came from (R705); `g2` also in the cost table.
 
+<br clear="right">
+
 ### M22 · Continued SFT, the rival that only trains longer · E72 · `sft_more`, `SFT_MORE_EPOCHS`
+
+<img src="../figures/m22-sft-more.svg" align="right" width="340" alt="From SFT, one branch runs RL for one run&#x27;s GPU time and keeps the checkpoint with the best validation clinical reward; the other trains SFT for 4 more epochs and keeps its best epoch by the same reward.">
 
 - **What:** the SFT model trained on the reference reports for about one RL run's GPU time (4 more epochs), its epoch
   chosen by the same validation clinical reward that picks RL's checkpoint.
@@ -359,7 +448,11 @@ T4; "works" means a check confirmed what it should do.
   (R559, 2609.17848, Table 2).
 - **Check:** each RL row against `sft_more` in the paired tables. If `sft_more` wins, the paper says so (E77).
 
+<br clear="right">
+
 ### M23 · Sentence credit with bootstrapping · E75 · `GAE_LAMBDA`, `value_mc`
+
+<img src="../figures/m23-gae.svg" align="right" width="340" alt="Value estimates 0.5, 0.8 and 0.3 at three sentence starts and a reward of 0.4 give changes of +0.3, -0.5 and +0.1. The advantages are -0.10, -0.40 and +0.10 at lambda 1, and -0.07, -0.41 and +0.10 at lambda 0.9. Example numbers.">
 
 - **What:** generalised advantage estimation (GAE) over sentences. Sentence k's advantage is Σ_j λ^(j−k) δ_j, where
   δ_j is the change in the value head's estimate across sentence j (the reward enters at the end). λ = 1 is plain
@@ -372,7 +465,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `value_sentence` against `value_mc`. A poorly calibrated head (`v_mae_*` in the log) makes λ < 1 worse,
   not better.
 
+<br clear="right">
+
 ### M24 · Label dropout · E76 · `labeldrop`, `LABEL_DROP`
+
+<img src="../figures/m24-label-dropout.svg" align="right" width="340" alt="Three RL steps each hide a different random quarter of the 14 CheXbert labels from the reward; validation and test count all 14.">
 
 - **What:** each step hides a random quarter of the 14 CheXbert labels from the reward, the same labels for every
   report of that step; at least one label stays.
@@ -383,7 +480,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `labeldrop` against `dapo` on test CheXbert-F1 and on RadGraph-F1, which the dropout does not touch.
   Not in the default run: its real effect needs a held-out judge (E43).
 
+<br clear="right">
+
 ### M25 · Does it look, and by which route? · E68, E69
+
+<img src="../figures/m25-route.svg" align="right" width="340" alt="Two swaps: the study&#x27;s own image with another study&#x27;s label words (label_follow_rate), and another study&#x27;s image with its own words (image_only_flip_rate). Also the value head&#x27;s AUC for a true report with its own image against another&#x27;s.">
 
 - **What:** two checks beside E46. By route (E68): the study's own image with another study's label words
   (`label_follow_rate`: of the labels where the words differ, the share the report follows), and another study's
@@ -397,7 +498,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `label_follow_rate` near 1 with `image_only_flip_rate` near 0 means the probe decides everything: the
   claim is then about the probe, not the writer's eyes. `value_auc` must be above 0.5.
 
+<br clear="right">
+
 ### M26 · Where a mean hides things · E67, E71
+
+<img src="../figures/m26-strata.svg" align="right" width="340" alt="Strata in a 2 by 2 grid, normal or abnormal and reference seen in training or not: the mean rises by 0.03 while the abnormal strata fall. Below, per-row rates of loops, hedges and cut-off samples. Example numbers.">
 
 - **What:** every comparison with SFT split four ways: abnormal or normal reference, reference seen verbatim in
   training or not (E67). Per row, the share of reports with a repeated 4-gram and with a hedge word; during RL, the
@@ -409,7 +514,11 @@ T4; "works" means a check confirmed what it should do.
 - **Who, when, where:** 2605.20469 (R351), 2603.01625 (R340); 2612.02892 (R411); 2509.21882 (R356).
 - **Check:** a gain that holds on the abnormal and unseen strata; loop rates no higher than SFT's.
 
+<br clear="right">
+
 ### M27 · Is the ruler right? · E64, E70, E73
+
+<img src="../figures/m27-ruler.svg" align="right" width="340" alt="Scores of references with one planted error against the unchanged reference (X16). No term notices a left-right swap; only CheXbert notices removed negations (0.315) and an added pneumothorax (0.284); reversing the sentences moves only BLEU-4 below 0.9 (0.818).">
 
 - **What:** three checks of the measures themselves. The wrong-patient floor (E64): each test study given another
   test study's report. The metric check (E70): each reward term and BLEU on references made wrong in one known way
@@ -423,7 +532,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** the CheXbert terms should miss laterality (their labels have no side); the paper says so and leans on
   RadGraph there.
 
+<br clear="right">
+
 ### M28 · Ceilings and deferral · E74, E66
+
+<img src="../figures/m28-ceilings.svg" align="right" width="340" alt="Left: the expected best score over k samples, with RL above SFT at k = 1 and below it at k = 8. Right: a risk-coverage curve whose score falls as more studies are answered. Schematic.">
 
 - **What:** best-of-k (E74): k reports sampled per study and scored by label agreement; the expected best of 1, 2, 4
   and 8, computed exactly from the sorted scores (`expected_max`). Deferral (E66): how much a study's samples agree
@@ -435,7 +548,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** an RL row above SFT at k = 1 but below it at k = 8 has narrowed the writer; a risk–coverage curve that
   falls as coverage grows.
 
+<br clear="right">
+
 ### M29 · The analysis plan, matched controls and provenance · E77, E45, E54, E55
+
+<img src="../figures/m29-plan.svg" align="right" width="340" alt="A timeline: the analysis plan committed, the full run, paired bootstrap against SFT and the matched control (Holm-adjusted), provenance per session, every table also in LaTeX.">
 
 - **What:** the notebook states its primary measure, comparisons, multiplicity rule, checkpoint rule, seeds and
   exclusions in a cell committed before the full run (a pre-registered analysis plan). Each variant names its
@@ -451,7 +568,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** the commit that adds the plan predates the full run; every "beats" in the paper cites a row of the
   paired tables.
 
+<br clear="right">
+
 ### M30 · Run reports · E54, E55 · `run_report`, `observations`, `scripts/run_report.py`
+
+<img src="../figures/m30-run-reports.svg" align="right" width="340" alt="results.json and the Kaggle log go into run_report, which writes report_&lt;run&gt;_&lt;UTC&gt;.md: when and where, settings, every row, rule-based observations and every results table.">
 
 - **What:** a dated Markdown report for each run, built from the run record. It holds when and where the run
   happened (UTC start and finish, commit, GPU, package versions), its settings, every row's scores, cost and finish
@@ -472,7 +593,11 @@ T4; "works" means a check confirmed what it should do.
 - **Check:** `test_run_report_states_when_what_and_the_rule_based_observations`; the smoke run of 2026-12-15 (its
   report holds all 14 results tables); the reports of canaries 1–3 in `docs/reports/` (X18).
 
+<br clear="right">
+
 ### M31 · Other methods' reports, scored by the notebook · E51 · `EXTERNAL`, `external_reports`, `SPLIT_JSON`
+
+<img src="../figures/m31-external.svg" align="right" width="340" alt="v1, R2Gen and R2GenCMN, CheXagent-2-3b and MedGemma 1.5 4B write reports by study id to external JSON files; the notebook scores them as ext_ rows with the same scorers on the same 590 studies, and comparison_table.py puts these measured rows above the quoted ones.">
 
 - **What:** rows for methods run outside the notebook: v1 reproduced now, the released baselines and zero-shot
   models later. Each writes its test reports to `external*.json` (`{"about", "rows": {name: {uid: report}}}`), and
@@ -491,6 +616,9 @@ T4; "works" means a check confirmed what it should do.
   - The same script runs CheXagent-2-3b zero-shot (`ONLY=chexagent`, a GPU): the authors' findings prompt with the
     study's indication, both views, greedy decoding, float32. v2 does not read the indication, so this favours the
     baseline. `LIMIT=n` is a CPU canary; a run that misses a test study writes no external file.
+  - And MedGemma 1.5 4B zero-shot (`ONLY=medgemma`): Kaggle's KerasHub copy, attached with `MODEL_FROM=`, the same
+    images and indication, bfloat16 on a GPU. Asked for findings, it also writes an impression; only its findings
+    section is scored, without the label (`plain_text`), and the whole text is kept.
   - `scripts/comparison_table.py` puts a run's measured rows above the rows quoted from papers
     (`data/quoted_iu_xray.json`). Quoted rows are split by setting: R2Gen's 7:1:2 split (METransformer, KiUT,
     DART), or not, and not comparable (v1 as published, MPO, MRG-R1, RA-RRG). Each number was found in the table the
@@ -502,11 +630,22 @@ T4; "works" means a check confirmed what it should do.
   and images); `test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip`;
   `test_external_reports_come_in_test_order_and_must_cover_the_test_set`;
   `test_comparison_table_keeps_measured_and_quoted_rows_apart`; `test_quoted_rows_name_their_source_and_setting`;
-  the smoke runs of X20; the Kaggle runs X22–X24.
+  `test_medgemma_text_keeps_the_findings_section_only`; the smoke runs of X20; the Kaggle runs X22–X28.
+
+<br clear="right">
 
 ## 3. Failed, dropped or rejected
 
 ### F1 · An n-gram reward (BLEU, METEOR, ROUGE-L) · v1 · dropped
+
+```text
+reward = BLEU, METEOR, ROUGE  --->  the writer learns the test metric
+test   = BLEU, METEOR, ROUGE        one ruler for both: nothing is held out
+
+BLEU-4   0.129  --RL-->  0.172      (the paper: 0.276)
+CIDEr    0.289  --RL-->  0.236
+```
+
 - **What:** rewarding the writer with the same word-overlap scores it is judged on.
 - **Why it was tried:** RL-ACRGNet (v1) did it, and reported large gains.
 - **How:** our re-implementation, `reproduce/rl_acrgnet.py`.
@@ -518,6 +657,13 @@ T4; "works" means a check confirmed what it should do.
 - **Lesson:** v2 rewards clinical agreement (M6). BLEU, METEOR, ROUGE and CIDEr are held-out measures only.
 
 ### F2 · Decision-aware RL with conformal guarantees (CRRGN) · dropped 2026-12-09
+
+```text
+3,851 IU-Xray reports
+  with a next-step sentence       at most 372   (about 1 in 10; an upper bound)
+  over 8 action classes           about 46 a class at best: too few
+```
+
 - **What:** reward a report for leading to the radiologist's next step (8 action classes), with a conformal bound
   on how often each action is missed.
 - **Why it was tried:** a report is written to be acted on: the ward team decides the next step from it (the
@@ -531,6 +677,14 @@ T4; "works" means a check confirmed what it should do.
 - **Lesson:** check that the data can carry the label before building the method.
 
 ### F3 · SmolLM2-360M as the writer · failed 2026-12-08 and 12-09
+
+```text
+largest activation after the image prefix
+SmolLM2-360M   83,047  |##########################################|  overflow: NaN
+fp16 limit     65,504  |#################################|
+Qwen3-0.6B      6,444  |###|                                         fits
+```
+
 - **What:** the smallest candidate writer, to show RL working under 1B parameters.
 - **Why it was tried:** small enough for a T4, with a tokenizer shared with a larger teacher.
 - **How:** the M0 spike (`m0_spike.py`), then the T4 probe (`fp16_probe.py`); both in git at a1e7c6a.
@@ -541,6 +695,13 @@ T4; "works" means a check confirmed what it should do.
   (peak 6,444).
 
 ### F4 · RadGraph-XL as the reward scorer · failed 2026-12-09
+
+```text
+one T4: 15 GB
+[ writer + LoRA ][ CheXbert ][ RadGraph-XL ............... ]   full before step 1, twice
+[ writer + LoRA ][ CheXbert ][ RadGraph base ]                 fits: the default since 708409d
+```
+
 - **What:** the larger of the `radgraph` package's two models.
 - **Why it was tried:** not recorded; it is the larger model.
 - **How:** the reward scorer's model choice. It is now `Scorer`, with `model_type="radgraph"` (the base model).
@@ -551,6 +712,14 @@ T4; "works" means a check confirmed what it should do.
   and the canary runs in fp16 with a batch of two.
 
 ### F5 · METEOR inside the bootstrap · failed 2026-12-09 to 12-14
+
+```text
+for each of 1,000 resamples:
+    BLEU-4                          fast
+    METEOR  -> a new Java process   slow, 1,000 times
+the canary: nearly all of its 476 minutes went here;  now only BLEU runs inside the loop
+```
+
 - **What:** a bootstrap interval for BLEU-4 that called the full NLG scorer, METEOR included, on every resample.
 - **Why it was tried:** v1 reported no intervals (M0); every number was to carry one.
 - **How:** the evaluation's bootstrap, 1,000 resamples.
@@ -560,6 +729,14 @@ T4; "works" means a check confirmed what it should do.
 - **Lesson:** never run a heavy scorer inside the bootstrap loop. Since a1e7c6a the bootstrap computes BLEU only.
 
 ### F6 · DARA as first coded · failed without an error, found 2026-12-14
+
+```text
+a group where only the rare term varies (DARA weight w, say 3):
+    mixed       = w * z_rare
+    / its std   = (w * z_rare) / w  =  z_rare        the weight is gone: DARA == GDPO
+fix: normalise the mix once over the batch; no division by the group's spread after it
+```
+
 - **What:** DARA's density-aware weights for mixing reward terms.
 - **Why it was tried:** to keep a rarely active reward term from being drowned by the frequent ones.
 - **How:** the reward mix, followed by the group-normalised advantage step.
@@ -569,6 +746,14 @@ T4; "works" means a check confirmed what it should do.
 - **Lesson:** test the quantity the gradient sees. The mix is now normalised over the batch (a1e7c6a).
 
 ### F7 · Image embeddings started at N(0, 1) · failed (fp16 overflow)
+
+```text
+size of the vectors entering the writer
+word vectors             |#|
+image, N(0,1) start      |########=========================|   8 to 33 times larger: fp16 overflow
+fix: view embeddings start at 0, image tokens scaled to word-vector size
+```
+
 - **What:** the default start for the learned view embeddings.
 - **Why it was tried:** it is PyTorch's default for a new embedding table.
 - **How:** the writer's `view` embedding, added to the projected image tokens.
@@ -578,6 +763,14 @@ T4; "works" means a check confirmed what it should do.
 - **Lesson:** view embeddings start at zero, and image tokens are scaled to word-vector size (M2, M4).
 
 ### F8 · The omission-aware probe as the default (E3) · failed at canary size
+
+```text
+validation AUROC          canary 2   canary 3
+plain probe                 0.718      0.706     <- better, twice
+omission-aware probe        0.547      0.560
+now: both are trained, and validation picks
+```
+
 - **What:** see M20. An unmentioned finding is treated as unknown, not absent.
 - **Why it was tried:** reading silence as "absent" teaches the probe to deny findings nobody wrote about.
 - **How:** `train_probe(omission=True)`, which masks unmentioned findings out of the loss.
@@ -588,6 +781,13 @@ T4; "works" means a check confirmed what it should do.
   run).
 
 ### F9 · An unseeded probe · reproducibility failure, found 2026-12-15
+
+```text
+same data -> probe (no seed) -> label words A -> SFT and RL rows A
+same data -> probe (no seed) -> label words B -> SFT and RL rows B      A != B
+fix: seed_all(0) before each probe fit
+```
+
 - **What:** the findings probe trained without a fixed seed.
 - **Why:** an oversight: SFT, the teacher and every variant were seeded, the probe was not.
 - **How:** `train_probe`'s initialisation and batch order drew from whatever random state came before.
@@ -597,6 +797,13 @@ T4; "works" means a check confirmed what it should do.
 - **Lesson:** seed every trained component (`seed_all(0)` before each probe fit).
 
 ### F10 · DAPO's overlong filtering · rejected 2026-12-15
+
+```text
+a sample cut off at MAX_NEW: usually a repetition loop
+  DAPO's filter   drop it from the loss  -> the loop is never penalised   (rejected)
+  v2              keep it: the guard penalises it, the log counts it (truncated)
+```
+
 - **What:** DAPO leaves cut-off samples out of the loss.
 - **How it would enter:** a mask in `policy_loss`; `dapo` keeps cut-off samples, and the log counts them
   (`truncated`).
@@ -605,6 +812,12 @@ T4; "works" means a check confirmed what it should do.
   Masking it would hide the failure (X14; METHODS §12).
 
 ### F11 · PiSSA initialisation of LoRA · rejected 2026-12-14
+
+```text
+LoRA    W unchanged          + B.A    adapter off -> the SFT model: the KL reference (M15)
+PiSSA   W minus its top part   + B.A    adapter off -> not the SFT model: no reference
+```
+
 - **What:** start LoRA from the weights' principal singular vectors, and subtract them from the base.
 - **Why it was considered:** its paper reports it beating LoRA on 12 models under identical setups (R520).
 - **Who, when, where:** PiSSA (R520, 2404.02948); weighed 2026-12-14 (EXPERIMENTS §4).
@@ -612,6 +825,13 @@ T4; "works" means a check confirmed what it should do.
   (M15). Its card also notes a collapse under RL with verifiable rewards (arXiv 2610.09122).
 
 ### F12 · 2–4B writers and MoE adapters · dropped 2026-12-08
+
+```text
+one T4: 15 GB, no bf16
+  0.6B writer + LoRA, RL and the scorers     the study's setting: sub-1B, free hardware
+  2-4B writer + MoE adapters                 dropped 2026-12-08
+```
+
 - **What:** a 2–4B writer, with mixture-of-experts (MoE) adapters.
 - **Why it was considered:** not recorded beyond the dropped-directions table (EXPERIMENTS §5).
 - **Who, when, where:** dropped on 2026-12-08, when the study moved to free Kaggle T4s.

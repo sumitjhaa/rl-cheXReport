@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 290" width="840" height="290" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="840" height="290" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M17 · Test-time compute: best-of-n, and a beam guided by the value head</text>
+<text x="204" y="52" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="bold">best-of-n (n = 8)</text>
+<rect x="22" y="92" width="52" height="52" rx="3" fill="#111827" stroke="none" stroke-width="1"/><ellipse cx="48" cy="120.6" rx="21.84" ry="21.84" fill="#6b7280"/><ellipse cx="39.16" cy="118" rx="6.76" ry="14.04" fill="#1f2937"/><ellipse cx="56.84" cy="118" rx="6.76" ry="14.04" fill="#1f2937"/><ellipse cx="51.64" cy="126.32" rx="6.24" ry="5.2" fill="#d1d5db"/>
+<line x1="78" y1="118" x2="90" y2="118" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="94" y="76" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="112" y="93.0975" font-size="10.5" fill="#111827" text-anchor="middle">r1</text>
+<rect x="136" y="76" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="154" y="93.0975" font-size="10.5" fill="#111827" text-anchor="middle">r2</text>
+<rect x="178" y="76" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="196" y="93.0975" font-size="10.5" fill="#111827" text-anchor="middle">r3</text>
+<rect x="220" y="76" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="238" y="93.0975" font-size="10.5" fill="#111827" text-anchor="middle">r4</text>
+<rect x="94" y="114" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="112" y="131.097" font-size="10.5" fill="#111827" text-anchor="middle">r5</text>
+<rect x="136" y="114" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="154" y="131.097" font-size="10.5" fill="#111827" text-anchor="middle">r6</text>
+<rect x="178" y="114" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="196" y="131.097" font-size="10.5" fill="#111827" text-anchor="middle">r7</text>
+<rect x="220" y="114" width="36" height="28" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/><text x="238" y="131.097" font-size="10.5" fill="#111827" text-anchor="middle">r8</text>
+<line x1="260" y1="118" x2="278" y2="118" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<text x="284" y="86" font-size="11.5" fill="#111827" text-anchor="start" font-weight="bold">pick one by:</text>
+<text x="284" y="104" font-size="11" fill="#374151" text-anchor="start">• the value head</text><text x="284" y="117.75" font-size="11" fill="#374151" text-anchor="start">• consensus: the one</text><text x="284" y="131.5" font-size="11" fill="#374151" text-anchor="start">   most like the rest</text><text x="284" y="145.25" font-size="11" fill="#374151" text-anchor="start">• mean log-prob</text>
+<text x="204" y="250" font-size="10.5" fill="#6b7280" text-anchor="middle">8 samples per study, one kept; beam and best-of-n</text><text x="204" y="263.125" font-size="10.5" fill="#6b7280" text-anchor="middle">are compared at the tokens each spends</text>
+<line x1="416" y1="44" x2="416" y2="262" stroke="#e5e7eb" stroke-width="1"/>
+<text x="627" y="52" font-size="12.5" fill="#111827" text-anchor="middle" font-weight="bold">value-guided beam (k = 2, m = 4)</text>
+<circle cx="452" cy="131" r="7" fill="#e5e7eb" stroke="#6b7280" stroke-width="1.5"/>
+<text x="452" y="154" font-size="10" fill="#6b7280" text-anchor="middle">start</text>
+<line x1="459" y1="127" x2="504" y2="99" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<line x1="459" y1="135" x2="504" y2="163" stroke="#374151" stroke-width="1.5" marker-end="url(#a0)"/>
+<rect x="506" y="84" width="48" height="24" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="530" y="99.245" font-size="11" fill="#111827" text-anchor="middle">A</text>
+<rect x="506" y="152" width="48" height="24" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="530" y="167.245" font-size="11" fill="#111827" text-anchor="middle">B</text>
+<line x1="554" y1="96" x2="616" y2="71" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="62" width="44" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="668" y="75" font-size="10.5" fill="#6b7280" text-anchor="start">0.61</text>
+<line x1="554" y1="96" x2="616" y2="93" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="84" width="44" height="18" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="668" y="97" font-size="10.5" fill="#15803d" text-anchor="start" font-weight="bold">0.72</text>
+<line x1="554" y1="96" x2="616" y2="115" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="106" width="44" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="668" y="119" font-size="10.5" fill="#6b7280" text-anchor="start">0.40</text>
+<line x1="554" y1="96" x2="616" y2="137" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="128" width="44" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="668" y="141" font-size="10.5" fill="#6b7280" text-anchor="start">0.55</text>
+<line x1="554" y1="164" x2="616" y2="161" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="152" width="44" height="18" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+<text x="668" y="165" font-size="10.5" fill="#15803d" text-anchor="start" font-weight="bold">0.66</text>
+<line x1="554" y1="164" x2="616" y2="183" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="174" width="44" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="668" y="187" font-size="10.5" fill="#6b7280" text-anchor="start">0.35</text>
+<line x1="554" y1="164" x2="616" y2="205" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="196" width="44" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="668" y="209" font-size="10.5" fill="#6b7280" text-anchor="start">0.58</text>
+<line x1="554" y1="164" x2="616" y2="227" stroke="#9ca3af" stroke-width="1"/>
+<rect x="618" y="218" width="44" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5"/>
+<text x="668" y="231" font-size="10.5" fill="#6b7280" text-anchor="start">0.49</text>
+<line x1="706" y1="93" x2="770" y2="130" stroke="#15803d" stroke-width="1.5" marker-end="url(#a2)"/>
+<line x1="706" y1="161" x2="770" y2="144" stroke="#15803d" stroke-width="1.5" marker-end="url(#a2)"/>
+<rect x="772" y="124" width="46" height="28" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="795" y="141.54" font-size="12" fill="#111827" text-anchor="middle">…</text>
+<text x="795" y="172" font-size="10" fill="#6b7280" text-anchor="middle">repeat</text>
+<text x="627" y="262" font-size="10.5" fill="#6b7280" text-anchor="middle">each kept prefix gets 4 sampled next sentences;</text><text x="627" y="275.125" font-size="10.5" fill="#6b7280" text-anchor="middle">the value head keeps the best 2</text>
+</svg>

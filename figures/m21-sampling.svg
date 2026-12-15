@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 308" width="340" height="308" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4338ca"/></marker></defs>
+<rect x="0" y="0" width="340" height="308" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+<text x="14" y="26" font-size="15" fill="#111827" text-anchor="start" font-weight="bold">M21 · Which studies a step sees</text>
+<text x="16" y="58" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">uniform</text>
+<text x="16" y="73" font-size="10" fill="#6b7280" text-anchor="start">plain RL</text>
+<circle cx="122" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="140" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="158" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="176" cy="56" r="5.5" fill="#fca5a5" stroke="#b91c1c" stroke-width="1"/>
+<circle cx="194" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="212" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="230" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="248" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="266" cy="56" r="5.5" fill="#fca5a5" stroke="#b91c1c" stroke-width="1"/>
+<circle cx="284" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="302" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="320" cy="56" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<text x="16" y="112" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">abnormal</text>
+<text x="16" y="127" font-size="10" fill="#6b7280" text-anchor="start">E4: ×2 if abnormal</text>
+<circle cx="122" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="140" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="158" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="176" cy="110" r="8" fill="#fca5a5" stroke="#b91c1c" stroke-width="1"/>
+<circle cx="194" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="212" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="230" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="248" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="266" cy="110" r="8" fill="#fca5a5" stroke="#b91c1c" stroke-width="1"/>
+<circle cx="284" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="302" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="320" cy="110" r="5.5" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<text x="16" y="166" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">vcrl</text>
+<text x="16" y="181" font-size="10" fill="#6b7280" text-anchor="start">E78: reward spread</text>
+<circle cx="122" cy="164" r="2.4" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="140" cy="164" r="6.4" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="158" cy="164" r="3.2" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="176" cy="164" r="4.8" fill="#fca5a5" stroke="#b91c1c" stroke-width="1"/>
+<circle cx="194" cy="164" r="7.2" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="212" cy="164" r="2.4" fill="none" stroke="#6b7280" stroke-width="1"/>
+<circle cx="230" cy="164" r="4" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="248" cy="164" r="8" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="266" cy="164" r="3.2" fill="#fca5a5" stroke="#b91c1c" stroke-width="1"/>
+<circle cx="284" cy="164" r="5.6" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<circle cx="302" cy="164" r="2.4" fill="none" stroke="#6b7280" stroke-width="1"/>
+<circle cx="320" cy="164" r="4.8" fill="#d1d5db" stroke="#6b7280" stroke-width="1"/>
+<text x="16" y="224" font-size="12" fill="#111827" text-anchor="start" font-weight="bold">g2</text>
+<text x="16" y="239" font-size="10" fill="#6b7280" text-anchor="start">E79: 2, not 4</text>
+<text x="116" y="226" font-size="10.5" fill="#6b7280" text-anchor="start">dapo:</text>
+<text x="224" y="226" font-size="10.5" fill="#6b7280" text-anchor="start">g2:</text>
+<rect x="150" y="214" width="11" height="18" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="165" y="214" width="11" height="18" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="180" y="214" width="11" height="18" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="195" y="214" width="11" height="18" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="246" y="214" width="11" height="18" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<rect x="261" y="214" width="11" height="18" rx="2" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="170" y="262" font-size="10.5" fill="#6b7280" text-anchor="middle">dot size = the chance a study is drawn; red = abnormal;</text><text x="170" y="275.125" font-size="10.5" fill="#6b7280" text-anchor="middle">hollow = not drawn yet, so drawn first</text>
+<text x="170" y="296" font-size="10.5" fill="#111827" text-anchor="middle">g2 used 3,101 rollout tokens to dapo&#x27;s 6,671 (X15)</text>
+</svg>
