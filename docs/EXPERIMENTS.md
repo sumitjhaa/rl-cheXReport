@@ -1,16 +1,18 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X17): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X18): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
 - **Same fields in every entry:** Tried · Setup · Result · Verdict · Changed · Evidence.
-- **Verdict** is one word: *works*, *failed*, *inconclusive* or *pending*.
+- **Verdict** is one word: *works*, *failed*, *fixed*, *inconclusive* or *pending*.
 - **Evidence** names the commit or file that holds the numbers. Kaggle outputs sit in `runs/<run>/`, which git
   ignores because it holds features and weights (hundreds of MB). A number given without a file came from a
   session's own output and is marked *(session)*.
 - **After every run or check:** add an entry here, update §1, and record a new fact in the notebook's "Checked
   facts" cell.
+- **Each run's full numbers:** its report in `docs/reports/`, written by the notebook at the end of the run
+  (`scripts/run_report.py` for older runs). A method that fails also goes in METHOD_LOG §3.
 
 ## 1. Summary for the paper
 
@@ -42,7 +44,7 @@ because of it. Write the paper's implementation details, negative results and li
 
 **Open**
 - **Does RL beat SFT, continued SFT and the random reward?** No run so far could show it: at canary size (64
-  studies, 4 RL steps) every row writes normal reports and scores the floor (X13, X15). Only the full run can
+  studies, 4 RL steps) every row writes normal reports and scores the floor (X13, X15, X16). Only the full run can
   answer.
 - See §6 for the other checks still owed before the results section.
 
@@ -260,7 +262,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   - Cost: 1.5 h per variant, so about 28 GPU-hours per seed of the 17 default variants. That is three 12-h sessions
     with `RESUME_FROM`, not the "about 8 h" first estimated.
   - The facts cell was updated (ffab5f1).
-- **Evidence:** `runs/canary/` (`v2/results.json`, log).
+- **Evidence:** `runs/canary/` (`v2/results.json`, log); report [2026-12-14-canary1.md](reports/2026-12-14-canary1.md).
 
 ### X14 · 2026-12-15 · The literature checked against the code
 - **Tried:** five readers went through all 720 cards in LITERATURE.md and proposed what the notebook lacked. Every
@@ -282,7 +284,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   - **Rejected:** DAPO's overlong filtering. Here a cut-off report is usually a repetition loop, which the guard
     must still penalise.
   - **Recorded:** the cards to read in full before submission, and three gaps (LITERATURE §B, 007e2e1).
-- **Evidence:** c4a91c3; OBJECTIVE §9.19–9.29 (local).
+- **Evidence:** c4a91c3; METHOD_LOG M19–M29.
 
 ### X15 · 2026-12-15 · Canary 2: the research-extension variants
 - **Setup:**
@@ -304,7 +306,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:**
   - The probe is trained both ways, and the writer gets the one with the higher validation AUROC.
   - The analysis plan records the amendment, dated before the full run (f8f7d08).
-- **Evidence:** `runs/canary2/` (`v2/results.json`, log).
+- **Evidence:** `runs/canary2/` (`v2/results.json`, log); report [2026-12-15-canary2.md](reports/2026-12-15-canary2.md).
 
 ### X16 · 2026-12-15 · Canary 3: the methods from the literature check
 - **Setup:**
@@ -356,7 +358,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Verdict:** works for every new path; the scores are inconclusive by design. The blind-spot table is a result in
   its own right, because the scorers are not trained.
 - **Changed:** see X17.
-- **Evidence:** `runs/canary3/` (`v2/results.json`, `v2/tables/*.tex`, log).
+- **Evidence:** `runs/canary3/` (`v2/results.json`, `v2/tables/*.tex`, log); report [2026-12-15-canary3.md](reports/2026-12-15-canary3.md).
 
 ### X17 · 2026-12-15 · The probe was not seeded, so reruns differed
 - **Found:** comparing canaries 2 and 3 on identical data:
@@ -372,6 +374,31 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:** `seed_all(0)` before each probe fit, so both start from the same initialisation and batch order. GPU
   arithmetic can still differ slightly between runs; deterministic kernels are not forced.
 - **Verdict:** fixed.
+
+### X18 · 2026-12-15 · Run reports for every run, and for canaries 1–3
+- **Tried:** a dated Markdown report per run (METHOD_LOG M30). It holds when and where the run happened, its
+  settings, each row's scores, cost and finish time, observations found by fixed rules, and every results table.
+- **Setup:**
+  - The notebook writes `report_<run>_<UTC time>.md` beside `results.json` at the end of each session.
+  - A smoke run on the Mac (`RUN=smoke`, `VARIANTS=dapo,sft_more`).
+  - `scripts/run_report.py` on the three canaries' `results.json` and Kaggle logs.
+- **Result:**
+  - The smoke run wrote its report, with all 14 results tables, and no traceback.
+  - Canaries 1 and 2 predate the provenance record. Their headers come from the Kaggle metadata, and each row's
+    finish time is minutes from the session's start, read from the log.
+  - What the rules found in the canaries:
+    - every trained row scores the most-common floor (0.547 example F1), except canary 1's `random_s0` at 0.542:
+      0.005 below, the rule's margin;
+    - every SFT, teacher and RL row has a 5-label F1 of 0, so its 14-label score is No Finding credit;
+    - in canary 3, 4-word loops in 44–70% of each RL row's reports, 84% of SFT's and 3% of `sft_more`'s;
+    - in canary 3, reordering sentences moves only BLEU-4 below 0.9 (0.82).
+- **Verdict:** works.
+- **Changed:**
+  - `run_report` and `observations` are in the notebook's library part.
+  - `row()` records each row's UTC finish time, and the provenance start time is UTC.
+  - The tests and the script share one loader (`notebook_namespace`), and there is one new test.
+- **Evidence:** `docs/reports/` ([canary 1](reports/2026-12-14-canary1.md), [canary 2](reports/2026-12-15-canary2.md),
+  [canary 3](reports/2026-12-15-canary3.md)).
 
 ## 3. Bugs and traps caught by checks
 

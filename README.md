@@ -14,10 +14,12 @@ There are no v2 results yet.
 
 | Read | For |
 |---|---|
-| [OBJECTIVE.md](docs/OBJECTIVE.md) | What v2 is and why: the reviewer concerns, every enhancement (E1–E79), and §9: what, why and how of each technique, the claims, the risks, the decisions |
+| [OBJECTIVE.md](docs/OBJECTIVE.md) | What v2 is and why: the reviewer concerns, every enhancement (E1–E79), the claims, the risks, the decisions |
 | [WORKFLOW.md](docs/WORKFLOW.md) | How the work is done: the loop, the run ladder, the commands, the rules, restoring removed files |
 | [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
 | [EXPERIMENTS.md](docs/EXPERIMENTS.md) | Every run, probe and check so far (numbered X01, X02, ...): what was tried, the numbers, what worked and what did not, and what changed; the source for the paper's implementation details and negative results |
+| [METHOD_LOG.md](docs/METHOD_LOG.md) | Every method, numbered M0–M30, with what, why, how, who, when, where and its check; the status of each; the methods that failed or were dropped (F1–F12) and those deferred |
+| [reports/](docs/reports/) | One dated report per run, written by the notebook (or `scripts/run_report.py` for older runs): settings, every row's scores and cost, observations by fixed rules, every results table |
 | [METHODS.md](docs/METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
 | [LITERATURE.md](docs/LITERATURE.md) | Every paper read, as cards numbered R001–R729, in eight parts. 618 cards carry a number, 631 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](data/refs.bib) |
 
@@ -25,7 +27,7 @@ There are no v2 results yet.
 1. [GLOSSARY.md](docs/GLOSSARY.md), §6 and §8 for RL.
 2. [papers/3-rl-acrgnet.md](papers/3-rl-acrgnet.md): v1, and our reproduction of it.
 3. OBJECTIVE, then METHODS, then WORKFLOW.
-4. [smallrl/chexreport_v2.ipynb](smallrl/chexreport_v2.ipynb): the whole of v2, run top to bottom; OBJECTIVE §9 explains each technique in it.
+4. [smallrl/chexreport_v2.ipynb](smallrl/chexreport_v2.ipynb): the whole of v2, run top to bottom; METHOD_LOG explains each technique in it.
 
 ## The three source papers
 
@@ -45,7 +47,7 @@ Each explanation's §9 says where the paper's code is and how it differs from th
 ## Code files (numbered)
 
 Every code and data file, with its serial number. v2 is one notebook (C28); each technique in it is explained in
-OBJECTIVE §9 and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFLOW §4.
+METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFLOW §4.
 
 | No. | File | Job |
 |---|---|---|
