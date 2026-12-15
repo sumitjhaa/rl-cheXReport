@@ -19,10 +19,10 @@ Tick an item when it is done and record the result where the pointer says.
 - [ ] **Seed 0's results:** its report, and the comparison table:
       `python3 scripts/comparison_table.py <last session>/v2/results.json docs/reports/comparison.md`.
 
-## 2. Needs you
+## 2. Needs me
 
 - [ ] Accept MedGemma's licence on Kaggle (google/medgemma), before 2026-12-19 to score it in session 3.
-- [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with Yogesh sir as your
+- [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with Yogesh sir as my
       reference (E2, OBJECTIVE §8.1, DATASETS.md). Free, but credentialed rather than open: a course, a reference,
       an approval and a signed data use agreement per person. The data stays on institutional hardware.
 - [ ] Ask Yogesh sir for compute. Estimates of 2026-12-15, to tighten after session 1: the rest of the IU X-Ray
@@ -34,7 +34,7 @@ Tick an item when it is done and record the result where the pointer says.
 - [ ] Decide on the external test: email ReXrank, or CheXpert Plus (E53, OBJECTIVE §8.2).
 - [ ] Decide on a PRISMA 2020 systematic review as a separate paper (OBJECTIVE §8.3).
 - [ ] Decide whether to build the four Should items in §3.
-- [ ] Get the full text of LHR-RFL (IEEE TMI 2025) and FiR-rad (IEEE TMI 2026) through your university library,
+- [ ] Get the full text of LHR-RFL (IEEE TMI 2025) and FiR-rad (IEEE TMI 2026) through my university library,
       to quote their IU X-Ray rows (`data/quoted_iu_xray.json`; they were not readable here).
 - [ ] `docs/at-a-glance.md` is not in git and repeats EXPERIMENTS §1: commit it or delete it.
 
