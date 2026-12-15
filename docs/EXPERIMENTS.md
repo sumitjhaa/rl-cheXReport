@@ -551,8 +551,14 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Tried:** the new MedGemma runner (`reproduce/baselines.py`, `ONLY=medgemma`): Kaggle's `keras/medgemma` copy
   (X26) through KerasHub with the torch backend, float32, both views and the indication in Gemma's chat format.
 - **Setup:** kernel `baselines-medgemma` version 1, `LIMIT=3 GPU=0` (no GPU quota).
-- **Result:** pending. Unchecked before the run: KerasHub's input format for two images in one prompt, and how its
-  output text separates the prompt from the answer (the runner prints both for the first 3 studies).
+- **Result:**
+  - Attempt 1 failed in its first minute: a batch session cannot download a model that is not attached ("New
+    Models cannot be attached in non-interactive sessions"). Unrelated, and harmless here: upgrading keras-hub to
+    0.34.1 breaks Kaggle's keras-nlp 0.26.0 pin, which nothing imports.
+  - Fix: `kaggle_push.py` takes `MODEL_FROM=<owner/model/framework/variation/version>` and lists it in the kernel's
+    `model_sources`; the runner reads the attached copy. Attempt 2 (version 2) pending.
+  - Still unchecked: KerasHub's input format for two images in one prompt, and how its output separates the prompt
+    from the answer (the runner prints both for the first 3 studies).
 
 ## 3. Bugs and traps caught by checks
 

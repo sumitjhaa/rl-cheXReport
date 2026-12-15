@@ -48,6 +48,8 @@
 # - **Precision:** float32 on a CPU, bfloat16 on a GPU; `MEDGEMMA_DTYPE` overrides it.
 # - **Leakage:** its technical report (arXiv 2507.05201) never mentions IU X-Ray (X25).
 # - **Cost:** a GPU session (`LIMIT=n` runs the first n test studies on a CPU as a canary).
+# - **Attach the model:** `MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`. A batch session cannot
+#   download a model that is not attached (X28).
 #
 # **Kaggle:** `python scripts/kaggle_push.py script reproduce/baselines.py <slug> SPLIT_JSON=@data/iu_r2gen_split.json
 # ONLY=r2gen,r2gencmn GPU=0` (or `ONLY=chexagent`, `ONLY=medgemma`). Internet must be on. An `external_<name>.json` is written only when
@@ -142,7 +144,13 @@ import numpy as np, keras, keras_hub
 from PIL import Image
 handle, studies, dest, dtype = sys.argv[1], json.loads(open(sys.argv[2]).read()), sys.argv[3], sys.argv[4]
 print("keras", keras.__version__, "keras_hub", keras_hub.__version__, "dtype", dtype, flush=True)
-lm = keras_hub.models.Gemma3CausalLM.from_preset("kaggle://" + handle, dtype=dtype)
+import glob
+mounted = os.path.join("/kaggle/input", handle.split("/", 1)[1])     # attached by kaggle_push.py MODEL_FROM=
+if not os.path.isdir(mounted):                                       # the mount path, if Kaggle names it otherwise
+    found = [os.path.dirname(f) for f in glob.glob("/kaggle/input/**/config.json", recursive=True) if handle.split("/")[3] in f]
+    print("attached copies:", found, flush=True)
+    mounted = found[0] if found else mounted
+lm = keras_hub.models.Gemma3CausalLM.from_preset(mounted if os.path.isdir(mounted) else "kaggle://" + handle, dtype=dtype)
 lm.compile(sampler="greedy")
 turn = "<start_of_turn>model\\n"
 out = {}

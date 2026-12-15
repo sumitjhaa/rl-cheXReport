@@ -39,7 +39,7 @@ def git_commit(path=NB):
 
 
 def settings_env(settings, path):
-    """KEY=value settings as environment values, the kernels whose outputs the run reads, and whether it needs a GPU."""
+    """KEY=value settings as environment values, the kernels and models the run reads, and whether it needs a GPU."""
     env = dict(x.split("=", 1) for x in settings)
     if any(not k.isupper() or not k.replace("_", "").isalnum() for k in env):
         sys.exit(f"settings must look like KEY=value: {settings}")
@@ -53,6 +53,8 @@ def settings_env(settings, path):
     if external := env.pop("EXTERNAL_FROM", None):
         env["EXTERNAL"] = ",".join(f"/kaggle/input/{x}" for x in external.split(","))
         sources += external.split(",")
+    if models := env.pop("MODEL_FROM", None):    # Kaggle models (owner/model/framework/variation/version): a batch
+        sources += models.split(",")             # session cannot download one, it must be attached
     return env, sources, gpu
 
 
@@ -60,7 +62,8 @@ def push(out, slug, code_file, kernel_type, sources, gpu=True):
     # The title must match the slug, or Kaggle renames the kernel and the push lands somewhere else.
     meta = {"id": f"{USER}/{slug}", "title": slug, "code_file": code_file, "language": "python", "kernel_type": kernel_type,
             "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [DATASET],
-            "competition_sources": [], "kernel_sources": [f"{USER}/{x}" for x in sources]}
+            "competition_sources": [], "kernel_sources": [f"{USER}/{x}" for x in sources if "/" not in x],
+            "model_sources": [x for x in sources if "/" in x]}
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
     cmd = [str(KAGGLE) if KAGGLE.exists() else "kaggle", "kernels", "push", "-p", str(out)]
     r = subprocess.run(cmd + (["--accelerator", "NvidiaTeslaT4"] if gpu else []), capture_output=True, text=True)
