@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X18): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X19): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -399,6 +399,18 @@ unigram reward. They check that every code path runs, not that anything learns.
   - The tests and the script share one loader (`notebook_namespace`), and there is one new test.
 - **Evidence:** `docs/reports/` ([canary 1](reports/2026-12-14-canary1.md), [canary 2](reports/2026-12-15-canary2.md),
   [canary 3](reports/2026-12-15-canary3.md)).
+
+### X19 · 2026-12-15 · Full run, seed 0, session 1 of 3
+- **Tried:** the full run: all of IU-Xray on the R2Gen split, the 17 default variants, seed 0.
+- **Setup:**
+  - Kernel `chexreport-v2-full`, code of 8fc5332, `RUN=full`. SFT runs up to 8 epochs (patience 2) and the
+    teacher's SFT 4. Each variant gets 150 RL steps at B = 8 and G = 4, with validation every 30 steps.
+  - A variant starts only if it can end before 11.5 h. Sessions 2 and 3 continue with `RESUME_FROM`.
+- **Result:** pending.
+- **Verdict:** pending.
+- **Changed:** until all three sessions finish, notebook changes are additive and off by default. Training and
+  evaluation stay as they are, so every seed-0 row comes from the same code.
+- **Evidence:** `runs/full/` once downloaded.
 
 ## 3. Bugs and traps caught by checks
 
