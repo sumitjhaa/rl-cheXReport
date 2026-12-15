@@ -17,7 +17,7 @@ There are no v2 results yet.
 | [OBJECTIVE.md](docs/OBJECTIVE.md) | What v2 is and why: the reviewer concerns, every enhancement (E1–E79), and §9: what, why and how of each technique, the claims, the risks, the decisions |
 | [WORKFLOW.md](docs/WORKFLOW.md) | How the work is done: the loop, the run ladder, the commands, the rules, restoring removed files |
 | [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
-| [EXPERIMENTS.md](docs/EXPERIMENTS.md) | Every run, probe and check so far (X01–X16): what was tried, the numbers, what worked and what did not, and what changed; the source for the paper's implementation details and negative results |
+| [EXPERIMENTS.md](docs/EXPERIMENTS.md) | Every run, probe and check so far (numbered X01, X02, ...): what was tried, the numbers, what worked and what did not, and what changed; the source for the paper's implementation details and negative results |
 | [METHODS.md](docs/METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
 | [LITERATURE.md](docs/LITERATURE.md) | Every paper read, as cards numbered R001–R729, in eight parts. 618 cards carry a number, 631 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](data/refs.bib) |
 

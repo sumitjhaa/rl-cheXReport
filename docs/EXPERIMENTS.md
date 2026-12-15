@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15: what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X17): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -18,12 +18,15 @@ because of it. Write the paper's implementation details, negative results and li
 - Qwen3-0.6B-Base with LoRA trains in fp16 on a T4: activations peak at 6,444, far below fp16's 65,504 (X08).
 - Cost at the full run's batch (B = 8 studies, G = 4 samples): 32 s per RL step. Peak memory is 4.75 GB for RL,
   5.27 GB for RFT and 8.04 GB with the 1.7B teacher (X13).
-- 16 of the 19 variants in the table have run end to end on a T4 (X13, X15). Canary 3 covers the other three
-  (X16, pending).
+- All 19 variants in the table have run end to end on a T4 (X13, X15, X16).
 - 2-GRPO (G = 2) uses half the rollout tokens of G = 4 (3,101 against 6,671) and 63% of the time (X15).
 - The engine's checks hold on a T4: identical advantages for 7 objectives, the guard, the random reward and set
   distance (X10).
 - The scorers: a paraphrase gets full CheXbert credit and wrong findings get none (Mac, X06).
+- **Reward blind spots, measured with the real scorers (X16):**
+  - only CheXbert notices an invented or negated finding (0.28 and 0.32);
+  - set distance and BLEU barely move for any clinical error;
+  - no term notices a left/right swap (every score 0.92 or higher).
 - RL-ACRGNet's direction reproduces: RL beats its base and attention helps (X01).
 
 **Failed or dropped**
@@ -303,16 +306,72 @@ unigram reward. They check that every code path runs, not that anything learns.
   - The analysis plan records the amendment, dated before the full run (f8f7d08).
 - **Evidence:** `runs/canary2/` (`v2/results.json`, log).
 
-### X16 · 2026-12-15 · Canary 3: the methods from the literature check (pending)
+### X16 · 2026-12-15 · Canary 3: the methods from the literature check
 - **Setup:**
-  - Kernel `chexreport-v2-canary3`, code of c4a91c3 (provenance commit set).
-  - Rows `dapo`, `value_sentence`, `value_mc`, `sft_more`, `labeldrop` and `distill`.
-- **To check:** the first T4 run of:
-  - continued SFT, label dropout, and λ 1 against 0.9;
-  - the value head's image AUC, best-of-k and seeing by route;
-  - the metric check with the real CheXbert and RadGraph;
-  - the LaTeX export and the provenance record.
-- **Verdict:** pending.
+  - Kernel `chexreport-v2-canary3`, code of c4a91c3, sizes as in canary 1.
+  - Rows `dapo`, `value_sentence`, `value_mc`, `sft_more`, `labeldrop` and `distill`, plus the floors, the
+    template, SFT and the teacher.
+- **Result:**
+  - **Mechanics:** 46 min in all, no traceback; the only warnings were library deprecation notices.
+    - The provenance record holds commit c4a91c3, the Tesla T4, Python 3.13.16, torch 2.11.0, transformers 4.57.6,
+      peft 0.18.1, f1chexbert 0.0.2 and radgraph 0.1.18.
+    - All 16 LaTeX tables and `rl_curves.pdf` were written.
+  - **Cost:**
+    - 2.8–3.1 min and 4.75–4.77 GB per RL row;
+    - `distill` peaked at 8.04 GB, with the teacher trained before the loop;
+    - `sft_more`: 0.8 min and 5.27 GB.
+  - **Reward blind spots** (E70, the real scorers on the 64 test references). Each figure is the score of the
+    changed reference against the original, so 1 means the error went unnoticed:
+
+    | Error planted (studies changed) | Set distance | CheXbert | RadGraph | BLEU-4 |
+    |---|---|---|---|---|
+    | sentences reversed (64) | 0.998 | 0.931 | 0.923 | 0.818 |
+    | left and right swapped (13) | 0.995 | 0.991 | 0.955 | 0.915 |
+    | negations removed (55) | 0.938 | 0.315 | 0.890 | 0.860 |
+    | first sentence dropped (64) | 0.916 | 0.833 | 0.768 | 0.698 |
+    | "large right pneumothorax" added (64) | 0.957 | 0.284 | 0.880 | 0.816 |
+
+    Only CheXbert sees invented or negated findings. No term sees a left/right swap, and set distance and BLEU
+    barely move for any clinical error.
+  - **The 14-label score is all "No Finding":** every model row has CheXbert micro-F1 0.000 over the 5 main
+    findings and 0.5385 over 14. The wrong-patient floor, which uses real reports, scores 0.143 over 5.
+  - **Repetition loops (E71):**
+    - after one epoch, 84% of SFT's reports and 97% of the teacher's repeat a 4-word phrase, against 0% for real
+      reports;
+    - RL rows: 44–70%;
+    - `sft_more`: 3%.
+  - **Continued SFT (E72):** its one canary epoch lowered the validation reward from 1.321 to 1.306. It still
+    returns that epoch, because, like RL, it never returns the starting SFT weights.
+  - **Best-of-k (E74),** on 8 studies × 4 samples, per-sample CheXbert example F1: SFT 0.094 / 0.188 / 0.375 for
+    k = 1 / 2 / 4, `dapo` 0.219 / 0.396 / 0.625. Greedy decoding scores 0.547, so samples are far noisier than
+    greedy output at this size.
+  - **Seeing by route (E68) and the value head's image AUC (E69):**
+    - the writer followed 50% of swapped label words, and swapping the image alone changed nothing;
+    - both critics ranked their own image first for 34 of 64 studies (AUC 0.531), with mean gaps below 0.001;
+    - at this size none of these can separate rows.
+  - **Strata (E67):** abnormal 19, normal 45, unseen 61, seen 3. Every trained row's paired difference from SFT is
+    exactly 0, because all write the same reports.
+  - **E3 again:** the omission-aware probe scored validation AUROC 0.560, against 0.706 for the plain one. This
+    repeats X15 on a second run.
+- **Verdict:** works for every new path; the scores are inconclusive by design. The blind-spot table is a result in
+  its own right, because the scorers are not trained.
+- **Changed:** see X17.
+- **Evidence:** `runs/canary3/` (`v2/results.json`, `v2/tables/*.tex`, log).
+
+### X17 · 2026-12-15 · The probe was not seeded, so reruns differed
+- **Found:** comparing canaries 2 and 3 on identical data:
+  - the deterministic rows matched to four decimals (the floors);
+  - the probe did not: validation AUROC 0.547 against 0.560 with omission, 0.718 against 0.706 without;
+  - the template, built from the probe's labels, moved with it.
+- **Why it matters:**
+  - The probe's thresholds choose the label words, and SFT and every RL row are trained on those words. An
+    unseeded probe makes the whole pipeline differ from run to run.
+  - E3's two probes also started from different random states, so the comparison did not isolate the mask.
+- **Not the cause:** SFT's own refactor (diffed: the default path is unchanged), and the order of the cells before
+  SFT (SFT is seeded right before it trains).
+- **Changed:** `seed_all(0)` before each probe fit, so both start from the same initialisation and batch order. GPU
+  arithmetic can still differ slightly between runs; deterministic kernels are not forced.
+- **Verdict:** fixed.
 
 ## 3. Bugs and traps caught by checks
 
@@ -363,9 +422,9 @@ Bugs that have a run entry are not repeated here.
 
 - **The full run.** No canary can show learning. Its first session also measures the real time per variant (so far
   extrapolated from 4 steps).
-- **E3 on the full training split** (X15), and canary 3 (X16).
+- **E3 on the full training split:** it lost on both canaries (X15, X16).
 - **CheXbert micro-F1 over 14 labels counts No Finding.** On mostly-normal IU-Xray, a constant normal report
-  already scores 0.54 (X13). Report the 5-label micro-F1 and the abnormal stratum beside it, and compare only with
+  already scores 0.54 (X13), and canary 3's rows score 0.54 over 14 labels but 0 over the 5 main findings (X16). Report the 5-label micro-F1 and the abnormal stratum beside it, and compare only with
   papers that use the same definition.
 - **RAD-DINO and IU-Xray:** whether RAD-DINO's pretraining images exclude IU-Xray.
 - **Literature to re-check:**
@@ -382,6 +441,7 @@ Bugs that have a run entry are not repeated here.
 - **Notebook source:** the notebook is built from one source file. Edit only that, then rebuild (X12, #2).
 - **Smoke runs:** use a fresh `OUT`, or stored rows are silently reused (X12, #5).
 - **Checks:** test the quantity the gradient sees, not an intermediate (X11).
+- **Seeds:** seed every trained component, not only the ones the results table names (X17).
 - **Local-model drafts:** code and tests from the local model came back truncated or wrong. Examples: a loader that
   made one study per image row, fp32 pixels fed to an fp16 model, a test with no assertion. They were written by
   hand instead.
