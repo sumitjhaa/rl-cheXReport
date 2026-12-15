@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X28): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X29): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -597,6 +597,22 @@ unigram reward. They check that every code path runs, not that anything learns.
     4B parameters, against the T4's 15 GB), so the full run starts in bfloat16 and its first studies show the speed.
 - **Evidence:** `runs/baselines-medgemma/canary-attempt3/` (the reports, `status.json`, the Kaggle log); attempt 2's
   log in `runs/baselines-medgemma/canary-attempt2/`.
+
+### X29 · 2026-12-15 · The GitHub workflow after the pushes
+- **Tried:** the check owed in TODO §4: did the `check` workflow run after the pushes to GitHub?
+- **Setup:** `gh run list` and `gh run view --log-failed`, 2026-12-15 10:00 UTC.
+- **Result:**
+  - It ran on both pushes to `main` that day (dd695d6 at 08:37 UTC, 9de3efa at 08:42 UTC) and failed both times in
+    its first step: `actions/checkout@v4` answered "couldn't find remote ref 9de3efa13f9…", so no test ran.
+  - Cause: the repository uses SHA-256 object IDs (`git rev-parse --show-object-format`). The checkout action
+    starts a SHA-1 repository, where a 64-character commit ID is not an object ID. Reproduced locally: a SHA-1
+    `git init` then `git fetch --depth 1 origin <commit>` fails with the same message, and the same fetch into
+    `git init --object-format=sha256` checks the commit out.
+- **Verdict:** fixed, but unconfirmed on GitHub: the workflow checks out with the SHA-256 commands, and no push has
+  run it yet.
+- **Changed:** `.github/workflows/check.yml`: the checkout step is four git commands (init as SHA-256, add the
+  remote, fetch `$GITHUB_SHA`, check it out).
+- **Evidence:** runs 49499117247 and 49500037598 on GitHub; the local reproduction above.
 
 ## 3. Bugs and traps caught by checks
 
