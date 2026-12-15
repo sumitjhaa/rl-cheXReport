@@ -22,6 +22,9 @@
 #   the frontal. Attention over a single pooled vector would do nothing, which may be why the paper's attention adds
 #   little.
 # - **Split:** seeded 70/10/20 by report, R2Gen's convention. Nguyen et al.'s split files are not public.
+# - **v2's split (E51):** with `SPLIT_JSON` set to the text of `data/iu_r2gen_split.json`, the R2Gen split and the
+#   findings section only, with the views chosen as the v2 notebook chooses them. Each variant's test reports then go
+#   to `external.json`, which the notebook scores with its clinical scorers (its `EXTERNAL` setting).
 # - **Text:** findings + impression, lower-cased, punctuation removed except full stops. 1,004 words kept; at most
 #   60 tokens.
 # - **Training length:**
@@ -70,6 +73,7 @@ import torch.nn.functional as F
 SMOKE = os.environ.get("SMOKE") == "1"
 SEED = 0
 DATA_DIR = os.environ.get("IU_XRAY_DIR", "")
+SPLIT_JSON = os.environ.get("SPLIT_JSON", "")         # E51: v2's R2Gen split; empty: the seeded 70/10/20 split
 OUT_DIR = Path(os.environ.get("OUT_DIR") or ("/tmp/rl_acrgnet_smoke" if SMOKE else
                "/kaggle/working" if Path("/kaggle/working").exists() else "rl_acrgnet_out"))
 ENCODER, IMG_SIZE = "densenet121", 224
@@ -451,14 +455,15 @@ def lookahead_beam(policy, value, f1, lam, beam=BEAM) -> list[int]:
     return beams[0][0]
 
 
-def evaluate(policy, value, feats, tok, itos, lam) -> dict:
+def evaluate(policy, value, feats, tok, itos, lam) -> tuple[dict, list[str]]:
+    """Corpus scores, and the reports as text (E51: the v2 notebook scores them again with its clinical scorers)."""
     hyps = [decode(lookahead_beam(policy, value, feats[i:i + 1], lam), itos) for i in range(len(feats))]
-    return corpus_scores(hyps, [decode(t, itos) for t in tok.tolist()])
+    return corpus_scores(hyps, [decode(t, itos) for t in tok.tolist()]), [" ".join(h).replace(" .", ".") for h in hyps]
 
 
 def pick_lambda(policy, value, feats, tok, itos) -> float:
     n = min(LAMBDA_VAL_N, len(feats))
-    scores = {lam: evaluate(policy, value, feats[:n], tok[:n], itos, lam)["BLEU-4"] for lam in LAMBDAS}
+    scores = {lam: evaluate(policy, value, feats[:n], tok[:n], itos, lam)[0]["BLEU-4"] for lam in LAMBDAS}
     print("lambda -> validation BLEU-4:", {k: round(v, 4) for k, v in scores.items()})
     return max(scores, key=scores.get)
 
@@ -507,6 +512,31 @@ def load_iu_xray(root: Path) -> list[dict]:
     return studies
 
 
+def load_r2gen(root: Path, split: dict) -> tuple[list[dict], dict]:
+    """E51: v2's split. R2Gen's study ids, the findings section only, and the views as the notebook's load_iu picks
+    them: a frontal first, a lateral second. A split study without findings or images is an error."""
+    import pandas as pd
+    rep = pd.read_csv(root / "indiana_reports.csv").set_index("uid")
+    proj = pd.read_csv(root / "indiana_projections.csv")
+    files, views = {p.name: p for p in root.glob("**/*.png")}, dict(tuple(proj.groupby("uid")))
+    studies, idx = [], {}
+    for name in ("train", "val", "test"):
+        idx[name] = []
+        for uid in split[name]:
+            g, text = views.get(uid), rep["findings"].get(uid)
+            if g is None or not isinstance(text, str) or not text.strip():
+                raise ValueError(f"split study {uid} has no projections or no findings")
+            pick = lambda kind: [files[f] for f in g[g.projection == kind].filename if f in files]  # noqa: E731
+            fr, la, anyv = pick("Frontal"), pick("Lateral"), [files[f] for f in g.filename if f in files]
+            if not anyv:
+                raise ValueError(f"split study {uid}: no image file found")
+            first = (fr or la or anyv)[0]
+            idx[name].append(len(studies))
+            studies.append({"uid": int(uid), "report": " ".join(text.split()),
+                            "images": [first, next((q for q in la + fr + anyv if q != first), first)]})
+    return studies, {k: np.array(v, dtype=int) for k, v in idx.items()}
+
+
 @torch.no_grad()
 def encode_images(studies, device) -> np.ndarray:
     """Frozen ImageNet CNN + global average pooling, frontal and lateral: (N, 2, D)."""
@@ -540,19 +570,24 @@ torch.manual_seed(SEED)
 DEVICE = "cpu" if SMOKE else "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 t0 = time.time()
+split = None
 if SMOKE:
     studies, feats_np = synthetic_data()
 else:
-    studies = load_iu_xray(find_iu_xray())
+    if SPLIT_JSON:
+        studies, split = load_r2gen(find_iu_xray(), json.loads(SPLIT_JSON))
+    else:
+        studies = load_iu_xray(find_iu_xray())
     cache, uids = OUT_DIR / f"features_{ENCODER}.npz", [s["uid"] for s in studies]
     if cache.exists() and np.load(cache)["uids"].tolist() == uids:
         feats_np = np.load(cache)["feats"]
     else:
         feats_np = encode_images(studies, DEVICE)
         np.savez(cache, feats=feats_np, uids=uids)
-order = np.random.default_rng(SEED).permutation(len(studies))
-n_tr, n_va = int(SPLIT[0] * len(order)), int(SPLIT[1] * len(order))
-split = {"train": order[:n_tr], "val": order[n_tr:n_tr + n_va], "test": order[n_tr + n_va:]}
+if split is None:
+    order = np.random.default_rng(SEED).permutation(len(studies))
+    n_tr, n_va = int(SPLIT[0] * len(order)), int(SPLIT[1] * len(order))
+    split = {"train": order[:n_tr], "val": order[n_tr:n_tr + n_va], "test": order[n_tr + n_va:]}
 itos = build_vocab([studies[i]["report"] for i in split["train"]])
 stoi = {w: i for i, w in enumerate(itos)}
 TOK = torch.tensor([encode(s["report"], stoi) for s in studies], device=DEVICE)
@@ -568,16 +603,17 @@ print(f"{len(studies)} studies {[len(v) for v in split.values()]}, vocabulary {l
 reward_net = fit(RewardNet(len(itos), FEATS.shape[-1]).to(DEVICE), reward_loss, data["train"], data["val"],
                  LR_REWARD, REWARD_EPOCHS, "reward network")
 variants = {"BASE+RL+attention": True} | ({"BASE+RL, no attention": False} if RUN_ABLATION else {})
-results = {}
+results, reports = {}, {}
 for name, attention in variants.items():
     policy = fit(Policy(len(itos), FEATS.shape[-1], attention).to(DEVICE), xe_loss, data["train"], data["val"],
                  LR_POLICY, XE_EPOCHS, f"writer, {name}, cross-entropy")
     value = train_value(ValueNet(len(itos), FEATS.shape[-1]).to(DEVICE), policy, reward_net, *data["train"], itos)
     if attention:
-        results["BASE"] = evaluate(policy, value, *data["test"], itos, lam=1.0)   # the supervised writer, plain beam
+        results["BASE"], reports["BASE"] = evaluate(policy, value, *data["test"], itos, lam=1.0)   # supervised, plain beam
     train_rl(policy, value, reward_net, *data["train"], itos)
     lam = pick_lambda(policy, value, *data["val"], itos)
-    results[name] = evaluate(policy, value, *data["test"], itos, lam) | {"lambda": lam}
+    scores, reports[name] = evaluate(policy, value, *data["test"], itos, lam)
+    results[name] = scores | {"lambda": lam}
     torch.save(policy.state_dict(), OUT_DIR / f"writer_{'attention' if attention else 'no_attention'}.pt")
 
 # %% [markdown]
@@ -591,7 +627,12 @@ for name, pub in PUBLISHED.items():
     for metric, value_pub in pub.items():
         if name in results:
             print(f"{name:24s} {metric:8s} {results[name][metric]:7.3f} {value_pub:7.3f}")
+ROWS = {"BASE": "v1_base", "BASE+RL, no attention": "v1_rl_no_attention", "BASE+RL+attention": "v1"}
+where = "R2Gen split, findings only" if SPLIT_JSON else "seeded 70/10/20 split, findings + impression"
+(OUT_DIR / "external.json").write_text(json.dumps({     # E51: the v2 notebook scores these as rows ext_v1, ...
+    "about": f"RL-ACRGNet (v1), our re-implementation ({where}, seed {SEED})",
+    "rows": {ROWS[k]: {str(studies[i]["uid"]): r for i, r in zip(split["test"], v)} for k, v in reports.items()}}))
 (OUT_DIR / "results.json").write_text(json.dumps({
-    "results": results, "published": PUBLISHED, "smoke": SMOKE, "encoder": ENCODER, "seed": SEED,
+    "results": results, "published": PUBLISHED, "smoke": SMOKE, "encoder": ENCODER, "seed": SEED, "split": where,
     "minutes": round((time.time() - t0) / 60, 1)}, indent=1))
 print(f"done in {(time.time() - t0) / 60:.1f} min; results in {OUT_DIR / 'results.json'}")

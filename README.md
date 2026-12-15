@@ -18,7 +18,7 @@ There are no v2 results yet.
 | [WORKFLOW.md](docs/WORKFLOW.md) | How the work is done: the loop, the run ladder, the commands, the rules, restoring removed files |
 | [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
 | [EXPERIMENTS.md](docs/EXPERIMENTS.md) | Every run, probe and check so far (numbered X01, X02, ...): what was tried, the numbers, what worked and what did not, and what changed; the source for the paper's implementation details and negative results |
-| [METHOD_LOG.md](docs/METHOD_LOG.md) | Every method, numbered M0–M30, with what, why, how, who, when, where and its check; the status of each; the methods that failed or were dropped (F1–F12) and those deferred |
+| [METHOD_LOG.md](docs/METHOD_LOG.md) | Every method, numbered M0–M31, with what, why, how, who, when, where and its check; the status of each; the methods that failed or were dropped (F1–F12) and those deferred |
 | [reports/](docs/reports/) | One dated report per run, written by the notebook (or `scripts/run_report.py` for older runs): settings, every row's scores and cost, observations by fixed rules, every results table |
 | [METHODS.md](docs/METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
 | [LITERATURE.md](docs/LITERATURE.md) | Every paper read, as cards numbered R001–R729, in eight parts. 618 cards carry a number, 631 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](data/refs.bib) |
@@ -54,20 +54,21 @@ METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFL
 | C01–C19 | *(removed 2026-12-15)* | The first engine: `smallrl/smallrl.py`, the `smallrl/v2/` package, the Kaggle helpers, the T4 probes, the tests and the split file. The code was folded into C28; the watch script and the split came back as C30 and C32, and the tests as C31. Git history keeps the rest (last in commit a1e7c6a). The numbers are not reused |
 | **C20** | `reproduce/multifusionnet.py` | Paper 1 rebuilt (Keras) |
 | **C21** | `reproduce/cnn_o_elmnet.py` | Paper 2 rebuilt: frozen CNN features, ELM, ICA search |
-| **C22** | `reproduce/rl_acrgnet.py` | Paper 3 rebuilt; v2's baseline (ladder rung L0) |
+| **C22** | `reproduce/rl_acrgnet.py` | Paper 3 rebuilt; v2's baseline (ladder rung L0). With `SPLIT_JSON`, on v2's split, writing `external.json` for C28 to score (E51) |
 | **C23** | `reproduce/rl_acrgnet_results_iu_xray_2026-12-08.json` | Our v1 reproduction's numbers (papers/3-rl-acrgnet.md §11) |
 | **C24** | `reproduce/tests/conftest.py` | Test setup for the reproductions |
 | **C25** | `reproduce/tests/test_multifusionnet.py` | Tests for C20 (need `keras`) |
 | **C26** | `reproduce/tests/test_cnn_o_elmnet.py` | Tests for C21 |
 | **C27** | `reproduce/tests/test_rl_acrgnet.py` | Tests for C22, including v1's reward r₂ computed by hand |
 | **C28** | `smallrl/chexreport_v2.ipynb` | **The whole of v2, and the only file in `smallrl/`**: data (IU-Xray or any R2Gen-style annotation file), RAD-DINO features, findings probe, SFT, every RL variant (critic, sentence credit, reference in group, Clip-Cov, distillation, the RFT rival), test-time search, evaluation, the report, and the checked facts behind its settings |
-| **C29** | `scripts/kaggle_push.py` | Pushes C28 to Kaggle as a private T4 kernel: `canary` or `full` |
+| **C29** | `scripts/kaggle_push.py` | Pushes C28 to Kaggle as a private T4 kernel: `canary` or `full`; `script` pushes a reproduction (C22). `RESUME_FROM` and `EXTERNAL_FROM` attach earlier kernels' outputs |
 | **C30** | `scripts/kaggle_watch.sh` | Watches a Kaggle kernel and prints only status changes |
-| **C31** | `scripts/test_notebook.py` | `pytest scripts/`: the RL maths, the loaders, the floors and the evaluation in C28 against hand-computed values (56 tests, seconds, CPU) |
+| **C31** | `scripts/test_notebook.py` | `pytest scripts/`: the RL maths, the loaders, the floors and the evaluation in C28 against hand-computed values (59 tests, seconds, CPU) |
 | **C32** | `data/iu_r2gen_split.json` | IU-Xray's R2Gen split, 2,069 / 296 / 590 studies (C28 embeds the same split; C31 checks they match) |
 | **C33** | `data/refs.bib` | The BibTeX of every cited paper |
 | **C34** | `gate.sh` | The checks every change passes: ruff on C28 and `scripts/`, then C31. `PYTHON=` picks the interpreter |
 | **C35** | `.github/workflows/check.yml` | Runs C34 on GitHub for every push and pull request (CPU, no data, no secrets) |
+| **C36** | `scripts/run_report.py` | Writes C28's run report for a finished run, from its `results.json` and Kaggle log (`docs/reports/`) |
 
 - **Adding a file.** A new file takes the next free number, C36 onward. A number never changes.
 - **Why the files are not renamed with numbers.** Python cannot import a module whose name starts with a digit.

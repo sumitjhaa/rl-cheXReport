@@ -77,6 +77,10 @@ python scripts/kaggle_push.py canary                                # a private 
 python scripts/kaggle_push.py full                                  # all of IU-Xray: ~1.5 h per variant, so the
                                                                     # default list needs 3 sessions (~28 GPU-h)
 python scripts/kaggle_push.py full part2 RESUME_FROM=chexreport-v2-full  # the next session keeps the finished rows
+python scripts/kaggle_push.py full part3 RESUME_FROM=chexreport-v2-full-part2 EXTERNAL_FROM=rl-acrgnet-r2gen
+                                                                    # ...and scores other kernels' reports (E51)
+python scripts/kaggle_push.py script reproduce/rl_acrgnet.py rl-acrgnet-r2gen SPLIT_JSON=@data/iu_r2gen_split.json
+                                                                    # v1 on v2's split; writes external.json
 scripts/kaggle_watch.sh sumitjha57/chexreport-v2-canary 120         # prints status changes only
 kaggle quota                                                        # hours left this week
 kaggle kernels output sumitjha57/chexreport-v2-canary -p runs/canary  # results.json, results.csv, rl_curves.png
