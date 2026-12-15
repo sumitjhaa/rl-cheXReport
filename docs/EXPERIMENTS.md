@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X20): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X21): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -429,6 +429,16 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Verdict:** works.
 - **Changed:** M31. The reproduction's `evaluate` also returns the reports; its two test calls were updated.
 - **Evidence:** the commit, and the tests named in M31.
+
+### X21 · 2026-12-15 · v1 reproduced on v2's split (E51)
+- **Tried:** v1 (our re-implementation, X01) on the R2Gen split with findings only, so that v2 and v1 share a
+  split (Done-means criterion 2).
+- **Setup:** kernel `rl-acrgnet-r2gen`, code of 08dd189, `SPLIT_JSON` from `data/iu_r2gen_split.json`. It runs on a
+  T4 beside the full run's first session: Kaggle ran both at once.
+- **Result:** pending. The full run's next session scores its `external.json` as rows `ext_v1`, `ext_v1_base` and
+  `ext_v1_rl_no_attention` (`EXTERNAL_FROM=rl-acrgnet-r2gen`).
+- **Verdict:** pending.
+- **Evidence:** `runs/rl-acrgnet-r2gen/` once downloaded.
 
 ## 3. Bugs and traps caught by checks
 
