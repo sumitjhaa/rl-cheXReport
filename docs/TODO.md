@@ -6,7 +6,7 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-15 15:07 IST (09:37 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-15 15:50 IST (10:20 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
@@ -26,7 +26,10 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] **Full run, session 1** (X19): ends by 2026-12-15 17:40 UTC. Download to `runs/`, write its report
       (`scripts/run_report.py`), log X19, and re-estimate a seed's cost from its real times per row.
 - [ ] **R2Gen and R2GenCMN, attempt 2** (X23, on a CPU): download and log; fix and re-run if it failed.
-- [ ] **Session 2**, when session 1 ends: `python3 scripts/kaggle_push.py full chexreport-v2-full-part2
+- [ ] **Session 2**, when session 1 ends. First, where session 1's output is mounted (a CPU minute, X31):
+      `python3 scripts/kaggle_push.py script scripts/kaggle_inputs_probe.py input-layout-probe GPU=0
+      RESUME_FROM=chexreport-v2-full`. Then
+      `python3 scripts/kaggle_push.py full chexreport-v2-full-part2
       RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent` (add `baselines-r2gen` if
       X23 wrote its files). About 12 GPU-hours, the rest of this week's quota.
 - [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
@@ -54,8 +57,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] Decide whether to build the four Should items in §3.
 - [ ] Get the full text of LHR-RFL (IEEE TMI 2025) and FiR-rad (IEEE TMI 2026) through my university library,
       to quote their IU X-Ray rows (`data/quoted_iu_xray.json`; they were not readable here).
-- [ ] Push the local commits on `smallrl-study` (or merge them into `main`) when I want them on GitHub: the
-      workflow's checkout fix (X29) is confirmed only by the first run after a push.
 
 ## 3. Code not built
 
@@ -89,16 +90,13 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] E53: an external test (ReXrank or CheXpert Plus); see §2.
 - [ ] E59: lesion-aware token selection or detector regions.
 
-**Only off Kaggle** (on Yogesh sir's machine)
-- [ ] A time-budget setting: the notebook stops itself at 11.5 hours, Kaggle's limit.
+**Only off Kaggle** (on Yogesh sir's machine; set `HOURS` above Kaggle's 11.5 there)
 - [ ] MIMIC-CXR: a smoke run on a slice (`MAX_STUDIES`) once access comes; the loader exists but has never run at
       that size.
 
 ## 4. Checks owed before writing the results
 
 - [ ] E3, the omission-aware probe, on the full training split: it lost on both canaries (X15, X16).
-- [ ] CheXbert micro-F1 over 14 labels counts No Finding: a constant normal report scores 0.54 (X13). Report the
-      5-label micro-F1 and the abnormal stratum beside it, and compare only with papers that use the same definition.
 - [ ] A wide novelty search for value-guided decoding (E24, E34); one more search found none (X25).
 - [ ] Re-read the ReXrank rows (the IU X-Ray rows were re-read in X25).
 - [ ] Read in full the cards LITERATURE §B lists.
@@ -110,4 +108,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 - [ ] E56: drop the Grad-CAM region tags (IU X-Ray has no boxes to test them against).
 - [ ] E57: the introduction: the task, then v1's three limits.
+- [ ] Compare clinical F1 only with papers that define it as I do: my 14-label micro-F1 counts No Finding (X13); the
+      comparison table prints the 5-label F1 and the abnormal studies beside it (X31).
 - [ ] Every number from the E54 script; nothing typed by hand.

@@ -622,16 +622,19 @@ T4; "works" means a check confirmed what it should do.
   - `scripts/comparison_table.py` puts a run's measured rows above the rows quoted from papers
     (`data/quoted_iu_xray.json`). Quoted rows are split by setting: R2Gen's 7:1:2 split (METransformer, KiUT,
     DART), or not, and not comparable (v1 as published, MPO, MRG-R1, RA-RRG). Each number was found in the table the
-    file names (2026-12-15).
+    file names (2026-12-15). Beside CheXbert's 14-label F1 it shows the 5-label F1 and the example F1 on abnormal
+    studies, from the masks the notebook saves as `strata`: a constant normal report gets 0.54 on 14 labels (X13).
   - A later session of the notebook attaches that output with `EXTERNAL_FROM=<slug>`. The driver scores it after
     the variants, within the time budget. A file that misses a test study is an error, and so is a
-    folder that is not there (X30).
+    folder that is not there (X30). Kaggle mounts an attached kernel at `/kaggle/input/notebooks/<owner>/<slug>`
+    or at `/kaggle/input/<slug>`; `mounted()` takes the one that is there (X31).
 - **Who, when, where:** added 2026-12-15 for E51 and Done-means criterion 2; IU-Xray on Kaggle T4s.
 - **Check:** `test_load_iu_picks_views_and_keeps_the_split` (v1, the baselines and v2 read the same studies, text
   and images); `test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip`;
   `test_external_reports_come_in_test_order_and_must_cover_the_test_set`;
   `test_comparison_table_keeps_measured_and_quoted_rows_apart`; `test_quoted_rows_name_their_source_and_setting`;
-  `test_medgemma_text_keeps_the_findings_section_only`; the smoke runs of X20; the Kaggle runs X22–X28.
+  `test_medgemma_text_keeps_the_findings_section_only`; `test_mounted_tries_both_kaggle_layouts`; the smoke runs
+  of X20 and X31; the Kaggle runs X22–X28 and the probes of X30 and X31.
 
 <br clear="right">
 

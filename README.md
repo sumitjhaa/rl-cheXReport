@@ -73,8 +73,9 @@ METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFL
 | **C37** | `reproduce/baselines.py` | Released models on v2's test split: R2Gen and R2GenCMN (the authors' code at pinned commits, their IU X-Ray models), and CheXagent-2-3b and MedGemma 1.5 4B zero-shot; writes `external_*.json` for C28 to score (E51) |
 | **C38** | `scripts/comparison_table.py` | The comparison table: a run's measured rows, then the rows quoted from papers in `data/quoted_iu_xray.json` (each with its table), split by setting (E51) |
 | **C39** | `scripts/method_figures.py` | The pictures in `docs/METHOD_LOG.md`: one SVG per method, `figures/m<nn>-<name>.svg` (standard library only) |
+| **C40** | `scripts/kaggle_inputs_probe.py` | Pushed by C29 on a CPU before a session that resumes: prints where Kaggle mounted the kernels `RESUME` and `EXTERNAL` name (X31) |
 
-- **Adding a file.** A new file takes the next free number, C40 onward. A number never changes.
+- **Adding a file.** A new file takes the next free number, C41 onward. A number never changes.
 - **Why the files are not renamed with numbers.** Python cannot import a module whose name starts with a digit.
 
 ## Map
