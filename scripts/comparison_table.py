@@ -12,19 +12,26 @@ import sys
 import tempfile
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_notebook import notebook_namespace  # noqa: E402
 
 QUOTED = Path(__file__).resolve().parent.parent / "data" / "quoted_iu_xray.json"
-COLS = ["BLEU-1", "BLEU-4", "METEOR", "ROUGE-L", "CIDEr", "CheXbert-F1-micro-14", "RadGraph-F1-partial"]
+COLS = ["BLEU-1", "BLEU-4", "METEOR", "ROUGE-L", "CIDEr", "CheXbert-F1-micro-14", "CheXbert-F1-micro-5",
+        "CheXbert-example-F1-abnormal", "RadGraph-F1-partial"]   # X13: a constant normal report gets 0.54 on 14 labels
 
 
 def tables(R, quoted):
     """[(caption, DataFrame)]: the measured rows, then the quoted rows on R2Gen's split, then the others."""
-    measured = {n: r["metrics"] for n, r in R.items() if isinstance(r, dict) and "metrics" in r}
-    out = [("Measured on v2's test split, one scorer", pd.DataFrame.from_dict(measured, orient="index").reindex(columns=COLS))]
+    ab = np.array(R.get("strata", {}).get("abnormal", []), dtype=bool)   # references with any of the 12 pathologies
+    measured = {n: {**r["metrics"], "CheXbert-example-F1-abnormal":
+                    float(np.mean(np.array(r["per_study"]["example_f1"])[ab])) if ab.any() else np.nan}
+                for n, r in R.items() if isinstance(r, dict) and "metrics" in r}
+    caption = "Measured on v2's test split, one scorer" + (f"; abnormal: the {ab.sum()} studies whose reference has any "
+                                                            "of the 12 pathologies" if ab.any() else "")
+    out = [(caption, pd.DataFrame.from_dict(measured, orient="index").reindex(columns=COLS))]
     for same, caption in ((True, "Quoted, R2Gen's 7:1:2 split"), (False, "Quoted, another setting: not comparable")):
         rows = {q["method"]: {**{k: v / q.get("scale", 1) for k, v in q["metrics"].items()},
                               "also reported": q.get("also", ""), "setting": q["setting"], "source": f"{q['paper']}, {q['table']}"}

@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X30): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X31): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -627,13 +627,60 @@ unigram reward. They check that every code path runs, not that anything learns.
     `/kaggle/input/datasets/raddar/chest-xrays-indiana-university/`.
   - So session 2 as planned would have stopped where the notebook copies `RESUME` (FileNotFoundError), and an
     `EXTERNAL` folder that is not there yields no files: the external rows would have been skipped without an error.
-- **Verdict:** fixed (the probe's paths; the next session that resumes will confirm them).
+- **Verdict:** fixed in part: X31 found a second place, `/kaggle/input/<slug>`, used for earlier kernels.
 - **Changed:**
   - `kaggle_push.py` builds both paths from `/kaggle/input/notebooks/<owner>/` (`INPUTS`).
   - `external_reports` raises when a folder is not there. It runs only with `EXTERNAL` set, so no row that session 1
     trained changes. Tests updated.
   - The notebook's "Checked facts" record the mount layout.
 - **Evidence:** the probe's log (`input-layout-probe`, version 1 on Kaggle).
+
+### X31 · 2026-12-15 · Session 2's path before it runs: two more probes and three smoke runs
+- **Tried:** what can be checked now, at no GPU cost, of the next GPU steps: where session 2 finds session 1's
+  output, and the code added today (the time budget as a setting; the abnormal stratum in the comparison table, X13).
+- **Setup:**
+  - Kernel `input-layout-probe`, versions 2 and 3, CPU sessions of about a minute: `RESUME_FROM=chexreport-v2-canary3`
+    (a notebook kernel, as session 1 is), with the two script kernels and then `smallrl-probe-t4` as
+    `EXTERNAL_FROM`. Version 3 lists all of `/kaggle/input`.
+  - Three local smoke runs (`RUN=smoke`, the notebook's code cells run as a script, in a scratch venv with the
+    notebook's pins: torch 2.15.0, transformers 4.57.6, peft 0.18.1):
+    - A: a fresh run, `VARIANTS=dapo`, with one hand-made external file for the 4 synthetic test studies;
+    - B: resumed from A, `VARIANTS=dapo,sum`, a second external file, `HOURS=0.00001`;
+    - C: resumed from B with the default budget.
+  - The gate under the same pins.
+- **Result:**
+  - Kaggle mounts attached kernels in two places:
+    - `rl-acrgnet-r2gen` and `baselines-chexagent` (last run 05:49 and 07:23 UTC) at
+      `/kaggle/input/notebooks/sumitjha57/<slug>/`;
+    - `chexreport-v2-canary3` (03:10 UTC) and `smallrl-probe-t4` (2026-12-09) at `/kaggle/input/<slug>/`, with
+      `v2/results.json` inside.
+    - Session 1 (`chexreport-v2-full`) was pushed at 05:36 UTC, between them, so these do not say where its
+      output will be. With X30's fix alone, session 2 would still have stopped if it is in the older place.
+  - Session 2's two external files hold all 590 test studies of the notebook's split (string uids, none empty),
+    and the split built into the notebook has the same three sets as `data/iu_r2gen_split.json`.
+  - Smoke A: 46 s, no traceback. `ext_copy` was scored, and `results.json` holds the strata masks. In the
+    comparison table, the most-common floor, SFT and `dapo_s0` score 0.500 on the 14-label F1, and 0.000 on the
+    5-label F1 and on abnormal studies.
+  - Smoke B: "time budget reached; skipping sum_s0", and the new external row was not scored. The report still ran.
+  - Smoke C: trained `sum_s0` and scored the new external row; `ext_copy` was kept, not rescored. The provenance
+    lists three sessions.
+  - The gate: 66 passed, under those pins and under `~/.venvs/lm`.
+- **Verdict:** works. Where session 1's output is mounted is still to be seen: a one-minute CPU probe before
+  session 2.
+- **Changed:**
+  - The notebook's `mounted()` uses `/kaggle/input/<slug>` when `/kaggle/input/notebooks/<owner>/<slug>` is not
+    there, for `RESUME` and for `EXTERNAL`.
+  - `HOURS` (default 11.5) replaces the two hard-coded 11.5 h limits; off Kaggle, set it higher.
+  - The report saves the strata masks as `strata` in `results.json`. `scripts/comparison_table.py` adds
+    `CheXbert-F1-micro-5` and `CheXbert-example-F1-abnormal` beside the 14-label F1 (X13).
+  - Tests: `test_mounted_tries_both_kaggle_layouts`; the comparison-table test covers the abnormal column.
+  - The notebook's checked facts record both places; X30's verdict points here.
+  - `scripts/kaggle_inputs_probe.py` (C40) is the probe, kept for sessions 2 and 3. Its first run (version 4 of
+    the kernel) found canary3 at `/kaggle/input/chexreport-v2-canary3/v2` and `rl-acrgnet-r2gen` under
+    `notebooks/` in the same session.
+  - No training code changed: rows that session 2 trains match session 1's.
+- **Evidence:** the probe's logs (`input-layout-probe`, versions 2–4, on Kaggle). The smoke outputs were
+  scratch files and were not kept.
 
 ## 3. Bugs and traps caught by checks
 

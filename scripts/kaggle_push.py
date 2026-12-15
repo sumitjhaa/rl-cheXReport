@@ -28,7 +28,7 @@ import tempfile
 from pathlib import Path
 
 USER, DATASET = "sumitjha57", "raddar/chest-xrays-indiana-university"
-INPUTS = f"/kaggle/input/notebooks/{USER}"   # where Kaggle mounts an attached kernel's output (probe, X30)
+INPUTS = f"/kaggle/input/notebooks/{USER}"   # attached kernels' outputs; some at /kaggle/input/<slug>: the notebook's mounted() (X31)
 ROOT = Path(__file__).resolve().parent.parent
 NB = ROOT / "smallrl" / "chexreport_v2.ipynb"
 KAGGLE = Path.home() / ".venvs" / "kaggle" / "bin" / "kaggle"

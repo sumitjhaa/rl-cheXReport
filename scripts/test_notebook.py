@@ -461,6 +461,13 @@ def test_external_reports_come_in_test_order_and_must_cover_the_test_set(nb, tmp
         nb["external_reports"](str(tmp_path / "not-mounted"), test)
 
 
+def test_mounted_tries_both_kaggle_layouts(nb, tmp_path, monkeypatch):
+    new, old = "/kaggle/input/notebooks/u/run/v2", Path("/kaggle/input/run/v2")
+    assert nb["mounted"](new) == Path(new) and nb["mounted"](tmp_path) == tmp_path   # nothing there: kept as set
+    monkeypatch.setattr(Path, "exists", lambda self: self == old)
+    assert nb["mounted"](new) == old                                                  # the older layout (X31)
+
+
 def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
     import subprocess
     import kaggle_push
@@ -507,13 +514,15 @@ def test_kaggle_push_fails_when_the_cli_prints_an_error(monkeypatch):
 
 def test_comparison_table_keeps_measured_and_quoted_rows_apart():
     import comparison_table
-    R = {"provenance": [{"run": "x"}], "sft": {"metrics": {"BLEU-4": 0.1, "CheXbert-F1-micro-14": 0.3}},
-         "ext_r2gen": {"metrics": {"BLEU-4": 0.15}, "external": "r2gen: ..."}}
+    R = {"provenance": [{"run": "x"}], "strata": {"abnormal": [True, False, True]},
+         "sft": {"metrics": {"BLEU-4": 0.1, "CheXbert-F1-micro-14": 0.3}, "per_study": {"example_f1": [0.2, 1.0, 0.4]}},
+         "ext_r2gen": {"metrics": {"BLEU-4": 0.15}, "per_study": {"example_f1": [0.0, 1.0, 0.5]}, "external": "r2gen: ..."}}
     quoted = {"rows": [{"method": "A", "paper": "p", "table": "T1", "r2gen_split": True, "setting": "s", "metrics": {"BLEU-4": 0.2}},
                        {"method": "B", "paper": "q", "table": "T2", "r2gen_split": False, "setting": "t", "scale": 100,
                         "metrics": {"BLEU-4": 6.7}, "also": "F1 30"}]}
     (_, mine), (_, same), (_, other) = comparison_table.tables(R, quoted)
     assert list(mine.index) == ["sft", "ext_r2gen"] and mine.loc["ext_r2gen", "BLEU-4"] == 0.15
+    assert mine["CheXbert-example-F1-abnormal"].tolist() == pytest.approx([0.3, 0.25])   # abnormal studies only (X13)
     assert list(same.index) == ["A"] and list(other.index) == ["B"]
     assert other.loc["B", "BLEU-4"] == pytest.approx(0.067) and other.loc["B", "also reported"] == "F1 30"
 
