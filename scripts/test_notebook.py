@@ -465,12 +465,13 @@ def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
     monkeypatch.setattr(kaggle_push.subprocess, "run",
                         lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "abc1234", ""))
     kaggle_push.main("script", "reproduce/rl_acrgnet.py", "rl-test", "SPLIT_JSON=@data/iu_r2gen_split.json",
-                     "EXTERNAL_FROM=a,b")
+                     "EXTERNAL_FROM=a,b", "GPU=0")
     cmd = next(c for c in calls if "push" in c)
     out = Path(cmd[cmd.index("-p") + 1])
     meta, code = json.loads((out / "kernel-metadata.json").read_text()), (out / "rl_acrgnet.py").read_text()
     shutil.rmtree(out)
     assert meta["kernel_type"] == "script" and meta["kernel_sources"] == ["sumitjha57/a", "sumitjha57/b"]
+    assert meta["enable_gpu"] is False and "--accelerator" not in cmd                  # GPU=0: a CPU session
     env = {}
     exec(code[:code.index("# %%")].replace("import os", ""), {"os": type("os", (), {"environ": env})})
     assert json.loads(env["SPLIT_JSON"])["test"][:2] == [3030, 38]
@@ -485,3 +486,12 @@ def test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip(tmp_path
     with zipfile.ZipFile(tmp_path / "packed", "w") as z:
         z.writestr("models/model_iu_xray.pth", b"weights")
     assert find(tmp_path / "packed").read_bytes() == b"weights"
+
+
+def test_kaggle_push_fails_when_the_cli_prints_an_error(monkeypatch):
+    import subprocess
+    import kaggle_push
+    said = "Kernel push error: Maximum batch GPU session count of 2 reached."      # seen 2026-12-15, with exit code 0
+    monkeypatch.setattr(kaggle_push.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, said, ""))
+    with pytest.raises(SystemExit, match="push failed"):
+        kaggle_push.main("script", "reproduce/rl_acrgnet.py", "rl-test")
