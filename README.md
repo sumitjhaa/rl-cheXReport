@@ -18,7 +18,7 @@ There are no v2 results yet.
 | [WORKFLOW.md](docs/WORKFLOW.md) | How the work is done: the loop, the run ladder, the commands, the rules, restoring removed files |
 | [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
 | [METHODS.md](docs/METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
-| [LITERATURE.md](docs/LITERATURE.md) | Every paper read, as cards numbered R001–R720, in seven parts. 616 cards carry a number, 622 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](data/refs.bib) |
+| [LITERATURE.md](docs/LITERATURE.md) | Every paper read, as cards numbered R001–R729, in eight parts. 618 cards carry a number, 631 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](data/refs.bib) |
 
 **Reading order for a new reader:**
 1. [GLOSSARY.md](docs/GLOSSARY.md), §6 and §8 for RL.
