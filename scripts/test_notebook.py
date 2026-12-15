@@ -209,7 +209,7 @@ def test_load_iu_picks_views_and_keeps_the_split(nb, tmp_path, monkeypatch):
     (tmp_path / "indiana_projections.csv").write_text("uid,filename,projection\n" +
                                                       "".join(f"{u},{n},{p}\n" for u, n, p in rows))
     (tmp_path / "indiana_reports.csv").write_text(
-        "uid,findings,impression\n1,Heart  normal.,x\n2,Lungs clear.,y\n3,No effusion.,z\n")
+        "uid,indication,findings,impression\n1,Chest  pain,Heart  normal.,x\n2,,Lungs clear.,y\n3,XXXX cough,No effusion.,z\n")
     monkeypatch.setitem(nb["CFG"], "IU_DIR", str(tmp_path))
     monkeypatch.setitem(nb, "SPLIT", _encode_split({"train": [1, 2], "val": [], "test": [3]}))
     out = nb["load_iu"]()
@@ -221,6 +221,7 @@ def test_load_iu_picks_views_and_keeps_the_split(nb, tmp_path, monkeypatch):
     assert {k: [(str(studies[i]["uid"]), studies[i]["report"], studies[i]["images"]) for i in v] for k, v in idx.items()} == want
     ann = _reproduction("baselines")["annotation"](tmp_path, {"train": [1, 2], "val": [], "test": [3]})
     assert {k: [(e["id"], e["report"], [Path(p) for p in e["image_path"]]) for e in v] for k, v in ann.items()} == want
+    assert [e["indication"] for e in ann["train"] + ann["test"]] == ["Chest pain", "", "XXXX cough"]   # chexagent's prompt
     monkeypatch.setitem(nb, "SPLIT", _encode_split({"train": [1, 4], "val": [], "test": []}))
     with pytest.raises(ValueError, match="study 4"):
         nb["load_iu"]()
@@ -486,6 +487,9 @@ def test_baselines_checkpoint_is_the_download_or_the_pth_inside_its_zip(tmp_path
     with zipfile.ZipFile(tmp_path / "packed", "w") as z:
         z.writestr("models/model_iu_xray.pth", b"weights")
     assert find(tmp_path / "packed").read_bytes() == b"weights"
+    with zipfile.ZipFile(tmp_path / "torch_zip", "w") as z:             # torch saves a checkpoint as a zip, too
+        z.writestr("archive/data.pkl", b"pickle")
+    assert find(tmp_path / "torch_zip") == tmp_path / "torch_zip"
 
 
 def test_kaggle_push_fails_when_the_cli_prints_an_error(monkeypatch):
@@ -495,3 +499,24 @@ def test_kaggle_push_fails_when_the_cli_prints_an_error(monkeypatch):
     monkeypatch.setattr(kaggle_push.subprocess, "run", lambda cmd, **kw: subprocess.CompletedProcess(cmd, 0, said, ""))
     with pytest.raises(SystemExit, match="push failed"):
         kaggle_push.main("script", "reproduce/rl_acrgnet.py", "rl-test")
+
+
+def test_comparison_table_keeps_measured_and_quoted_rows_apart():
+    import comparison_table
+    R = {"provenance": [{"run": "x"}], "sft": {"metrics": {"BLEU-4": 0.1, "CheXbert-F1-micro-14": 0.3}},
+         "ext_r2gen": {"metrics": {"BLEU-4": 0.15}, "external": "r2gen: ..."}}
+    quoted = {"rows": [{"method": "A", "paper": "p", "table": "T1", "r2gen_split": True, "setting": "s", "metrics": {"BLEU-4": 0.2}},
+                       {"method": "B", "paper": "q", "table": "T2", "r2gen_split": False, "setting": "t", "scale": 100,
+                        "metrics": {"BLEU-4": 6.7}, "also": "F1 30"}]}
+    (_, mine), (_, same), (_, other) = comparison_table.tables(R, quoted)
+    assert list(mine.index) == ["sft", "ext_r2gen"] and mine.loc["ext_r2gen", "BLEU-4"] == 0.15
+    assert list(same.index) == ["A"] and list(other.index) == ["B"]
+    assert other.loc["B", "BLEU-4"] == pytest.approx(0.067) and other.loc["B", "also reported"] == "F1 30"
+
+
+def test_quoted_rows_name_their_source_and_setting():
+    q = json.loads((ROOT / "data" / "quoted_iu_xray.json").read_text())
+    for r in q["rows"]:
+        assert {"method", "paper", "table", "r2gen_split", "setting", "metrics"} <= set(r) and isinstance(r["r2gen_split"], bool)
+        assert r["metrics"] or r.get("also"), r["method"]
+        assert all(0 < v / r.get("scale", 1) < 1 for v in r["metrics"].values()), r["method"]   # a scale slip shows here
