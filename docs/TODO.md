@@ -6,16 +6,15 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-15 13:30 IST (08:00 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-15 15:07 IST (09:37 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
-| MedGemma canary, attempt 3 (X28) | 2026-12-15, ~14:30 | the batched-input fix (attempt 2 failed on it) |
-| CheXagent, full test set (X27) | 2026-12-15, ~15:00 | its speed on a T4 (not measured) |
+| R2Gen and R2GenCMN on a CPU (X23) | 2026-12-15, by 23:30 | Kaggle's 12 h limit; running since 11:31, no log until it ends |
 | Full run, session 1 (X19) | 2026-12-15, by 23:10 | – |
-| Full run, session 2 | 2026-12-16, ~11:00 | ~13 GPU-hours left this week for its ~12 |
-| MedGemma, full test set | 2026-12-19, ~08:30 | the quota reset at 05:30; the canary |
+| Full run, session 2 | 2026-12-16, ~11:00 | ~12.3 GPU-hours left after session 1 for its ~12 (20.39 at 15:05) |
+| MedGemma, full test set | 2026-12-19, ~08:30 | the quota reset at 05:30; bfloat16's speed on a T4 (not measured) |
 | Full run, session 3 | 2026-12-19, ~20:00 | started after MedGemma |
 | **Seed 0's results and the comparison table** | **2026-12-19, evening** | session 3 |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
@@ -27,9 +26,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] **Full run, session 1** (X19): ends by 2026-12-15 17:40 UTC. Download to `runs/`, write its report
       (`scripts/run_report.py`), log X19, and re-estimate a seed's cost from its real times per row.
 - [ ] **R2Gen and R2GenCMN, attempt 2** (X23, on a CPU): download and log; fix and re-run if it failed.
-- [ ] **CheXagent on the full test set** (X27): running on the second GPU since 2026-12-15 07:23 UTC, about
-      2 hours. Download and log.
-- [ ] **MedGemma canary** (X28): 3 test studies on a CPU, attempt 3 running. Download and log; fix and re-run if it failed.
 - [ ] **Session 2**, when session 1 ends: `python3 scripts/kaggle_push.py full chexreport-v2-full-part2
       RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent` (add `baselines-r2gen` if
       X23 wrote its files). About 12 GPU-hours, the rest of this week's quota.
@@ -37,7 +33,8 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
       `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json
       ONLY=medgemma MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`.
 - [ ] **Session 3**, after the reset: `... full chexreport-v2-full-part3 RESUME_FROM=chexreport-v2-full-part2
-      EXTERNAL_FROM=baselines-medgemma` (start it when MedGemma's kernel has finished, so its rows are scored).
+      EXTERNAL_FROM=baselines-medgemma` (start it when MedGemma's kernel has finished, so its rows are scored; add
+      `baselines-r2gen` if session 2 started without it: rows already scored are skipped).
 - [ ] **Seed 0's results:** its report, and the comparison table:
       `python3 scripts/comparison_table.py <last session>/v2/results.json docs/reports/comparison.md`.
 

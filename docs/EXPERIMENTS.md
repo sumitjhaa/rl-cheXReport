@@ -31,6 +31,8 @@ because of it. Write the paper's implementation details, negative results and li
   - no term notices a left/right swap (every score 0.92 or higher).
 - RL-ACRGNet's direction reproduces: RL beats its base and attention helps (X01, and again on R2Gen's split,
   X21).
+- Zero-shot baselines: CheXagent-2-3b wrote all 590 test reports on a T4 in 1.9 h (X27); MedGemma 1.5 4B runs from
+  Kaggle's KerasHub copy (a 3-study CPU canary, X28).
 
 **Failed or dropped**
 - RL-ACRGNet's gains: BLEU-4 0.172, not its 0.276. Its METEOR is not the official one (X01). On R2Gen's split:
@@ -496,7 +498,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:** 14221a1, the environment; the pinned set resolves for Linux on Python 3.10 (`uv pip compile`, run
   locally). Then the bracketed section labels and markdown bold are removed before scoring
   (`plain_text`), so the format does not cost it BLEU; the sentences are kept as written.
-- **Evidence:** `runs/baselines-chexagent/` once downloaded.
+- **Evidence:** `runs/baselines-chexagent/canary-attempt2/`.
 
 ### X25 · 2026-12-15 · Leakage, novelty and quoted-row checks
 - **Tried:** the open checks of §6 that need no GPU: did a pretrained part see IU X-Ray, and are the quoted numbers
@@ -545,7 +547,19 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Tried:** CheXagent's zero-shot reports for all 590 test studies, after its canary (X24).
 - **Setup:** kernel `baselines-chexagent` version 3, `ONLY=chexagent`, a T4, started 07:23 UTC beside the full run's
   first session, on the GPU slot the v1 run (X21) freed. Moved ahead of session 2 so that session 2 scores it.
-- **Result:** pending.
+- **Result:**
+  - 1 h 55 min on the T4 (6,880 s, 1.9 GPU-hours): about 6 minutes to build the environment and load the model,
+    then 11 s per study.
+  - `status.json`: "ok: 590 reports". `external_chexagent.json` has one report for each of the 590 test studies,
+    with the split's ids and none empty.
+  - After its labels and bold are removed (525 raw reports had section labels, 246 had bold): 3 to 249 words, median
+    24; 343 distinct reports for 590 studies. The most common is "No significant findings." (40 studies).
+  - 2 reports repeat one sentence until the 512-token cap.
+- **Verdict:** works. Session 2 scores it as `ext_chexagent` (`EXTERNAL_FROM=...,baselines-chexagent`).
+- **Changed:** nothing. `plain_text` was extended afterwards for MedGemma (X28); re-run on the raw reports, it
+  leaves all 590 CheXagent rows as they were (checked).
+- **Evidence:** `runs/baselines-chexagent/` (`external_chexagent.json`, `chexagent_reports.json`, the Kaggle log).
+  The canary's files (X24) are in `runs/baselines-chexagent/canary-attempt2/`.
 
 ### X28 · 2026-12-15 · MedGemma 1.5 4B canary: 3 test studies on a CPU (E51)
 - **Tried:** the new MedGemma runner (`reproduce/baselines.py`, `ONLY=medgemma`): Kaggle's `keras/medgemma` copy
@@ -563,12 +577,26 @@ unigram reward. They check that every code path runs, not that anything learns.
   - Cause, read in KerasHub 0.34.1's source: `CausalLM.generate` makes a bare prompt string a batch of one but
     leaves the image array as it is, so the preprocessor took the (2, 896, 896, 3) array as 2 prompts of one image
     each and padded each to `max_images_per_prompt` = 2. Fix: images `[None]`, prompt `[prompt]`, output `[0]`.
-    Attempt 3 (version 3) pending.
-  - Still unchecked: how KerasHub's output separates the prompt from the answer (the runner prints both for the
-    first 3 studies).
-- **Verdict:** *pending* (attempt 3).
-- **Changed:** `kaggle_push.py MODEL_FROM=` (e3d2a82); the runner's batched input (this commit).
-- **Evidence:** attempt 2's log in `runs/baselines-medgemma/`.
+  - Attempt 3 (version 3, dd695d6) ran: 22 minutes on the CPU (1,345 s), the first report at 639 s, then about
+    6 minutes per study. `status.json`: "partial: 3 of 590 test studies, so no external file", as designed.
+  - KerasHub returns the prompt with the answer. The answer follows `<start_of_turn>model`, and each generation
+    stopped at `<end_of_turn>` (read in the printed text), so the runner's split is right.
+  - The three reports are one normal template: "FINDINGS: The heart size is normal. The mediastinal and hilar
+    contours are normal. The lungs are clear without focal consolidation, pleural effusion, or pneumothorax. The
+    visualized osseous structures are unremarkable. IMPRESSION: No acute cardiopulmonary process." The three
+    studies are normal in their references, so this is right for them; abnormal studies were not in the canary.
+  - Asked for findings, it also wrote an impression and a "FINDINGS:" label; the references are findings only.
+- **Verdict:** works. The full test set runs on a T4 after the quota refresh; no GPU canary this week, since
+  20.39 GPU-hours were left at 09:35 UTC and sessions 1 and 2 need about 20 of them.
+- **Changed:**
+  - `kaggle_push.py MODEL_FROM=` (e3d2a82); the runner's batched input (dd695d6).
+  - After attempt 3: `plain_text` scores only the findings section, without its label, and keeps an impression
+    alone rather than an empty report. The whole text stays in `medgemma_reports.json`. Test:
+    `test_medgemma_text_keeps_the_findings_section_only`.
+  - Still unknown: bfloat16's speed on a T4, which has no bfloat16 units. float32 does not fit (16 GB or more for
+    4B parameters, against the T4's 15 GB), so the full run starts in bfloat16 and its first studies show the speed.
+- **Evidence:** `runs/baselines-medgemma/canary-attempt3/` (the reports, `status.json`, the Kaggle log); attempt 2's
+  log in `runs/baselines-medgemma/canary-attempt2/`.
 
 ## 3. Bugs and traps caught by checks
 

@@ -526,3 +526,12 @@ def test_quoted_rows_name_their_source_and_setting():
 def test_chexagent_text_keeps_the_sentences_and_drops_the_markup():
     said = "[Breathing: Lungs] The lungs are clear. [Everything else: Mediastinal] **Calcified mediastinal lymph nodes are noted.**"
     assert _reproduction("baselines")["plain_text"](said) == "The lungs are clear. Calcified mediastinal lymph nodes are noted."
+
+
+def test_medgemma_text_keeps_the_findings_section_only():
+    plain = _reproduction("baselines")["plain_text"]
+    said = "FINDINGS:\nThe heart size is normal. The lungs are clear. IMPRESSION:\nNo acute cardiopulmonary process."
+    assert plain(said) == "The heart size is normal. The lungs are clear."
+    assert plain("IMPRESSION: No acute process. FINDINGS: Clear lungs.") == "Clear lungs."
+    assert plain("IMPRESSION: No acute process.") == "No acute process."      # never an empty report
+    assert plain("No significant findings.") == "No significant findings."  # "findings" without a colon is a word
