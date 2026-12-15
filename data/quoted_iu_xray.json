@@ -1,0 +1,35 @@
+{
+ "about": "IU X-Ray results quoted from papers for the comparison table (E51). Numbers as printed; 'scale' 100 marks a paper that prints percentages. 'r2gen_split' says whether the paper used R2Gen's 7:1:2 split of findings; rows without it are not comparable with ours.",
+ "checked": "2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs",
+ "rows": [
+  {"method": "METransformer", "paper": "Wang et al., CVPR 2023, arXiv 2304.02211", "table": "Table 1, IU-Xray block",
+   "r2gen_split": true, "setting": "R2Gen's partition (its ref [5]), 7:1:2",
+   "metrics": {"BLEU-1": 0.483, "BLEU-2": 0.322, "BLEU-3": 0.228, "BLEU-4": 0.172, "ROUGE-L": 0.380, "METEOR": 0.192, "CIDEr": 0.435}},
+  {"method": "KiUT", "paper": "Huang et al., CVPR 2023, arXiv 2306.11345", "table": "Table 1, IU-Xray block",
+   "r2gen_split": true, "setting": "studies without findings removed, then the 'widely-used' 70/10/20 split",
+   "metrics": {"BLEU-1": 0.525, "BLEU-2": 0.360, "BLEU-3": 0.251, "BLEU-4": 0.185, "METEOR": 0.242, "ROUGE-L": 0.409}},
+  {"method": "DART", "paper": "Park et al., CVPR 2025, arXiv 2504.11786", "table": "Table 1, IU X-ray (lower) section",
+   "r2gen_split": true, "setting": "7:1:2 following its refs [4, 39]",
+   "metrics": {"BLEU-1": 0.486, "BLEU-2": 0.348, "BLEU-3": 0.265, "BLEU-4": 0.208, "ROUGE-L": 0.411, "METEOR": 0.205}},
+  {"method": "RL-ACRGNet (v1, published)", "paper": "Meena, Agarwal & Arya, arXiv 2606.02035", "table": "Table I",
+   "r2gen_split": false, "setting": "Nguyen et al.'s split; v1 re-run on R2Gen's split is a measured row (ext_v1)",
+   "metrics": {"BLEU-1": 0.592, "BLEU-2": 0.447, "BLEU-3": 0.387, "BLEU-4": 0.276, "METEOR": 0.384, "ROUGE-L": 0.518}},
+  {"method": "MPO", "paper": "Xiao et al., AAAI 2025, arXiv 2412.08901", "table": "Table 3",
+   "r2gen_split": false, "setting": "findings and impression, a random 7:1:2 split; its BLEU and ROUGE-L come from different preference vectors (its Table 1)",
+   "metrics": {"BLEU-1": 0.548, "BLEU-2": 0.383, "BLEU-3": 0.278, "BLEU-4": 0.209, "METEOR": 0.224, "ROUGE-L": 0.415}},
+  {"method": "MRG-R1", "paper": "Wang et al., arXiv 2512.16145", "table": "Table I",
+   "r2gen_split": false, "setting": "70/10/20 following R2Gen (its ref [6]), but a multi-view study counts as several instances",
+   "metrics": {}, "also": "CheXbert, 14 observations, averaging not stated: P 50.86, R 52.98, F1 51.88"},
+  {"method": "RA-RRG", "paper": "arXiv 2504.07415", "table": "Table 2", "scale": 100,
+   "r2gen_split": false, "setting": "PromptMRG's IU subset: single views, normal studies cut to 10%",
+   "metrics": {"ROUGE-L": 27.2, "BLEU-1": 36.3, "BLEU-4": 6.7}, "also": "CheXbert micro-F1 36.5, macro-F1 26.6, example-F1 24.4; RadGraph F1 30.8"}
+ ],
+ "not_quoted": {
+  "MLRG (arXiv 2502.20056)": "no IU X-Ray results: MIMIC-CXR, MIMIC-ABN and Two-view CXR",
+  "OraPO (arXiv 2509.18600)": "no IU X-Ray results: CheXpert Plus and MIMIC-CXR",
+  "CXRMate-RRG24 (arXiv 2408.03500)": "no IU X-Ray row: RRG24's pooled test sets",
+  "CXRMate-ED": "not checked",
+  "LHR-RFL (IEEE TMI 2025)": "full text not readable here (IEEE Xplore); no arXiv version found",
+  "FiR-rad (IEEE TMI 2026)": "full text not readable here (PubMed, IEEE); no arXiv version found"
+ }
+}
