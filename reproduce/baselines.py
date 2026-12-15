@@ -45,7 +45,11 @@
 # - **Prompt:** Gemma's chat turns, both views as images, the study's indication (as CheXagent gets it) and a request
 #   for the findings section. Greedy decoding, at most 512 new tokens.
 # - **Images:** resized to 896 x 896, the model's input size, before KerasHub's own preprocessing.
-# - **Precision:** float32 on a CPU, bfloat16 on a GPU; `MEDGEMMA_DTYPE` overrides it.
+# - **Text:** it answers "FINDINGS: ... IMPRESSION: ..." although asked for findings (X28). Only the findings are
+#   scored, without the label, since the references are findings sections; `medgemma_reports.json` keeps the whole text.
+# - **Precision:** float32 on a CPU, bfloat16 on a GPU (float32 needs 16 GB or more for 4B parameters, more than a
+#   T4's 15 GB; the T4 has no bfloat16 units, so its speed there is not known until it runs). `MEDGEMMA_DTYPE`
+#   overrides it.
 # - **Leakage:** its technical report (arXiv 2507.05201) never mentions IU X-Ray (X25).
 # - **Cost:** a GPU session (`LIMIT=n` runs the first n test studies on a CPU as a canary).
 # - **Attach the model:** `MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`. A batch session cannot
@@ -204,8 +208,11 @@ def checkpoint(download: Path) -> Path:
 
 
 def plain_text(text: str) -> str:
-    """CheXagent's structured findings as prose: its "[Breathing: Lungs]" section labels and markdown bold removed."""
-    return " ".join(re.sub(r"\[[^\]]*\]|\*\*", " ", text).split())
+    """A zero-shot report as prose findings, the section the references hold: CheXagent's "[Breathing: Lungs]" labels
+    and markdown bold removed, and of a "FINDINGS: ... IMPRESSION: ..." report (MedGemma's) the findings only."""
+    findings = re.split(r"\bIMPRESSION:", re.split(r"\bFINDINGS:", text, flags=re.I)[-1], flags=re.I)[0]
+    clean = lambda t: " ".join(re.sub(r"\[[^\]]*\]|\*\*|\b(?:FINDINGS|IMPRESSION):", " ", t, flags=re.I).split())  # noqa: E731
+    return clean(findings) or clean(text)       # an impression alone is kept, not scored as an empty report
 
 
 def r2gen_reports(name: str, ann_path: Path, dest: Path):
