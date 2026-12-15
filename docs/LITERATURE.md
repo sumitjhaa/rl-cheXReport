@@ -148,6 +148,21 @@ CNNs, adapters · `EVAL` measurement.
 - **R720** `2602.15260` **OPD from prefixes** (2026-02) — distilling on rollout prefixes only matches full OPD at a
   fraction of the training compute.
 
+### Added 2026-12-15: the papers behind E63, E78 and E79 (R721–R729)
+
+- **R721** `2604.03128` **RLSD** (2026-04-03) — self-distillation sets each token's step size, the verifiable reward
+  its direction; the template of the notebook's `privileged` variant (E63).
+- **R722** `2510.00977` **2-GRPO** (2025-10-01) — GRPO with two rollouts per group keeps 97.6% of 16-rollout GRPO's
+  performance with 12.5% of the rollouts (`g2`, E79).
+- **R723** `2509.19803` **VCRL** (2025-09-24) — a curriculum that draws the samples whose group rewards vary most
+  (`vcrl`, E78).
+- **R724** `2607.05184` **Rethinking OPSD for thinking models** (2026-07-06) — privileged-context self-distillation
+  costs thinking models up to 17% on long traces: E63's main caveat.
+- **R725** `2608.25936` **One Symptom, Three Levers** (2026-08-26) — a review: OPSD's collapse is governed by token
+  weighting, the kind of privileged information, and the teacher's dynamics.
+- **R726–R729** — titles from search results only: PreSO, self-practice for agents, a first-principles derivation of
+  GRPO, LLM metrics of clinical significance.
+
 ### Reinforcement learning for LLMs (RL)
 
 - **R653** `2612.14890` **TRACE** (12-09) — the model drafts, then completes, on selected trajectories, so a prompt
@@ -229,7 +244,7 @@ CNNs, adapters · `EVAL` measurement.
 - **R701** `2611.23205` **QLoRA on a laptop** (11-17) — LoRA and QLoRA on an integrated GPU, 66 checked examples.
   An existence proof, not an accuracy claim.
 
-## B. What is still missing in this library (checked 2026-12-14; Part 7 counted by hand on 2026-12-15)
+## B. What is still missing in this library (checked 2026-12-14; Parts 7 and 8 counted by hand on 2026-12-15)
 
 Measured with a script over this file, so the numbers are exact for that date.
 
@@ -242,13 +257,14 @@ Measured with a script over this file, so the numbers are exact for that date.
 | 5. Other | 99 | 82 | 93 | 19 | 28 |
 | 6. New on 2026-12-14 | 10 | 10 | 10 | 0 | 0 |
 | 7. New on 2026-12-15 | 7 | 3 | 7 | 0 | 0 |
-| **All** | **720** | **616** | **622** | **120** | **309** |
+| 8. New on 2026-12-15 (E63, E78, E79) | 9 | 2 | 9 | 0 | 0 |
+| **All** | **729** | **618** | **631** | **120** | **309** |
 
 
 - **Every card has a What line, and none is a one-line note.** On 2026-12-14 there were 220 one-line cards.
   Round 15 rebuilt them from the arXiv abstract; rounds 16 and 17 added a number, a caveat and a setup or
   technical line in the paper's own words.
-- **616 cards carry a number, 622 carry a Watch line.** On 2026-12-14 the full text of 106 arXiv papers was
+- **618 cards carry a number, 631 carry a Watch line.** On 2026-12-14 the full text of 106 arXiv papers was
   opened for the cards that had no number: 37 gave a usable result sentence. Of those, 21 were then checked
   against the paper's table markup and now say `*(table checked, 2026-12-14)*`; the other 16 say the number was
   not found in a table, so it comes from the body text or a figure.
@@ -5146,7 +5162,7 @@ Kept for the record: conformal prediction, agents and decision support, longitud
 - `R622` · **[Data-Driven Modeling of Geometry-Adaptive Steady Heat Transfer…](https://arxiv.org/abs/2101.03692)** · Jiang-Zhou Peng et al., 11 Jan 2021 · arXiv 2101.03692 (Jan 2021)
   - *Data-Driven Modeling of Geometry-Adaptive Steady Heat Transfer based on Convolutional Neural Networks: Heat Convection*
   - **What:** In this paper, based on neural networks, we develop a data-driven model for extremely fast prediction of steady-state heat convection of a hot object with arbitrary complex geometry in a two-dimensional space. According to the governing equations, the steady-state heat convection is dominated by convection and thermal diffusion terms, thus the distribution…
-  - **Note:** and 2008.06761 are unrelated papers (modular forms, a grey model, heat transfer, a comet).
+  - **Note:** Unrelated to v2 (heat transfer); its arXiv ID came from the unreliable reading list of 2026-12-14 (see the warning at the top). Not counted in section B.
   - **Watch:** Abstract only: this line comes from the arXiv abstract, and no number was re-run.
   - *Round 17: content from the arXiv abstract on 2026-12-14; the paper was not read in full.*
   - *No number in the abstract (checked 2026-12-14).*
@@ -5155,7 +5171,7 @@ Kept for the record: conformal prediction, agents and decision support, longitud
   - *The visual lightcurve of comet C/1995 O1 (Hale-Bopp) from 1995-1999*
   - **What:** The long-term brightness evolution of the great comet C/1995 O1 (Hale-Bopp) presented a remarkable opportunity to study the behavior of its coma over four years. We used approximately 2200 total visual magnitudes published in the International Comet Quarterly taken from 17 observers during the period of 1995 July - 1999 September to create a secular…
   - **Result:** To first order, the comet's lightcurve approximately follows a r$^{-4}$ response for both pre- and post-perihelion distances. Interestingly, the pre-perihelion data are better fit with a fifth-order polynomial with inflection points at 4.0, 2.6, 2.1 and 1.1 au.
-  - **Note:** are unrelated papers (modular forms, a grey model, heat transfer, a comet).
+  - **Note:** Unrelated to v2 (a comet's lightcurve); its arXiv ID came from the unreliable reading list of 2026-12-14 (see the warning at the top). Not counted in section B.
   - **Watch:** Abstract only: this line comes from the arXiv abstract, and no number was re-run.
   - **Setup:** Contrary to other reports, the lightcurve shows no evidence for the comet having been in outburst at discovery.
   - **Technical:** In order to account for observer differences, we present a novel algorithm to reduce scatter and increase precision in a lightcurve compiled from many sources.
@@ -5404,3 +5420,71 @@ arXiv abstract or search-result snippets; no paper was read in full.
   - **Watch:** Long reasoning chains; our reports are about 40 words, so the saving would be small.
   - **Use:** If a larger teacher makes the teacher forward pass the bottleneck, distil the first sentences only.
   - *Added 2026-12-15 from a search snippet of the ACL Anthology listing.*
+
+## Part 8. Added 2026-12-15: the papers behind E63, E78 and E79
+
+R721–R725: arXiv abstract pages read on 2026-12-15 (each quote is from the abstract; no paper was read in full).
+R726–R729: titles from search results only, kept so that they are read before anyone relies on them.
+
+- `R721` · **[RLSD](https://arxiv.org/abs/2604.03128)** · Chenxu Yang et al., 3 Apr 2026 · arXiv 2604.03128 (Apr 2026) · **in v2: E63**
+  - *Self-Distilled RLVR*
+  - **What:** On-policy self-distillation (OPSD), with the same model as a privileged teacher, leaks information and
+    trains unstably when used alone. RLSD uses self-distillation only for token-level update magnitudes, and the
+    verifiable reward for the update's direction.
+  - **Result:** No number in the abstract; it claims a "higher convergence ceiling and superior training stability".
+  - **Watch:** Abstract only; the page says "Work in progress". Maths-style verifiable rewards, not report writing.
+  - **Use:** The notebook's `privileged_weights`: the reward sets each report's sign, the writer given the true
+    labels sets each token's share.
+- `R722` · **[2-GRPO](https://arxiv.org/abs/2510.00977)** · Yihong Wu et al., 1 Oct 2025 · arXiv 2510.00977 (Oct 2025) · **in v2: E79**
+  - *It Takes Two: Your GRPO Is Secretly DPO*
+  - **What:** GRPO works through an implicit contrastive objective, a control variate that lowers variance, which
+    makes it a relative of DPO; so a group of two rollouts can be enough.
+  - **Result:** 2-GRPO "retains 97.6%" of 16-GRPO's performance with "12.5%" of the rollouts and "21%" of the training
+    time.
+  - **Watch:** Abstract only; reasoning benchmarks. With G = 2, a group whose two rewards tie gives no signal (E29).
+  - **Use:** Variant `g2` (G = 2) against `dapo` (G = 4), with minutes in the cost table.
+- `R723` · **[VCRL](https://arxiv.org/abs/2509.19803)** · Guochao Jiang et al., 24 Sep 2025 · arXiv 2509.19803 (Sep 2025) · **in v2: E78**
+  - *VCRL: Variance-based Curriculum Reinforcement Learning for Large Language Models*
+  - **What:** The variance of a group's rewards tracks how hard a sample is (moderately hard samples vary most);
+    VCRL sets the difficulty of the training samples from that variance as training goes.
+  - **Result:** No number in the abstract; it reports gains over RL baselines on "five mathematical benchmarks and two
+    models".
+  - **Watch:** Abstract only; maths with binary rewards, where variance and difficulty are tied more simply than for
+    a clinical F1.
+  - **Use:** `Sampler("variance")`, variant `vcrl`: each study drawn in proportion to its last group's reward spread.
+- `R724` · **[Rethinking OPSD for thinking models](https://arxiv.org/abs/2607.05184)** · Simran Kaur et al., 6 Jul 2026 · arXiv 2607.05184 (Jul 2026) · **in v2: E63 (caveat)**
+  - *Rethinking On-Policy Self-Distillation for Thinking Models*
+  - **What:** An analysis, not a method: privileged-context OPSD on five Qwen3 and OLMo thinking models (AIME24,
+    AIME25, HMMT25). The privileged context lowers fork rates and penalises reconsideration tokens.
+  - **Result:** "a relative drop of up to 17%" in avg@16 accuracy; the drop grows with the context withheld from the
+    student and with the rollout budget.
+  - **Watch:** Abstract only. Long reasoning traces; v2's reports are about 40 words, and E63's teacher never sets
+    the sign of a step.
+  - **Use:** Why E63 keeps the reward in charge of direction, and why its log watches cut-off samples (E71).
+- `R725` · **[One Symptom, Three Levers](https://arxiv.org/abs/2608.25936)** · Justin Robert, 26 Aug 2026 · arXiv 2608.25936 (Aug 2026)
+  - *One Symptom, Three Levers: A Critical Review of On-Policy Self-Distillation*
+  - **What:** A review that treats OPSD's "collapse" (narrowing reasoning paths) as one symptom of three levers: token
+    weighting, the nature of the privileged information, and the teacher's dynamics with guidance decay.
+  - **Result:** No number in the abstract; the authors "report no new experiments".
+  - **Watch:** Abstract only; mathematical reasoning only.
+  - **Use:** E63 sets the first lever (token weighting, clipped) and fixes the second (true labels, not reports).
+- `R726` · **[PreSO](https://arxiv.org/abs/2610.14001)** · arXiv 2610.14001 (Oct 2026)
+  - *PreSO: Privileged Representation Isolation for On-Policy Self-Distillation*
+  - **What:** From a search summary: matches the student's hidden states to the privileged teacher's.
+  - **Result:** Not read.
+  - **Watch:** Title and a search snippet only; unconfirmed.
+- `R727` · **[Self-practice for agents](https://arxiv.org/abs/2609.29051)** · arXiv 2609.29051 (Sep 2026)
+  - *From Self-Distillation to Self-Practice: Privileged Information for Multi-Turn Agents*
+  - **What:** Title only: privileged information for multi-turn agents.
+  - **Result:** Not read.
+  - **Watch:** Title only; unconfirmed.
+- `R728` · **[First-principles derivation of GRPO](https://arxiv.org/abs/2606.16733)** · arXiv 2606.16733 (Jun 2026)
+  - *A First-Principles Derivation of LLM Policy Optimization: From Expected Reward to GRPO and Its Structural Extensions*
+  - **What:** From a search summary: a survey-style derivation of GRPO and its extensions from the expected reward.
+  - **Result:** Not read.
+  - **Watch:** Title and a search snippet only; unconfirmed.
+- `R729` · **[Beyond Scalar Scores](https://arxiv.org/abs/2606.18797)** · arXiv 2606.18797 (Jun 2026)
+  - *Beyond Scalar Scores: Exploring LLM-based Metrics for Clinical Significance Evaluation in Radiology Reports*
+  - **What:** Title only: LLM-based metrics of clinical significance for radiology reports.
+  - **Result:** Not read.
+  - **Watch:** Title only; read it before choosing E43's held-out judge.
