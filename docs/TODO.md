@@ -8,7 +8,7 @@ Tick an item when it is done and record the result where the pointer says.
 
 - [ ] **Full run, session 1** (X19): ends by 2026-12-15 17:40 UTC. Download to `runs/`, write its report
       (`scripts/run_report.py`), log X19, and re-estimate a seed's cost from its real times per row.
-- [ ] **v1 on R2Gen's split** (X21): download and log.
+- [x] **v1 on R2Gen's split** (X21): logged; BLEU-4 0.162 with its own scorer.
 - [ ] **R2Gen and R2GenCMN, attempt 2** (X23, on a CPU): download and log; fix and re-run if it failed.
 - [ ] **Session 2:** `python3 scripts/kaggle_push.py full chexreport-v2-full-part2 RESUME_FROM=chexreport-v2-full
       EXTERNAL_FROM=<the kernels above that wrote external files>`. About 12 GPU-hours.
@@ -21,7 +21,8 @@ Tick an item when it is done and record the result where the pointer says.
 
 ## 2. Needs me
 
-- [ ] Accept MedGemma's licence on Kaggle (google/medgemma), before 2026-12-19 to score it in session 3.
+- [x] MedGemma on Kaggle: nothing to accept. Its copy is `keras/medgemma` and my account downloads it; joining
+      the MedGemma Impact Challenge was not needed (X26).
 - [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with Yogesh sir as my
       reference (E2, OBJECTIVE §8.1, DATASETS.md). Free, but credentialed rather than open: a course, a reference,
       an approval and a signed data use agreement per person. The data stays on institutional hardware.
@@ -41,7 +42,8 @@ Tick an item when it is done and record the result where the pointer says.
 ## 3. Code not built
 
 **Must**
-- [ ] E51: the MedGemma-4B zero-shot runner in `reproduce/baselines.py`, once the licence is accepted.
+- [ ] E51: the MedGemma zero-shot runner in `reproduce/baselines.py`, from `keras/medgemma` with KerasHub
+      (MedGemma 1.5 4B is the newer one; X26), before 2026-12-19 to score it in session 3.
 - [ ] E54: a script that fills every number in the paper's text from the run records (the LaTeX tables and the
       curves are already written by the notebook).
 - [ ] E29, the optional part: refill the groups skipped for equal rewards (the skip exists).
