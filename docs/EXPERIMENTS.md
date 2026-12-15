@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X25): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X26): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -29,10 +29,12 @@ because of it. Write the paper's implementation details, negative results and li
   - only CheXbert notices an invented or negated finding (0.28 and 0.32);
   - set distance and BLEU barely move for any clinical error;
   - no term notices a left/right swap (every score 0.92 or higher).
-- RL-ACRGNet's direction reproduces: RL beats its base and attention helps (X01).
+- RL-ACRGNet's direction reproduces: RL beats its base and attention helps (X01, and again on R2Gen's split,
+  X21).
 
 **Failed or dropped**
-- RL-ACRGNet's gains: BLEU-4 0.172, not its 0.276. Its METEOR is not the official one (X01).
+- RL-ACRGNet's gains: BLEU-4 0.172, not its 0.276. Its METEOR is not the official one (X01). On R2Gen's split:
+  0.162, and its writers repeat a few reports, 28 to 125 distinct ones for 590 studies (X21).
 - SmolLM2-360M as the writer: fp16 overflow after the image prefix (X04, X08).
 - RadGraph-XL next to the writer and CheXbert on one T4: out of memory (X09).
 - METEOR inside the bootstrap: the evaluation took 7.9 h (X10).
@@ -435,10 +437,20 @@ unigram reward. They check that every code path runs, not that anything learns.
   split (Done-means criterion 2).
 - **Setup:** kernel `rl-acrgnet-r2gen`, code of 08dd189, `SPLIT_JSON` from `data/iu_r2gen_split.json`. It runs on a
   T4 beside the full run's first session: Kaggle ran both at once.
-- **Result:** pending. The full run's next session scores its `external.json` as rows `ext_v1`, `ext_v1_base` and
-  `ext_v1_rl_no_attention` (`EXTERNAL_FROM=rl-acrgnet-r2gen`).
-- **Verdict:** pending.
-- **Evidence:** `runs/rl-acrgnet-r2gen/` once downloaded.
+- **Result:** 83 minutes on the T4, 2,955 studies (2,069 / 296 / 590). The script's own scorer, on the 590 test
+  studies:
+  - BLEU-4 0.113 (base), 0.127 (RL without attention, λ = 1.0) and 0.162 (RL with attention, λ = 0.5), against
+    X01's 0.129, 0.147 and 0.172 on our 70/10/20 split, and the paper's 0.114, 0.287 and 0.276 on its own split.
+  - ROUGE-L 0.333, 0.366 and 0.403. The script's METEOR (0.292 to 0.441) is about twice the official one, so it
+    is not quoted.
+  - The writers repeat a few reports: 28, 34 and 125 distinct reports for 590 studies.
+  - `external.json` holds each row's 590 reports, with the test split's ids and none empty. The full run's next
+    session scores them with v2's scorer as rows `ext_v1`, `ext_v1_base` and `ext_v1_rl_no_attention`
+    (`EXTERNAL_FROM=rl-acrgnet-r2gen`).
+- **Verdict:** works. X01's order holds on R2Gen's split, and so does the gap to the paper. v1's reports are ready
+  for the comparison table.
+- **Evidence:** `runs/rl-acrgnet-r2gen/` (`results.json`, `external.json`, the Kaggle log); the report
+  [2026-12-15-v1-r2gen-split.md](reports/2026-12-15-v1-r2gen-split.md).
 
 ### X22 · 2026-12-15 · Released baselines, attempt 1: both failed
 - **Tried:** R2Gen and R2GenCMN from the authors' code and released IU X-Ray models on v2's test split (E51,
@@ -507,6 +519,27 @@ unigram reward. They check that every code path runs, not that anything learns.
   2-3b release does not say. The quoted rows are the papers' own; only METransformer, KiUT and DART share R2Gen's
   split.
 - **Evidence:** the RAD-DINO card; the papers named; `data/quoted_iu_xray.json` ("checked").
+
+### X26 · 2026-12-15 · Where MedGemma comes from on Kaggle (E51)
+- **Tried:** find where MedGemma's licence is accepted on Kaggle, for the zero-shot row.
+- **Result:**
+  - `google/medgemma`, the address noted before, does not exist. Kaggle's API answers 403 for it and for a made-up
+    name alike, and a search by owner `google` finds no MedGemma (it does find `google/gemma`).
+  - Kaggle's copy is `keras/medgemma`, by the Keras team, in Keras format only: MedGemma 4B (pretrained and
+    instruction-tuned), MedGemma 1.5 4B (instruction-tuned) and two 27B variants. The other matches are personal
+    re-uploads.
+  - One file of MedGemma 1.5 4B (`metadata.json`) downloads with the project's Kaggle account; nothing was
+    accepted on the model page.
+  - Joining the MedGemma Impact Challenge (closed 2026-02-24) opens nothing more: its data is one empty file, and
+    `google/medgemma` still answers 403.
+  - The Hugging Face copies (`google/medgemma-4b-it`, `google/medgemma-1.5-4b-it`) are gated: agree to the Health
+    AI Developer Foundations terms, and access is immediate.
+- **Verdict:** Kaggle has no licence step for MedGemma. The runner loads `keras/medgemma` with KerasHub, not
+  transformers; MedGemma 1.5 4B is the newer 4B model.
+- **Changed:** TODO.md and OBJECTIVE's E51 status. The earlier note that Kaggle blocks MedGemma until its licence is
+  accepted was wrong: a 403 from Kaggle's API means "not found or no access", not "gated".
+- **Evidence:** `kaggle models get`, `kaggle models list --search medgemma`, `kaggle competitions list --search
+  medgemma` and `kagglehub.model_download(..., path="metadata.json")`, all on 2026-12-15.
 
 ## 3. Bugs and traps caught by checks
 
