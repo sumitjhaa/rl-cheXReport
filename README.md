@@ -19,6 +19,7 @@ There are no v2 results yet.
 | [PROGRESS.md](PROGRESS.md) | Where things stand, and what is next |
 | [EXPERIMENTS.md](docs/EXPERIMENTS.md) | Every run, probe and check so far (numbered X01, X02, ...): what was tried, the numbers, what worked and what did not, and what changed; the source for the paper's implementation details and negative results |
 | [METHOD_LOG.md](docs/METHOD_LOG.md) | Every method, numbered M0–M31, with what, why, how, who, when, where and its check; the status of each; the methods that failed or were dropped (F1–F12) and those deferred |
+| [TODO.md](docs/TODO.md) | Everything still to do, in one list: runs in progress, what needs you, code not built (by OBJECTIVE's priority), checks owed, the paper |
 | [reports/](docs/reports/) | One dated report per run, written by the notebook (or `scripts/run_report.py` for older runs): settings, every row's scores and cost, observations by fixed rules, every results table |
 | [METHODS.md](docs/METHODS.md) | The methodology and maths of every method v2 uses or competes with, and where the code departs from the papers |
 | [LITERATURE.md](docs/LITERATURE.md) | Every paper read, as cards numbered R001–R729, in eight parts. 618 cards carry a number, 631 a caveat, 309 a setup line and 120 a technical line. Section A is the newest work as one line per paper; section B is what the library still lacks; Part 4 opens with the quantized against full-precision table. Read section A first; BibTeX in [refs.bib](data/refs.bib) |
@@ -80,7 +81,7 @@ METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFL
 | Path | What it holds |
 |---|---|
 | `PROGRESS.md` | The status (the only document left at the top, next to this README) |
-| `docs/` | Every other document: `OBJECTIVE.md` (the plan), `WORKFLOW.md` (the process), `METHODS.md` (the maths), `LITERATURE.md` (the paper cards), `GLOSSARY.md` (every term), `DATASETS.md` (every dataset, its licence and where it may be processed) |
+| `docs/` | Every other document: `OBJECTIVE.md` (the plan), `TODO.md` (what is left), `WORKFLOW.md` (the process), `METHODS.md` (the maths), `LITERATURE.md` (the paper cards), `GLOSSARY.md` (every term), `DATASETS.md` (every dataset, its licence and where it may be processed) |
 | `scripts/` | Helpers around the notebook: Kaggle push and watch, the tests (C29–C31) |
 | `data/` | Small files the code and the papers read: the split, the BibTeX (C32–C33). Datasets themselves stay out of git |
 | `papers/` | The three source papers: `<n>-<name>.md` (the explanation) and `<n>-<name>.pdf`. Also v1's journal reviews with our review of the authors' notebook (`3-rl-acrgnet-reviews.md`), and that notebook (`3-rl-acrgnet-notebook.ipynb`) |

@@ -46,7 +46,7 @@ because of it. Write the paper's implementation details, negative results and li
 - **Does RL beat SFT, continued SFT and the random reward?** No run so far could show it: at canary size (64
   studies, 4 RL steps) every row writes normal reports and scores the floor (X13, X15, X16). Only the full run can
   answer.
-- See §6 for the other checks still owed before the results section.
+- The checks still owed before the results section: TODO.md §4.
 
 ## 2. Runs and checks, in date order
 
@@ -556,19 +556,7 @@ Bugs that have a run entry are not repeated here.
 
 ## 6. Open checks before writing the results
 
-- **The full run.** No canary can show learning. Its first session also measures the real time per variant (so far
-  extrapolated from 4 steps).
-- **E3 on the full training split:** it lost on both canaries (X15, X16).
-- **CheXbert micro-F1 over 14 labels counts No Finding.** On mostly-normal IU-Xray, a constant normal report
-  already scores 0.54 (X13), and canary 3's rows score 0.54 over 14 labels but 0 over the 5 main findings (X16). Report the 5-label micro-F1 and the abnormal stratum beside it, and compare only with
-  papers that use the same definition.
-- **RAD-DINO and IU-Xray:** done (X25): its card lists five training sets, none of them IU X-Ray.
-- **Literature to re-check:**
-  - a wide novelty search for value-guided decoding (E24, E34); one more search found none (X25);
-  - the ReXrank rows, re-read (the IU X-Ray comparison rows were re-read in X25);
-  - the cards listed for a full read (LITERATURE §B).
-- **X03's count:** re-run it with a saved script before citing it.
-- **The GitHub workflow** runs only after a push.
+Moved on 2026-12-15 to [TODO.md](TODO.md) §4, with everything else still to do.
 
 ## 7. Working lessons (how, not results)
 
