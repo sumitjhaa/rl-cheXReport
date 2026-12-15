@@ -23,9 +23,9 @@ ALL = ["scst", "rloo", "grpo", "drgrpo", "dapo", "gspo", "cispo"]
 T = lambda *rows: torch.tensor(rows, dtype=torch.float64)  # noqa: E731
 
 
-@pytest.fixture(scope="module")
-def nb(tmp_path_factory):
-    os.environ["RUN"], os.environ["OUT"] = "smoke", str(tmp_path_factory.mktemp("out"))
+def notebook_namespace(out):
+    """Run the notebook's library cells (everything before "## Run everything") with RUN=smoke; return their names."""
+    os.environ["RUN"], os.environ["OUT"] = "smoke", str(out)
     code = []
     for cell in json.loads(NOTEBOOK.read_text())["cells"]:
         src = "".join(cell["source"])
@@ -36,6 +36,11 @@ def nb(tmp_path_factory):
     ns = {"__name__": "notebook"}
     exec(compile("\n\n".join(code), str(NOTEBOOK), "exec"), ns)
     return ns
+
+
+@pytest.fixture(scope="module")
+def nb(tmp_path_factory):
+    return notebook_namespace(tmp_path_factory.mktemp("out"))
 
 
 def grad_of(nb, algo, new, old, adv, mask, denom, ref=None):
@@ -407,3 +412,20 @@ def test_strata_loops_and_hedges(nb, monkeypatch):
     assert (st["normal"] == ~st["abnormal"]).all() and (st["unseen"] == ~st["seen"]).all()
     assert nb["has_repeat"]("no focal airspace disease no focal airspace disease") and not nb["has_repeat"]("the heart is normal")
     assert nb["HEDGE"].search("possible atelectasis") and not nb["HEDGE"].search("no pneumothorax")
+
+
+def test_run_report_states_when_what_and_the_rule_based_observations(nb):
+    base = {"CheXbert-example-F1": 0.55, "CheXbert-F1-micro-5": 0.0, "repeat_4gram_rate": 0.0, "hedge_rate": 0.0}
+    R = {"floor_most_common": {"metrics": dict(base)},
+         "sft": {"metrics": {**base, "repeat_4gram_rate": 0.8}},
+         "dapo_s0": {"metrics": dict(base), "train": {"minutes": 2.5, "peak_gb": 4.75}, "finished": "2026-12-15 03:20:00"},
+         "metric_check": {"laterality": {"n": 13, "setdist": 0.99, "chexbert": 0.99, "radgraph": 0.95, "BLEU-4": 0.5},
+                          "shuffle": {"n": 64, "setdist": 1.0, "chexbert": 0.93, "radgraph": 0.92, "BLEU-4": 0.82}},
+         "provenance": [{"run": "canary", "started": "2026-12-15 03:11:21", "config": {"VARIANTS": "dapo,g2", "SEEDS": "0"}}]}
+    obs = " ".join(nb["observations"](R))
+    assert "1 of 1 trained rows" in obs and "sft 80%" in obs and "g2_s0" in obs        # floor, loops, a row not done
+    assert "'laterality' (13 studies) leaves these at 0.9 or more: setdist, chexbert, radgraph." in obs
+    assert "keeps the meaning, drops these below 0.9: BLEU-4." in obs                 # shuffle is the control case
+    text = nb["run_report"](R)
+    assert text.startswith("# Run report: canary, 2026-12-15 03:11:21")
+    assert "| dapo_s0 |" in text and "2026-12-15 03:20:00" in text and "## Rewards and BLEU on planted errors" in text
