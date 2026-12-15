@@ -16,7 +16,8 @@ the T4 accelerator (without it the run waits for a retired P100). Then watch it:
 KEY=value arguments become environment settings at the top of the notebook (the CONFIG cell reads them).
 RESUME_FROM=<slug> attaches that kernel's output and sets RESUME, so its finished rows and models are kept: a run
 longer than one 12 h session continues in the next. EXTERNAL_FROM=<slug>[,<slug>] attaches other kernels' outputs and
-sets EXTERNAL. A script gets its settings as os.environ lines at its top, since Kaggle uploads only the code file.
+sets EXTERNAL. GPU=0 runs on a CPU session: no GPU quota, and not counted in Kaggle's two concurrent GPU sessions.
+A script gets its settings as os.environ lines at its top, since Kaggle uploads only the code file.
 GIT_COMMIT is set to the commit the notebook comes from
 ("+dirty" if it has uncommitted changes), so results.json says which code produced it.
 """
@@ -38,12 +39,13 @@ def git_commit(path=NB):
 
 
 def settings_env(settings, path):
-    """KEY=value settings as environment values, and the kernels whose outputs the run reads."""
+    """KEY=value settings as environment values, the kernels whose outputs the run reads, and whether it needs a GPU."""
     env = dict(x.split("=", 1) for x in settings)
     if any(not k.isupper() or not k.replace("_", "").isalnum() for k in env):
         sys.exit(f"settings must look like KEY=value: {settings}")
     env = {k: (ROOT / v[1:]).read_text() if v.startswith("@") else v for k, v in env.items()}   # KEY=@file
     env.setdefault("GIT_COMMIT", git_commit(path))
+    gpu = env.pop("GPU", "1") != "0"
     sources = []
     if source := env.pop("RESUME_FROM", None):
         env["RESUME"] = f"/kaggle/input/{source}/v2"
@@ -51,26 +53,29 @@ def settings_env(settings, path):
     if external := env.pop("EXTERNAL_FROM", None):
         env["EXTERNAL"] = ",".join(f"/kaggle/input/{x}" for x in external.split(","))
         sources += external.split(",")
-    return env, sources
+    return env, sources, gpu
 
 
-def push(out, slug, code_file, kernel_type, sources):
+def push(out, slug, code_file, kernel_type, sources, gpu=True):
     # The title must match the slug, or Kaggle renames the kernel and the push lands somewhere else.
     meta = {"id": f"{USER}/{slug}", "title": slug, "code_file": code_file, "language": "python", "kernel_type": kernel_type,
-            "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [DATASET],
+            "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [DATASET],
             "competition_sources": [], "kernel_sources": [f"{USER}/{x}" for x in sources]}
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
-    subprocess.run([str(KAGGLE) if KAGGLE.exists() else "kaggle", "kernels", "push", "-p", str(out),
-                    "--accelerator", "NvidiaTeslaT4"], check=True)
+    cmd = [str(KAGGLE) if KAGGLE.exists() else "kaggle", "kernels", "push", "-p", str(out)]
+    r = subprocess.run(cmd + (["--accelerator", "NvidiaTeslaT4"] if gpu else []), capture_output=True, text=True)
+    print(r.stdout + r.stderr, end="")
+    if r.returncode or "error" in (r.stdout + r.stderr).lower():    # the CLI can print an error and still exit 0
+        sys.exit(f"push failed: {slug}")
 
 
 def push_script(path, slug, *settings):
     src = ROOT / path
-    env, sources = settings_env(settings, src)
+    env, sources, gpu = settings_env(settings, src)
     out = Path(tempfile.mkdtemp(prefix=f"{slug}-"))
     head = "import os\n" + "".join(f"os.environ[{k!r}] = {v!r}\n" for k, v in env.items())
     (out / src.name).write_text(head + src.read_text())
-    push(out, slug, src.name, "script", sources)
+    push(out, slug, src.name, "script", sources, gpu)
     print(f"pushed {USER}/{slug} from {path}; watch: scripts/kaggle_watch.sh {USER}/{slug} 300")
 
 
@@ -81,7 +86,7 @@ def main(run, *args):
         sys.exit("usage: kaggle_push.py canary|full [slug] [KEY=value ...]  or  script <file.py> <slug> [KEY=value ...]")
     named = bool(args) and "=" not in args[0]
     slug, settings = (args[0], args[1:]) if named else (f"chexreport-v2-{run}", args)
-    env, sources = settings_env(settings, NB)
+    env, sources, gpu = settings_env(settings, NB)
     nb = json.loads(NB.read_text())
     lines = [line for c in nb["cells"] for line in c["source"] if line.startswith("RUN = os.environ.get(")]
     if len(lines) != 1:
@@ -96,7 +101,7 @@ def main(run, *args):
         c["source"] = src
     out = Path(tempfile.mkdtemp(prefix=f"{slug}-"))
     (out / NB.name).write_text(json.dumps(nb, indent=1))
-    push(out, slug, NB.name, "notebook", sources)
+    push(out, slug, NB.name, "notebook", sources, gpu)
     shown = {k: v if len(v) < 80 else f"<{len(v)} characters>" for k, v in env.items()}
     print(f"pushed {USER}/{slug} with RUN={run} {shown}; watch: scripts/kaggle_watch.sh {USER}/{slug} 720")
 
