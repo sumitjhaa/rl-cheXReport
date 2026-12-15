@@ -16,7 +16,8 @@ When an item is done, record the result where the pointer says and delete the it
       RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent` (add `baselines-r2gen` if
       X23 wrote its files). About 12 GPU-hours, the rest of this week's quota.
 - [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
-      `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json ONLY=medgemma`.
+      `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json
+      ONLY=medgemma MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`.
 - [ ] **Session 3**, after the reset: `... full chexreport-v2-full-part3 RESUME_FROM=chexreport-v2-full-part2
       EXTERNAL_FROM=baselines-medgemma` (start it when MedGemma's kernel has finished, so its rows are scored).
 - [ ] **Seed 0's results:** its report, and the comparison table:

@@ -466,13 +466,14 @@ def test_kaggle_push_script_carries_its_settings_and_data_files(monkeypatch):
     monkeypatch.setattr(kaggle_push.subprocess, "run",
                         lambda cmd, **kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0, "abc1234", ""))
     kaggle_push.main("script", "reproduce/rl_acrgnet.py", "rl-test", "SPLIT_JSON=@data/iu_r2gen_split.json",
-                     "EXTERNAL_FROM=a,b", "GPU=0")
+                     "EXTERNAL_FROM=a,b", "GPU=0", "MODEL_FROM=keras/m/keras/v/1")
     cmd = next(c for c in calls if "push" in c)
     out = Path(cmd[cmd.index("-p") + 1])
     meta, code = json.loads((out / "kernel-metadata.json").read_text()), (out / "rl_acrgnet.py").read_text()
     shutil.rmtree(out)
     assert meta["kernel_type"] == "script" and meta["kernel_sources"] == ["sumitjha57/a", "sumitjha57/b"]
     assert meta["enable_gpu"] is False and "--accelerator" not in cmd                  # GPU=0: a CPU session
+    assert meta["model_sources"] == ["keras/m/keras/v/1"] and all("/" not in k.split("/", 1)[1] for k in meta["kernel_sources"])
     env = {}
     exec(code[:code.index("# %%")].replace("import os", ""), {"os": type("os", (), {"environ": env})})
     assert json.loads(env["SPLIT_JSON"])["test"][:2] == [3030, 38]
