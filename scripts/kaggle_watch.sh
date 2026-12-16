@@ -3,7 +3,7 @@
 #
 #   scripts/kaggle_watch.sh sumitjha57/chexreport-v2-canary [max_minutes]
 #
-# Exit codes: 0 complete, 1 error or cancelled, 2 timeout (nothing happened for max_minutes).
+# Exit codes: 0 complete, 1 error or cancelled (CANCELLED or CANCEL_ACKNOWLEDGED), 2 timeout (nothing happened for max_minutes).
 # The script prints a line only when the status changes, so a long queue costs a few lines, not a stream.
 set -uo pipefail
 
@@ -25,7 +25,7 @@ while :; do
   S=$(status)
   case "$S" in
     *COMPLETE*) echo "[$(date +%H:%M)] complete"; exit 0 ;;
-    *ERROR*|*CANCELLED*) echo "[$(date +%H:%M)] $S"; exit 1 ;;
+    *ERROR*|*CANCEL*) echo "[$(date +%H:%M)] $S"; exit 1 ;;
   esac
   if [ "$S" != "$LAST" ]; then
     echo "[$(date +%H:%M)] $S"
