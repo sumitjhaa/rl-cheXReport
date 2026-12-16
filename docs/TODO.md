@@ -6,38 +6,35 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-15 15:50 IST (10:20 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-16 06:40 IST (01:10 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
-| R2Gen and R2GenCMN on a CPU (X23) | 2026-12-15, by 23:30 | Kaggle's 12 h limit; running since 11:31, no log until it ends |
-| Full run, session 1 (X19) | 2026-12-15, by 23:10 | – |
-| Full run, session 2 | 2026-12-16, ~11:00 | ~12.3 GPU-hours left after session 1 for its ~12 (20.39 at 15:05) |
+| R2GenCMN timed on 16 studies, CPU (X34) | 2026-12-16, ~07:00 | – |
+| R2Gen alone on a CPU, for session 3 (X34) | 2026-12-16, ~08:15 | 88 min in X23 |
+| Full run, session 2 (X33) | 2026-12-16, by 18:25 | Kaggle's 12 h limit; ~7 of the 12 variants left (~90 min each, X19) |
 | MedGemma, full test set | 2026-12-19, ~08:30 | the quota reset at 05:30; bfloat16's speed on a T4 (not measured) |
-| Full run, session 3 | 2026-12-19, ~20:00 | started after MedGemma |
+| Full run, session 3 | 2026-12-19, ~18:00 | started after MedGemma; the ~5 variants session 2 leaves |
 | **Seed 0's results and the comparison table** | **2026-12-19, evening** | session 3 |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| Seeds 1 and 2 on Kaggle (~56 GPU-hours) | 2027-01-03 to 01-04 | two more weekly quotas; days on Yogesh sir's GPU |
+| Seeds 1 and 2 on Kaggle (~54 GPU-hours, X19) | 2027-01-03 to 01-04 | two more weekly quotas; days on Yogesh sir's GPU |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
 ## 1. Runs in progress (as each one ends)
 
-- [ ] **Full run, session 1** (X19): ends by 2026-12-15 17:40 UTC. Download to `runs/`, write its report
-      (`scripts/run_report.py`), log X19, and re-estimate a seed's cost from its real times per row.
-- [ ] **R2Gen and R2GenCMN, attempt 2** (X23, on a CPU): download and log; fix and re-run if it failed.
-- [ ] **Session 2**, when session 1 ends. First, where session 1's output is mounted (a CPU minute, X31):
-      `python3 scripts/kaggle_push.py script scripts/kaggle_inputs_probe.py input-layout-probe GPU=0
-      RESUME_FROM=chexreport-v2-full`. Then
-      `python3 scripts/kaggle_push.py full chexreport-v2-full-part2
-      RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent` (add `baselines-r2gen` if
-      X23 wrote its files). About 12 GPU-hours, the rest of this week's quota.
+- [ ] **R2Gen alone and R2GenCMN on 16 studies** (X34, CPU): download and log. R2GenCMN's seconds per batch say
+      whether its 37 batches fit a CPU session; if it is stuck on the first batch, find where before a re-run.
+- [ ] **Session 2** (X33): ends by 2026-12-16 12:55 UTC. Download without the weights
+      (`kaggle kernels output sumitjha57/chexreport-v2-full-part2 -p runs/full-part2 --file-pattern
+      '^(?!.*\.(safetensors|npy)$).*'`), copy its own report to `docs/reports/`, log X33.
 - [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
       `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json
       ONLY=medgemma MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`.
 - [ ] **Session 3**, after the reset: `... full chexreport-v2-full-part3 RESUME_FROM=chexreport-v2-full-part2
-      EXTERNAL_FROM=baselines-medgemma` (start it when MedGemma's kernel has finished, so its rows are scored; add
-      `baselines-r2gen` if session 2 started without it: rows already scored are skipped).
+      EXTERNAL_FROM=baselines-medgemma,baselines-r2gen` (start it when MedGemma's kernel has finished, so its rows
+      are scored; rows already scored are skipped). First the C40 probe with the same two settings: Kaggle attaches
+      a kernel's last finished version, and a session stopped at 12 h does not count (X23).
 - [ ] **Seed 0's results:** its report, and the comparison table:
       `python3 scripts/comparison_table.py <last session>/v2/results.json docs/reports/comparison.md`.
 
@@ -46,7 +43,7 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] Start PhysioNet credentialing for MIMIC-CXR (reports) and MIMIC-CXR-JPG (images), with Yogesh sir as my
       reference (E2, OBJECTIVE §8.1, DATASETS.md). Free, but credentialed rather than open: a course, a reference,
       an approval and a signed data use agreement per person. The data stays on institutional hardware.
-- [ ] Ask Yogesh sir for compute. Estimates of 2026-12-15, to tighten after session 1: the rest of the IU X-Ray
+- [ ] Ask Yogesh sir for compute. Estimates of 2026-12-15 (session 1 confirmed ~1.5 h a variant, X19): the rest of the IU X-Ray
       plan ~86 T4-hours (about 22 on an A100); MIMIC-CXR ~125 T4-hours for the minimum (SFT, continued SFT, random
       control, DAPO and the best two rows, 3 seeds) or ~300 for the full plan; a GPU with 16 GB or more; ~0.7 TB of
       disk for MIMIC; an account with internet access.
@@ -96,7 +93,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 ## 4. Checks owed before writing the results
 
-- [ ] E3, the omission-aware probe, on the full training split: it lost on both canaries (X15, X16).
 - [ ] A wide novelty search for value-guided decoding (E24, E34); one more search found none (X25).
 - [ ] Re-read the ReXrank rows (the IU X-Ray rows were re-read in X25).
 - [ ] Read in full the cards LITERATURE §B lists.
