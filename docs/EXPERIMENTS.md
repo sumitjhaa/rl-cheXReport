@@ -512,7 +512,8 @@ unigram reward. They check that every code path runs, not that anything learns.
     status, `CANCEL_ACKNOWLEDGED`, was not one `kaggle_watch.sh` stopped on, so the watcher kept polling.
   - Other kernels get this kernel's version 1 (X22's clones and checkpoints), not version 2, which was stopped at
     12 h (the probe of X33; seen once). So session 2 started without R2Gen.
-- **Verdict:** R2Gen works on a CPU. R2GenCMN: slow or stuck, not known, since the runner printed nothing per batch.
+- **Verdict:** R2Gen works on a CPU. R2GenCMN: slow or stuck, not known, since the runner printed nothing per batch
+  (X34: slow, about 37 times R2Gen's time per batch).
 - **Changed:** 5ac8e28. The runner prints its progress after each batch, `LIMIT` reaches the R2Gen models, and the
   watcher stops on `CANCEL_ACKNOWLEDGED`. X34 runs R2Gen again alone and times R2GenCMN on 16 studies.
 - **Evidence:** `runs/baselines-r2gen/`: the log and the reports (the annotation file, which holds the dataset's
@@ -751,7 +752,17 @@ unigram reward. They check that every code path runs, not that anything learns.
   on the first 16 test studies (one batch), timed by the runner's new progress lines (X23).
 - **Setup:** code of 5ac8e28, `GPU=0`: kernel `baselines-r2gen` version 3 with `ONLY=r2gen`, and the new kernel
   `baselines-r2gencmn` with `ONLY=r2gencmn LIMIT=16`.
-- **Result:** pending.
+- **Result:**
+  - R2Gen: 590 reports in 71 min (about 116 s per batch of 16), the same 590 reports as X23 word for word.
+    `external_r2gen.json` is now in a finished version (3), which is what other kernels get.
+  - R2GenCMN: its one batch of 16 studies took 4,527 s (75 min), against 122 s for R2Gen's first batch: about 37
+    times slower. X23's 10.4 h covered about 8 of the 37 batches, and the test set would take about 46 h on a CPU.
+    The 16 reports: 5 distinct, 30.7 words on average.
+- **Verdict:** R2Gen is ready for session 3. R2GenCMN was slow, not stuck; it needs a GPU session, after the quota
+  reset (a 16-study canary first, to time it on the T4).
+- **Changed:** nothing.
+- **Evidence:** `runs/baselines-r2gen-v3/` and `runs/baselines-r2gencmn/`: logs, status and reports. Kernels
+  `baselines-r2gen` version 3 and `baselines-r2gencmn` version 1.
 
 ## 3. Bugs and traps caught by checks
 
