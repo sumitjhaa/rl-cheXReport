@@ -23,3 +23,9 @@ too. V100 and P100 have no bfloat16.
 | 21:30 | `module load anaconda/2024.10 && conda create -y -q -n chex python=3.11` (login node, log `/tmp/conda_sumitjha.log` there) | Python 3.11 env for the project | running |
 | 21:34 | `scancel 288757` | not needed: my canary job will print nvidia-smi, driver, python and curl first instead | queue empty |
 | 21:45 | (on my Mac) made `docs/hpc/`: PLAN.md, ROADMAP.md, this log moved in from `docs/HPC_LOG.md` | one place for the cluster | done |
+| 21:41 | `mkdir -p ~/.kaggle && chmod 700`; `scp ~/.kaggle/access_token` (sumitjhaa's) from my Mac; `chmod 600` | Kaggle CLI on the cluster, for the IU X-Ray download (PLAN §3 step 4) | folder `drwx------`, file `-rw-------`: only I can read it (the admins can) |
+| 21:42 | (on my Mac) a monitor polls the cluster every 60 s: the conda install and `squeue` | catch each change at once | running |
+| 21:41 | `rsync -a --delete --exclude __pycache__ smallrl reproduce data` → `~/CheXReport/` | the code a run needs (PLAN §2, §3 step 5) | 20 files, 418 KB; counts match my Mac |
+| 21:43 | `scp scripts/hpc_setup.sh` → `~/CheXReport/setup_chex.sh`; `setsid nohup ... > ~/setup_logs/setup.log &` | the notebook pip-installs its pins only on Kaggle/Colab, so I install them; detached so it runs on after I log out | started; it waits for conda, then: torch cu126 (fails unless it lists sm_60 and sm_70), the pins + jupyter + kaggle, `pip freeze` to `~/setup_logs/pip_freeze.txt`, IU X-Ray into `~/data/iu`; "ALL DONE" or "FAIL: ..." in the log |
+| 21:44 | conda create finished | | env `chex` at `~/.conda/envs/chex`, Python 3.11.18 |
+| 21:46 | (on my Mac) the monitor now follows `~/setup_logs/setup.log` | | running until my session ends; the script does not need it |
