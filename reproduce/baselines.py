@@ -271,7 +271,8 @@ def medgemma_reports(name: str, ann_path: Path, dest: Path):
     (WORK / "medgemma_studies.json").write_text(json.dumps(studies))
     (WORK / "medgemma_runner.py").write_text(MEDGEMMA_RUNNER)
     subprocess.run([sys.executable, str(WORK / "medgemma_runner.py"), MEDGEMMA, str(WORK / "medgemma_studies.json"),
-                    str(dest), dtype], cwd=WORK, check=True, env={**os.environ, "KERAS_BACKEND": "torch"})
+                    str(dest), dtype], cwd=WORK, check=True, env={**os.environ, "KERAS_BACKEND": "torch",
+                    "CUDA_VISIBLE_DEVICES": "0"})   # on 2 T4s Keras split the layers across cuda:0 and cuda:1 (X35)
     return (f"medgemma: {MEDGEMMA} (KerasHub, {dtype}), zero-shot, a findings prompt with the study's indication, "
             f"v2's test split", {k: plain_text(v) for k, v in json.loads(dest.read_text()).items()})
 
