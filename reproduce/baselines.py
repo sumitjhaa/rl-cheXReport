@@ -71,7 +71,7 @@ from pathlib import Path
 
 SPLIT_JSON = os.environ.get("SPLIT_JSON", "")
 ONLY = os.environ.get("ONLY", "")                   # comma-separated model names; empty: all
-LIMIT = int(os.environ.get("LIMIT") or 0)           # chexagent, medgemma: the first n test studies, a canary
+LIMIT = int(os.environ.get("LIMIT") or 0)           # the first n test studies, a canary (so no external file)
 OUT = Path(os.environ.get("OUT_DIR") or ("/kaggle/working" if Path("/kaggle/working").exists() else "baselines_out"))
 WORK = Path(tempfile.mkdtemp(prefix="e51-"))       # code and downloads, kept out of OUT (Kaggle's saved output)
 BASELINES = {   # name: repository, commit, Google Drive id of the IU X-Ray model, the flags of their test_iu_xray.sh
@@ -92,7 +92,7 @@ CHEXAGENT_ENV = ["torch==2.7.1", "torchvision==0.22.1", "transformers==4.40.0", 
                  "matplotlib", "pyarrow", "sentencepiece", "protobuf", "regex", "requests"]   # on Python 3.10
 RUNNER = '''"""Their parser, tokenizer, data loader, model and decoding for the IU X-Ray test, as their tester runs them. It
 stops before their scoring and writes {study id: report}."""
-import json, sys
+import json, sys, time
 import numpy as np, torch
 if not torch.cuda.is_available():                # their beam search calls .cuda(); on a CPU it is the tensor itself
     torch.Tensor.cuda = lambda self, *a, **k: self
@@ -110,11 +110,12 @@ ck = torch.load(args.load, map_location="cpu", weights_only=True)    # tensors a
 model.load_state_dict(ck["state_dict"])
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 model = model.to(dev).eval()
-out = {}
+out, t0 = {}, time.time()
 with torch.no_grad():
     for ids, images, _, _ in loader:
         o = model(images.to(dev), mode="sample")
         out.update(zip(ids, tok.decode_batch((o[0] if isinstance(o, tuple) else o).cpu().numpy())))
+        print(len(out), "studies,", round(time.time() - t0), "s", flush=True)   # X23: a slow model and a stuck one look alike without it
 json.dump(out, open(dest, "w"))
 print(len(out), "reports; vocabulary", tok.get_vocab_size())
 '''
@@ -227,6 +228,10 @@ def r2gen_reports(name: str, ann_path: Path, dest: Path):
     if not got:
         raise RuntimeError(f"Google Drive download failed for {drive_id}")
     (code / "_e51_runner.py").write_text(RUNNER)
+    if LIMIT:                                  # the vocabulary still comes from all the training reports
+        ann = json.loads(ann_path.read_text())
+        ann_path = WORK / f"{name}_annotation.json"
+        ann_path.write_text(json.dumps({**ann, "test": ann["test"][:LIMIT]}))
     argv = flags.split() + ["--image_dir", "/", "--ann_path", str(ann_path), "--save_dir", str(WORK / f"{name}_results"),
                             "--load", str(checkpoint(Path(got)))]
     subprocess.run([sys.executable, "_e51_runner.py", json.dumps(argv), str(dest)], cwd=code, check=True)
