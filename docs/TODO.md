@@ -6,14 +6,13 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-16 06:40 IST (01:10 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-16 10:45 IST (05:15 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
-| R2GenCMN timed on 16 studies, CPU (X34) | 2026-12-16, ~07:00 | – |
-| R2Gen alone on a CPU, for session 3 (X34) | 2026-12-16, ~08:15 | 88 min in X23 |
 | Full run, session 2 (X33) | 2026-12-16, by 18:25 | Kaggle's 12 h limit; ~7 of the 12 variants left (~90 min each, X19) |
+| R2GenCMN on a T4 (X34) | 2026-12-19, ~07:00 | the quota reset at 05:30; its T4 speed (75 min a batch on a CPU) |
 | MedGemma, full test set | 2026-12-19, ~08:30 | the quota reset at 05:30; bfloat16's speed on a T4 (not measured) |
 | Full run, session 3 | 2026-12-19, ~18:00 | started after MedGemma; the ~5 variants session 2 leaves |
 | **Seed 0's results and the comparison table** | **2026-12-19, evening** | session 3 |
@@ -23,17 +22,18 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 ## 1. Runs in progress (as each one ends)
 
-- [ ] **R2Gen alone and R2GenCMN on 16 studies** (X34, CPU): download and log. R2GenCMN's seconds per batch say
-      whether its 37 batches fit a CPU session; if it is stuck on the first batch, find where before a re-run.
 - [ ] **Session 2** (X33): ends by 2026-12-16 12:55 UTC. Download without the weights
       (`kaggle kernels output sumitjha57/chexreport-v2-full-part2 -p runs/full-part2 --file-pattern
       '^(?!.*\.(safetensors|npy)$).*'`), copy its own report to `docs/reports/`, log X33.
 - [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
       `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json
       ONLY=medgemma MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`.
+- [ ] **R2GenCMN on a T4**, after the reset, beside MedGemma (X34: 75 min a batch on a CPU, ~46 h for the test set):
+      first `LIMIT=16` to time it, then the test set: `python3 scripts/kaggle_push.py script reproduce/baselines.py
+      baselines-r2gencmn SPLIT_JSON=@data/iu_r2gen_split.json ONLY=r2gencmn`.
 - [ ] **Session 3**, after the reset: `... full chexreport-v2-full-part3 RESUME_FROM=chexreport-v2-full-part2
       EXTERNAL_FROM=baselines-medgemma,baselines-r2gen` (start it when MedGemma's kernel has finished, so its rows
-      are scored; rows already scored are skipped). First the C40 probe with the same two settings: Kaggle attaches
+      are scored; rows already scored are skipped; add `baselines-r2gencmn` if it has finished). First the C40 probe with the same two settings: Kaggle attaches
       a kernel's last finished version, and a session stopped at 12 h does not count (X23).
 - [ ] **Seed 0's results:** its report, and the comparison table:
       `python3 scripts/comparison_table.py <last session>/v2/results.json docs/reports/comparison.md`.
