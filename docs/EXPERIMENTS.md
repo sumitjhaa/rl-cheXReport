@@ -791,6 +791,8 @@ unigram reward. They check that every code path runs, not that anything learns.
   VARIANTS=distill_only,privileged,g2,vcrl,abnormal` at 17:50 IST, with no RESUME: session 2's output is private to
   sumitjha57, and the user wanted nothing copied through this Mac. So floors, SFT and the teacher are retrained
   (~2.8 h more, ~11 h in all), and these rows sit on a retrained SFT, not session 2's.
+- **Also:** `KAGGLE_USER=sumitjhaa ... script reproduce/baselines.py baselines-medgemma ONLY=medgemma` (full test set)
+  pushed at 17:55 IST beside it; both RUNNING after 5 min, so the model attached on this account.
 - **Result:** running.
 
 ## 3. Bugs and traps caught by checks
