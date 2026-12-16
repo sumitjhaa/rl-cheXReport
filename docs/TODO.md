@@ -6,15 +6,14 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-16 10:45 IST (05:15 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-16 17:25 IST (11:55 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
-| Full run, session 2 (X33) | 2026-12-16, by 18:25 | Kaggle's 12 h limit; ~7 of the 12 variants left (~90 min each, X19) |
 | R2GenCMN on a T4 (X34) | 2026-12-19, ~07:00 | the quota reset at 05:30; its T4 speed (75 min a batch on a CPU) |
 | MedGemma, full test set | 2026-12-19, ~08:30 | the quota reset at 05:30; bfloat16's speed on a T4 (not measured) |
-| Full run, session 3 | 2026-12-19, ~18:00 | started after MedGemma; the ~5 variants session 2 leaves |
+| Full run, session 3 | 2026-12-19, ~18:00 | started after MedGemma; the 5 variants session 2 left (X33) |
 | **Seed 0's results and the comparison table** | **2026-12-19, evening** | session 3 |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | Seeds 1 and 2 on Kaggle (~54 GPU-hours, X19) | 2027-01-03 to 01-04 | two more weekly quotas; days on Yogesh sir's GPU |
@@ -22,9 +21,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 ## 1. Runs in progress (as each one ends)
 
-- [ ] **Session 2** (X33): ends by 2026-12-16 12:55 UTC. Download without the weights
-      (`kaggle kernels output sumitjha57/chexreport-v2-full-part2 -p runs/full-part2 --file-pattern
-      '^(?!.*\.(safetensors|npy)$).*'`), copy its own report to `docs/reports/`, log X33.
 - [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
       `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json
       ONLY=medgemma MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`.

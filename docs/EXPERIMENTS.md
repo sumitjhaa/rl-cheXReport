@@ -744,8 +744,26 @@ unigram reward. They check that every code path runs, not that anything learns.
     `/kaggle/input/notebooks/sumitjha57/`. `baselines-r2gen` is at `/kaggle/input/baselines-r2gen` but holds X22's
     files, without `external_r2gen.json` (X23), so it was left out; session 3 adds it.
   - GPU quota before it: 13.02 of 30 hours left. At about 90 min a variant, about 7 fit before 11.5 h.
-- **Result:** pending.
-- **Evidence:** `runs/full-part2/` once downloaded.
+- **Result:**
+  - The session ran 10.56 h (00:52 to 11:25 UTC), stopped starting rows at its time budget and wrote its report.
+    Done: 7 variants (align_sentence, ref, clipcov, random, rft, sft_more, distill), then the 4 `ext_` rows (v1
+    base, v1, v1 without attention, CheXagent). 12 of 17 variants are now done; left for session 3: distill_only,
+    privileged, g2, vcrl, abnormal.
+  - Times: 33 to 88 min a variant from start to row (rft 55, sft_more 33). distill peaked at 8.0 GB, the rest 4.8 to 5.3.
+  - CheXbert example F1 (590 test studies): rft 0.571, ref 0.561, distill 0.543, clipcov 0.540, align_sentence
+    0.538, sft_more 0.490, random 0.169 (SFT 0.161, the constant normal report 0.538). random stays at SFT, as a
+    control should (+0.007).
+  - Same pattern as X19: 2 to 25 distinct reports for 590 studies; align_sentence's 5-label F1 is 0 (the constant
+    report). On the 171 abnormal studies every row but random is below SFT (-0.01 to -0.16; rft's and ref's
+    intervals include 0); the gain is again from the normal studies.
+  - rft has the best 5-label F1 of the session (0.321) and the most words (29.6) and distinct reports (21) of the RL rows.
+  - The `ext_` rows: CheXagent 0.572 example F1 (343 distinct reports), v1 0.337, v1 without attention 0.447
+    (97% of its reports loop a 4-word phrase), v1 base 0.527 (5-label F1 0).
+- **Verdict:** finished version, so session 3 can `RESUME_FROM` it. No variant escapes the normal-report
+  collapse; rft comes closest on the 5 main findings.
+- **Changed:** nothing in the notebook. Dated report: `docs/reports/2026-12-16-full-session2.md`.
+- **Evidence:** `runs/full-part2/` (results, reports, log; weights stay on Kaggle), kernel
+  `chexreport-v2-full-part2`, checked COMPLETE at 11:52 UTC on 2026-12-16.
 
 ### X34 · 2026-12-16 · Released baselines, attempt 3: R2Gen alone, R2GenCMN timed on 16 studies (CPU)
 - **Tried:** R2Gen again, alone, so that a finished version holds `external_r2gen.json` for session 3; and R2GenCMN
