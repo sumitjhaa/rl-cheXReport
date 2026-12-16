@@ -3,7 +3,7 @@
 What I run on the IITGN cluster, in order, with the GPU-hours each takes and when it should finish. How: [PLAN.md](PLAN.md).
 Steps taken: [LOG.md](LOG.md). The whole project's ETA stays in `docs/TODO.md` §0, which points here for these rows.
 
-Updated 2026-12-16 21:45 IST. Times in IST. Estimates until the run named has finished.
+Updated 2026-12-16 23:00 IST. Times in IST. Estimates until the run named has finished.
 
 ## 1. Hours mapping
 
@@ -25,8 +25,7 @@ Real time = queue wait + GPU-hours. The queue wait is unknown (PLAN §5).
 
 | # | Run | GPU-hours (V100 guess) | Depends on | ETA |
 | --- | --- | --- | --- | --- |
-| H1 | Setup (PLAN §3) | 0 | conda, my yes for the Kaggle token | 2026-12-16, ~22:30 |
-| H2 | Canary, `RUN=canary`: GPU, driver, timing of one variant | ~1 | H1, queue | 2026-12-17 (queue) |
+| H2 | Canary, `RUN=canary`: GPU, driver, timing of one variant | ~1 | my yes to submit, queue | 2026-12-17 (queue) |
 | H3 | Seeds 1 and 2, all 17 variants (`SEEDS=1,2`), one job, resumed if stopped | ~28 (54 on a T4) | H2 passes | ~2026-12-19 + queue |
 | H4 | R2GenCMN baseline, if Kaggle has not run it by then (X34) | ~1-2? | H2 | with H3's gaps |
 | H5 | 10 seeds for the final two rows, sensitivity sweeps | ~17 (34 on a T4) | my seed decision (TODO §2) | ~2026-12-22 + queue |
@@ -39,3 +38,4 @@ Kaggle's weekly quota goes to the baselines instead.
 
 | # | Run | GPU-hours | Finished | Record |
 | --- | --- | --- | --- | --- |
+| H1 | Setup: env, torch 2.14.1+cu126, pins, IU X-Ray (PLAN §3) | 0 | 2026-12-16 22:21 | LOG.md |

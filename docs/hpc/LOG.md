@@ -29,3 +29,7 @@ too. V100 and P100 have no bfloat16.
 | 21:43 | `scp scripts/hpc_setup.sh` → `~/CheXReport/setup_chex.sh`; `setsid nohup ... > ~/setup_logs/setup.log &` | the notebook pip-installs its pins only on Kaggle/Colab, so I install them; detached so it runs on after I log out | started; it waits for conda, then: torch cu126 (fails unless it lists sm_60 and sm_70), the pins + jupyter + kaggle, `pip freeze` to `~/setup_logs/pip_freeze.txt`, IU X-Ray into `~/data/iu`; "ALL DONE" or "FAIL: ..." in the log |
 | 21:44 | conda create finished | | env `chex` at `~/.conda/envs/chex`, Python 3.11.18 |
 | 21:46 | (on my Mac) the monitor now follows `~/setup_logs/setup.log` | | running until my session ends; the script does not need it |
+| 21:51 | (script) torch check | P100/V100 support | torch 2.14.1+cu126, CUDA 12.6, arch list sm_50…sm_90 includes sm_60 and sm_70: the CUDA 12.6 build runs on both |
+| 22:04 | (script) pins + jupyter + kaggle installed; `kaggle datasets download raddar/chest-xrays-indiana-university` | IU X-Ray | the `access_token` file works; 13.2 GB zip, ~10 MB/s at the start (CC BY-NC-ND 4.0) |
+| 22:21 | (script) download and unzip finished; "ALL DONE" | | `~/data/iu`: 7472 files, 14 GB (`images/`, `indiana_reports.csv`, `indiana_projections.csv`); the zip is gone |
+| 22:59 | `tail ~/setup_logs/setup.log; ls ~/data/iu` | check before I log out | setup complete (PLAN §3 all done); next the canary job (PLAN §4), not submitted |

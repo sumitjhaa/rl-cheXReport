@@ -35,10 +35,10 @@ rsync -av sumitjha@10.0.138.33:CheXReport/runs/<run>/ runs_hpc/<run>/
 | --- | --- | --- |
 | 1 | SSH key login from my Mac | done 2026-12-16 |
 | 2 | Conda env `chex`, Python 3.11 (`module load anaconda/2024.10`) | done 2026-12-16 21:44 (3.11.18) |
-| 3 | PyTorch in `chex`, a CUDA 12.6 build (PyTorch's 12.8 builds dropped the P100 and V100, from 2.8's release notes; unconfirmed on the nodes), plus the notebook's pins (its own install runs only on Kaggle/Colab), `jupyter`, `nbconvert`, `kaggle`; by `scripts/hpc_setup.sh` | running (log `~/setup_logs/setup.log`) |
+| 3 | PyTorch in `chex`, a CUDA 12.6 build (PyTorch's 12.8 builds dropped the P100 and V100, 2.14.1+cu126 lists sm_60 and sm_70, checked 2026-12-16), plus the notebook's pins (its own install runs only on Kaggle/Colab), `jupyter`, `nbconvert`, `kaggle`; by `scripts/hpc_setup.sh` | done 2026-12-16 22:04 (torch 2.14.1+cu126; `~/setup_logs/pip_freeze.txt`) |
 | 4 | Kaggle token to `~/.kaggle/` on the cluster, mode 600 | done 2026-12-16 21:41 |
 | 5 | Copy the code (§2) | done 2026-12-16 21:41 |
-| 6 | IU X-Ray: `kaggle datasets download raddar/chest-xrays-indiana-university` into `~/data/iu/`; same script | queued after step 3 |
+| 6 | IU X-Ray: `kaggle datasets download raddar/chest-xrays-indiana-university` into `~/data/iu/`; same script | done 2026-12-16 22:21 (7472 files, 14 GB) |
 
 The notebook's own `pip install` of its pins runs only on Kaggle or Colab, so step 3 installs them here. It downloads
 its models from Hugging Face, which works from the cluster.
