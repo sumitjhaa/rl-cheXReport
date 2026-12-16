@@ -766,12 +766,12 @@ fix: view embeddings start at 0, image tokens scaled to word-vector size
   notebook's "Checked facts").
 - **Lesson:** view embeddings start at zero, and image tokens are scaled to word-vector size (M2, M4).
 
-### F8 · The omission-aware probe as the default (E3) · failed at canary size
+### F8 · The omission-aware probe as the default (E3) · failed at canary size and on the full split
 
 ```text
-validation AUROC          canary 2   canary 3
-plain probe                 0.718      0.706     <- better, twice
-omission-aware probe        0.547      0.560
+validation AUROC          canary 2   canary 3   full run
+plain probe                 0.718      0.706      0.783     <- better, three times
+omission-aware probe        0.547      0.560      0.708
 now: both are trained, and validation picks
 ```
 
@@ -780,7 +780,8 @@ now: both are trained, and validation picks
 - **How:** `train_probe(omission=True)`, which masks unmentioned findings out of the loss.
 - **Who, when, where:** 2608.05341 (E3) and R674 (2611.38834); canaries 2 and 3 on a T4, 2026-12-15.
 - **What happened:** worse than the plain probe on two canaries: validation AUROC 0.547 and 0.560, against 0.718 and
-  0.706 (X15, X16).
+  0.706 (X15, X16). Worse again on the full training split: 0.708 against 0.783, and on test 0.713 against 0.791
+  (X19).
 - **Lesson:** both probes are trained, and validation chooses (an analysis-plan amendment dated before the full
   run).
 

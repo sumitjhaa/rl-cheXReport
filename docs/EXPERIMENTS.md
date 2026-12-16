@@ -1,6 +1,6 @@
 # Experiment log
 
-Every run, probe and check from 2026-12-07 to 2026-12-15 (X01–X32): what was tried, what it showed, and what changed
+Every run, probe and check from 2026-12-07 to 2026-12-16 (X01–X34): what was tried, what it showed, and what changed
 because of it. Write the paper's implementation details, negative results and limitations from here.
 
 - **One entry per run or check, numbered X01, X02, ...** A number never changes; a new run takes the next one.
@@ -48,8 +48,10 @@ because of it. Write the paper's implementation details, negative results and li
 
 **Open**
 - **Does RL beat SFT, continued SFT and the random reward?** No run so far could show it: at canary size (64
-  studies, 4 RL steps) every row writes normal reports and scores the floor (X13, X15, X16). Only the full run can
-  answer.
+  studies, 4 RL steps) every row writes normal reports and scores the floor (X13, X15, X16). Seed 0's first
+  session (X19): its 5 RL rows beat SFT by 0.38 to 0.41 example F1, but SFT is below the constant normal report, and
+  the RL rows sit on it (0.538 to 0.569, 3 to 12 distinct reports; below SFT on abnormal studies). Continued SFT,
+  the random reward and the `abnormal` variant run in sessions 2 and 3.
 - The checks still owed before the results section: TODO.md §4.
 
 ## 2. Runs and checks, in date order
@@ -410,11 +412,37 @@ unigram reward. They check that every code path runs, not that anything learns.
   - Kernel `chexreport-v2-full`, code of 8fc5332, `RUN=full`. SFT runs up to 8 epochs (patience 2) and the
     teacher's SFT 4. Each variant gets 150 RL steps at B = 8 and G = 4, with validation every 30 steps.
   - A variant starts only if it can end before 11.5 h. Sessions 2 and 3 continue with `RESUME_FROM`.
-- **Result:** pending.
-- **Verdict:** pending.
-- **Changed:** until all three sessions finish, notebook changes are additive and off by default. Training and
-  evaluation stay as they are, so every seed-0 row comes from the same code.
-- **Evidence:** `runs/full/` once downloaded.
+- **Result:**
+  - The session ran 11.30 h (05:37 to 16:55 UTC) and stopped starting rows at its time budget; the report was
+    written. Done: the three floors, the template, SFT, the teacher's SFT and 5 of the 17 variants (dapo, sum, dara,
+    value, value_sentence). The other 12 wait for sessions 2 and 3 (X33).
+  - Times: floors and template 22 min, SFT 63, the teacher's SFT 86. A variant took 84 to 118 min from its start to
+    its row (70 to 77 of them training); the two value rows' test-time search (E34, E35) adds about 28.
+  - CheXbert example F1 on the 590 test studies: SFT 0.161, the constant normal report (`floor_most_common`) 0.538,
+    the template 0.425, the teacher's SFT 0.565, the RL rows 0.538 to 0.569. Every RL row beats SFT by 0.38 to 0.41
+    (Holm p < 0.001), and none beats the constant report by more than 0.031.
+  - The RL rows write 3 to 12 distinct reports for 590 studies. value_s0 scores exactly what the constant report
+    scores (its 5-label F1 is 0), and dara_s0 almost (0.061).
+  - On the 171 abnormal studies, every RL row's mean is below SFT's (-0.02 to -0.16 example F1; sum_s0's interval
+    includes 0). The gain comes from the 419 normal studies (+0.58 to +0.60).
+  - Best of 8 samples (first 100 studies): SFT 0.767, the RL rows 0.556 to 0.655. RL narrowed what the writer
+    samples (E74).
+  - The findings probe: the omission-aware one lost again on the full split, validation AUROC 0.708 against the
+    plain one's 0.783 (test 0.713 against 0.791), so the plain one wrote the label words (E3, F8).
+  - The value heads do not rank samples (AUC 0.51 and 0.49). Search with them scores within 0.016 of greedy
+    decoding (E34, E35).
+  - The measures: RadGraph and setdist rank the rows opposite to example F1 on abnormal studies (Kendall tau -0.86
+    and -0.64, E73). A left/right swap leaves all four measures at 0.91 or more, and setdist misses a negation
+    (0.94, E70).
+  - Seed cost: a variant without a value head takes about 90 min, so the 12 left need about 18 h, two sessions. A
+    seed's 17 variants take about 27 GPU-hours, so seeds 1 and 2 need about 54 (56 estimated).
+- **Verdict:** the run works; the method does not yet. RL found the constant normal report: a higher score than
+  SFT's, reached with fewer findings. The remaining variants (`abnormal` among them) run as planned, and changes
+  wait for seed 0's end.
+- **Changed:** nothing in the notebook, so all of seed 0's rows come from one code. The dated report:
+  `docs/reports/2026-12-15-full-session1.md` (the notebook's own end-of-session report, plus the kernel's name).
+- **Evidence:** `runs/full/` (results, report and log; the adapters and features stay on Kaggle), kernel
+  `chexreport-v2-full` version 1.
 
 ### X20 · 2026-12-15 · Comparison-table plumbing: v1 on v2's split, other methods scored by the notebook
 - **Tried:** the parts of the comparison table (E51) that need no GPU yet (METHOD_LOG M31).
@@ -477,8 +505,18 @@ unigram reward. They check that every code path runs, not that anything learns.
 
 ### X23 · 2026-12-15 · Released baselines, attempt 2, on a CPU
 - **Tried:** X22 again with its fixes: `ONLY=r2gen,r2gencmn GPU=0`, code of 953c452.
-- **Result:** pending.
-- **Evidence:** `runs/baselines-r2gen/` once downloaded.
+- **Result:**
+  - R2Gen wrote its 590 reports in 88 min (`r2gen ok: 590 reports`) and `external_r2gen.json`: all 590 test studies,
+    21 distinct reports, 28.9 words on average.
+  - R2GenCMN built its model and then printed nothing for 10.4 h, until Kaggle stopped the session at 12 h. Its
+    status, `CANCEL_ACKNOWLEDGED`, was not one `kaggle_watch.sh` stopped on, so the watcher kept polling.
+  - Other kernels get this kernel's version 1 (X22's clones and checkpoints), not version 2, which was stopped at
+    12 h (the probe of X33; seen once). So session 2 started without R2Gen.
+- **Verdict:** R2Gen works on a CPU. R2GenCMN: slow or stuck, not known, since the runner printed nothing per batch.
+- **Changed:** 5ac8e28. The runner prints its progress after each batch, `LIMIT` reaches the R2Gen models, and the
+  watcher stops on `CANCEL_ACKNOWLEDGED`. X34 runs R2Gen again alone and times R2GenCMN on 16 studies.
+- **Evidence:** `runs/baselines-r2gen/`: the log and the reports (the annotation file, which holds the dataset's
+  reports, stays local), kernel `baselines-r2gen` version 2.
 
 ### X24 · 2026-12-15 · CheXagent-2-3b canary: 3 test studies on a CPU
 - **Tried:** the zero-shot runner (`ONLY=chexagent LIMIT=3 GPU=0`) before any GPU time is spent. Does its remote
@@ -693,6 +731,27 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Verdict:** fixed: run 49518548529 passed (checkout, ruff, 66 tests, in 1 min 5 s).
 - **Changed:** the workflow installs `pillow`.
 - **Evidence:** runs 49518011864 and 49518548529 on GitHub.
+
+### X33 · 2026-12-16 · Full run, seed 0, session 2 of 3
+- **Tried:** the 12 variants session 1 did not reach (X19), and the other methods' reports as `ext_` rows (E51).
+- **Setup:**
+  - Kernel `chexreport-v2-full-part2`, code of 70874c9, `RUN=full`, pushed at 00:51 UTC with
+    `RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent`. The notebook's code differs
+    from session 1's (8fc5332) only by additions: `EXTERNAL`, `HOURS` (11.5), `mounted()` and the saved `strata`.
+  - The probe before it (C40, a CPU minute): session 1's output is at `/kaggle/input/chexreport-v2-full/v2`, the
+    older place, so X30's path alone would have failed; `mounted()` finds it. v1 and CheXagent are under
+    `/kaggle/input/notebooks/sumitjha57/`. `baselines-r2gen` is at `/kaggle/input/baselines-r2gen` but holds X22's
+    files, without `external_r2gen.json` (X23), so it was left out; session 3 adds it.
+  - GPU quota before it: 13.02 of 30 hours left. At about 90 min a variant, about 7 fit before 11.5 h.
+- **Result:** pending.
+- **Evidence:** `runs/full-part2/` once downloaded.
+
+### X34 · 2026-12-16 · Released baselines, attempt 3: R2Gen alone, R2GenCMN timed on 16 studies (CPU)
+- **Tried:** R2Gen again, alone, so that a finished version holds `external_r2gen.json` for session 3; and R2GenCMN
+  on the first 16 test studies (one batch), timed by the runner's new progress lines (X23).
+- **Setup:** code of 5ac8e28, `GPU=0`: kernel `baselines-r2gen` version 3 with `ONLY=r2gen`, and the new kernel
+  `baselines-r2gencmn` with `ONLY=r2gencmn LIMIT=16`.
+- **Result:** pending.
 
 ## 3. Bugs and traps caught by checks
 
