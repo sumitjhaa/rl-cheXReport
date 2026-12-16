@@ -1,0 +1,41 @@
+# IITGN HPC: roadmap
+
+What I run on the IITGN cluster, in order, with the GPU-hours each takes and when it should finish. How: [PLAN.md](PLAN.md).
+Steps taken: [LOG.md](LOG.md). The whole project's ETA stays in `docs/TODO.md` §0, which points here for these rows.
+
+Updated 2026-12-16 21:45 IST. Times in IST. Estimates until the run named has finished.
+
+## 1. Hours mapping
+
+All the measured numbers are Kaggle T4 hours. The cluster numbers are guesses until the canary measures them.
+
+| Unit | T4 (measured) | V100 32 GB | P100 16 GB | Source |
+| --- | --- | --- | --- | --- |
+| One variant | ~1.5 h | ~0.75 h? | ~1.2-1.5 h? | X19 (session 1) |
+| SFT + teacher, once per seed | ~2.8 h | ~1.4 h? | ~2.5 h? | session 3 (TODO §0) |
+| One seed, 17 variants | ~27 h | ~14 h? | ~22-27 h? | X19, X33 |
+
+How the guesses were made: the V100 has about twice a T4's fp16 tensor throughput and nearly three times its memory
+bandwidth, so I assume about 2× (unconfirmed). The P100 has no tensor cores, so I assume a T4's speed or a little
+better (unconfirmed). The canary replaces the "?" with measured numbers.
+
+Real time = queue wait + GPU-hours. The queue wait is unknown (PLAN §5).
+
+## 2. Runs, in order
+
+| # | Run | GPU-hours (V100 guess) | Depends on | ETA |
+| --- | --- | --- | --- | --- |
+| H1 | Setup (PLAN §3) | 0 | conda, my yes for the Kaggle token | 2026-12-16, ~22:30 |
+| H2 | Canary, `RUN=canary`: GPU, driver, timing of one variant | ~1 | H1, queue | 2026-12-17 (queue) |
+| H3 | Seeds 1 and 2, all 17 variants (`SEEDS=1,2`), one job, resumed if stopped | ~28 (54 on a T4) | H2 passes | ~2026-12-19 + queue |
+| H4 | R2GenCMN baseline, if Kaggle has not run it by then (X34) | ~1-2? | H2 | with H3's gaps |
+| H5 | 10 seeds for the final two rows, sensitivity sweeps | ~17 (34 on a T4) | my seed decision (TODO §2) | ~2026-12-22 + queue |
+| H6 | MIMIC-CXR: the minimum plan / the full plan | ~63 / ~150 (125 / 300 on a T4) | PhysioNet credentialing, data on the cluster | 2027-01 or later |
+
+H3 on the cluster replaces "seeds 1 and 2 on Kaggle, 2027-01-03 to 01-04" in TODO §0: about two weeks sooner, and
+Kaggle's weekly quota goes to the baselines instead.
+
+## 3. Done
+
+| # | Run | GPU-hours | Finished | Record |
+| --- | --- | --- | --- | --- |

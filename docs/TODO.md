@@ -16,7 +16,7 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | Full run, session 3 (`sumitjhaa/chexreport-v2-full-part3`, second account) | 2026-12-17, ~05:00 | started 17:50, fresh (no RESUME: session 2's output is private to sumitjha57), so SFT and the teacher are retrained (+2.8 h) |
 | **Seed 0's results and the comparison table** | **2026-12-17** | session 3; session 3's rows merged with sessions 1-2's (two accounts) |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| Seeds 1 and 2 on Kaggle (~54 GPU-hours, X19) | 2027-01-03 to 01-04 | two more weekly quotas; days on Yogesh sir's GPU |
+| Seeds 1 and 2 on the IITGN cluster (~54 T4-hours, ~28 V100-hours?; `docs/hpc/ROADMAP.md` H3) | ~2026-12-19 + queue wait | the cluster canary (H2) |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
 ## 1. Runs in progress (as each one ends)
