@@ -16,18 +16,20 @@ the T4 accelerator (without it the run waits for a retired P100). Then watch it:
 KEY=value arguments become environment settings at the top of the notebook (the CONFIG cell reads them).
 RESUME_FROM=<slug> attaches that kernel's output and sets RESUME, so its finished rows and models are kept: a run
 longer than one 12 h session continues in the next. EXTERNAL_FROM=<slug>[,<slug>] attaches other kernels' outputs and
-sets EXTERNAL. GPU=0 runs on a CPU session: no GPU quota, and not counted in Kaggle's two concurrent GPU sessions.
+sets EXTERNAL. DATA_FROM=<owner>/<slug>[,...] attaches datasets (another account's outputs, uploaded). GPU=0 runs on a CPU session: no GPU quota, and not counted in Kaggle's two concurrent GPU sessions.
 A script gets its settings as os.environ lines at its top, since Kaggle uploads only the code file.
 GIT_COMMIT is set to the commit the notebook comes from
 ("+dirty" if it has uncommitted changes), so results.json says which code produced it.
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-USER, DATASET = "sumitjha57", "raddar/chest-xrays-indiana-university"
+USER = os.environ.get("KAGGLE_USER", "sumitjha57")   # the account the token in ~/.kaggle logs into
+DATASET = "raddar/chest-xrays-indiana-university"
 INPUTS = f"/kaggle/input/notebooks/{USER}"   # attached kernels' outputs; some at /kaggle/input/<slug>: the notebook's mounted() (X31)
 ROOT = Path(__file__).resolve().parent.parent
 NB = ROOT / "smallrl" / "chexreport_v2.ipynb"
@@ -56,15 +58,17 @@ def settings_env(settings, path):
         sources += external.split(",")
     if models := env.pop("MODEL_FROM", None):    # Kaggle models (owner/model/framework/variation/version): a batch
         sources += models.split(",")             # session cannot download one, it must be attached
+    if data := env.pop("DATA_FROM", None):       # datasets (owner/slug), at /kaggle/input/datasets/<owner>/<slug>
+        sources += data.split(",")
     return env, sources, gpu
 
 
 def push(out, slug, code_file, kernel_type, sources, gpu=True):
     # The title must match the slug, or Kaggle renames the kernel and the push lands somewhere else.
     meta = {"id": f"{USER}/{slug}", "title": slug, "code_file": code_file, "language": "python", "kernel_type": kernel_type,
-            "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [DATASET],
+            "is_private": True, "enable_gpu": gpu, "enable_internet": True, "dataset_sources": [DATASET] + [x for x in sources if x.count("/") == 1],
             "competition_sources": [], "kernel_sources": [f"{USER}/{x}" for x in sources if "/" not in x],
-            "model_sources": [x for x in sources if "/" in x]}
+            "model_sources": [x for x in sources if x.count("/") > 1]}
     (out / "kernel-metadata.json").write_text(json.dumps(meta, indent=1))
     cmd = [str(KAGGLE) if KAGGLE.exists() else "kaggle", "kernels", "push", "-p", str(out)]
     r = subprocess.run(cmd + (["--accelerator", "NvidiaTeslaT4"] if gpu else []), capture_output=True, text=True)

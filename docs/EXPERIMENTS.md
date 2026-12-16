@@ -782,6 +782,17 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Evidence:** `runs/baselines-r2gen-v3/` and `runs/baselines-r2gencmn/`: logs, status and reports. Kernels
   `baselines-r2gen` version 3 and `baselines-r2gencmn` version 1.
 
+### X35 · 2026-12-16 · Full run, seed 0, session 3: the 5 variants left, on a second Kaggle account
+
+- **Why:** sumitjha57's GPU quota runs out until 2026-12-19. The second account (sumitjhaa, `~/.kaggle/access_token`)
+  has its own quota.
+- **Changed:** `kaggle_push.py` reads the account from `KAGGLE_USER` (default sumitjha57) and attaches datasets with
+  `DATA_FROM=`. Pushed `KAGGLE_USER=sumitjhaa ... full chexreport-v2-full-part3
+  VARIANTS=distill_only,privileged,g2,vcrl,abnormal` at 17:50 IST, with no RESUME: session 2's output is private to
+  sumitjha57, and the user wanted nothing copied through this Mac. So floors, SFT and the teacher are retrained
+  (~2.8 h more, ~11 h in all), and these rows sit on a retrained SFT, not session 2's.
+- **Result:** running.
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.
