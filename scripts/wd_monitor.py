@@ -31,6 +31,11 @@ def size(p):
     return sum(os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(p) for f in fs if not f.startswith("._"))
 
 
+def eta(sec):  # minutes, with hours when it is an hour or more
+    m = int(sec // 60)
+    return f"{m} min" if m < 60 else f"{m // 60} h {m % 60} min"
+
+
 def gb(b): return f"{b / 1e9:,.1f} GB" if b >= 1e8 else f"{b / 1e6:,.1f} MB"
 
 
@@ -67,10 +72,10 @@ def row(rel, name, want, what, log, lists):
     else:
         state = "downloading" if speed > 0 else ("waiting" if have == 0 else "partial")
     pct = min(100, 100 * have / want) if want else (100 if state == "done" else 0)
-    eta = f"{(want - have) / speed / 3600:.1f} h" if exact and speed > 0 else ""
+    left = eta((want - have) / speed) if exact and speed > 0 and have < want else ""
     return have, want or 0, state, f"""<tr class="{state}"><td>{html.escape(name)}<div class="w">{html.escape(what)}</div></td>
 <td><div class="bar"><i style="width:{pct:.1f}%"></i></div></td><td>{gb(have)}{f' of {gb(want)}' if want else ''}</td>
-<td>{state}</td><td>{f'{speed / 1e6:.1f} MB/s' if speed > 0 else ''}</td><td>{eta}</td></tr>"""
+<td>{state}</td><td>{f'{speed / 1e6:.1f} MB/s' if speed > 0 else ''}</td><td>{left}</td></tr>"""
 
 
 def page():
@@ -82,6 +87,11 @@ def page():
     have, want = sum(r[0] for r in rows), sum(r[1] for r in rows)
     running = os.popen("pgrep -f wd_download.sh").read().strip() != ""
     free = shutil.disk_usage(D).free
+    now = time.time()
+    t0, b0 = prev.get("__all__", (now, have))
+    speed = (have - b0) / (now - t0) if now > t0 else 0
+    prev["__all__"] = (now, have)
+    overall = f" · {speed / 1e6:.1f} MB/s · about {eta((want - have) / speed)} left" if speed > 0 else ""
     status = ("ALL DONE" if "ALL DONE" in log else "FINISHED WITH FAILURES: rerun scripts/wd_download.sh" if "FAIL:" in log
               else "running" if running else "NOT RUNNING: rerun scripts/wd_download.sh (it resumes)")
     tail = html.escape("\n".join(log.splitlines()[-25:]))
@@ -90,7 +100,7 @@ def page():
     check = f'<h2>Inconsistency check <small>scripts/wd_check.py</small></h2><p class="{cls}"><b>{html.escape(ck[0])}</b></p><ul>' + \
         "".join(f"<li>{html.escape(l)}</li>" for l in ck[1:]) + "</ul>"
     return f"""<h1>WD drive download <small>{D}</small></h1>
-<p class="s">Script: <b>{status}</b> · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%) · {gb(free)} free on the drive ·
+<p class="s">Script: <b>{status}</b> · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%){overall} · {gb(free)} free on the drive ·
 updated {time.strftime('%H:%M:%S')}</p>
 <table><tr><th>Dataset</th><th></th><th>On drive</th><th>State</th><th>Speed</th><th>ETA</th></tr>{''.join(r[3] for r in rows)}</table>
 {check}<h2>Log (last 25 lines)</h2><pre>{tail}</pre>"""
