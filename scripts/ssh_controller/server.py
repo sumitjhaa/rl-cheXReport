@@ -9,7 +9,7 @@ needs a random per-run token that only this page carries (other sites cannot rea
 (BatchMode): no passwords are asked for or stored. Hosts live in ~/.config/ssh-controller/hosts.json.
 Standard library only.
 
-    python3 scripts/ssh_controller.py
+    python3 scripts/ssh_controller/server.py
 """
 import json, os, re, secrets, shlex, subprocess, sys, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import dl_monitor  # Downloads page reuses the monitor's poller
 
 PORT = 8766
+EVERY = 10  # seconds between background samples
 TOKEN = secrets.token_urlsafe(18)
 CONF = Path.home() / ".config/ssh-controller/hosts.json"
 DEFAULT_HOSTS = [{"name": "iitgn", "target": "sumitjha@10.0.138.33", "port": 22, "note": "IITGN HPC login node"}]
@@ -93,7 +94,7 @@ echo @@cpu; grep -m1 'model name' /proc/cpuinfo | cut -d: -f2; echo @@stat; head
 echo @@mem; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
 echo @@df; df -B1 -P -x tmpfs -x devtmpfs -x overlay 2>/dev/null | tail -n +2
 echo @@net; tail -n +3 /proc/net/dev; echo @@users; who | wc -l; echo @@procs; ps -e --no-headers | wc -l
-echo @@me; whoami; echo @@gpu; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader,nounits 2>/dev/null
+echo @@me; whoami; echo @@top; ps -eo pid=,user=,pcpu=,pmem=,args= --sort=-pcpu | head -8; echo @@gpu; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader,nounits 2>/dev/null
 """
 CPUPREV = {}
 
@@ -128,13 +129,19 @@ def stats(name):
         if len(p) >= 6 and p[1].isdigit():
             disks.append({"fs": p[0], "size": int(p[1]), "used": int(p[2]), "free": int(p[3]), "mount": p[5]})
     gpus = [dict(zip(["name", "util", "mem_used", "mem_total", "temp"], [x.strip() for x in l.split(",")])) for l in s.get("gpu", []) if l.strip()]
+    top = []
+    for l in s.get("top", []):
+        p = l.split(None, 4)
+        if len(p) == 5 and p[0].isdigit():
+            top.append({"pid": int(p[0]), "user": p[1], "cpu": float(p[2]), "mem": float(p[3]), "cmd": p[4]})
     load = one("load").split()
     sample = {"t": now, "cpu": cpu, "mem": (mem.get("MemTotal", 0) - mem.get("MemAvailable", 0)) / max(mem.get("MemTotal", 1), 1) * 100,
               "load1": float(load[0]) if load else None, "rx": sum(n["rx_s"] for n in net), "tx": sum(n["tx_s"] for n in net), "rtt": r["secs"]}
     hist = HISTORY.setdefault(name, []); hist.append(sample); del hist[:-90]
     return {"host": one("host"), "os": one("os"), "kernel": one("kernel"), "uptime": float(one("uptime") or 0), "load": load[:3],
             "nproc": int(one("nproc") or 0), "cpu_model": one("cpu"), "cpu": cpu, "mem": mem, "disks": disks, "net": net,
-            "users": one("users"), "procs": one("procs"), "me": one("me"), "gpus": gpus, "rtt": r["secs"], "history": hist}
+            "users": one("users"), "procs": one("procs"), "me": one("me"), "gpus": gpus, "rtt": r["secs"], "history": hist,
+            "top": top, "t": now}
 
 
 def ps(name, user_only):
@@ -225,6 +232,49 @@ def speedtest(name, where):
             "MBps": round(n / secs / 1e6, 1) if secs else None, "ping_ms": float(m.group(1)) if m else None}
 
 
+# ---------- background sampler: every page reads fresh numbers instantly ----------
+ACTIVE, LATEST = {}, {}  # host -> last time a page asked; host -> latest stats or error
+
+
+def sampler():
+    while True:
+        t0 = time.time()
+        for name, last in list(ACTIVE.items()):
+            if t0 - last > 300:  # nobody looking for 5 min
+                ACTIVE.pop(name, None); continue
+            try:
+                LATEST[name] = stats(name)
+            except Exception as e:
+                LATEST[name] = {"error": f"{type(e).__name__}: {e}"[:300], "t": time.time()}
+        time.sleep(max(0.5, EVERY - (time.time() - t0)))
+
+
+def latest(name):
+    ACTIVE[name] = time.time()
+    if name not in LATEST:
+        LATEST[name] = stats(name)
+    return LATEST[name]
+
+
+def fetch_file(name, path):
+    """Copy one remote file to ~/Downloads on this Mac (up to 2 GB)."""
+    h = host(name)
+    size = run(h, f"stat -c %s {shlex.quote(path)}")["out"].strip()
+    if not size.isdigit():
+        raise RuntimeError("not a file: " + path)
+    if int(size) > 2e9:
+        raise RuntimeError("bigger than 2 GB: copy it with scp yourself")
+    dest = Path.home() / "Downloads" / Path(path).name
+    i = 1
+    while dest.exists():
+        dest = dest.with_name(f"{Path(path).stem} ({i}){Path(path).suffix}"); i += 1
+    cmd = ["scp", "-q", "-o", "BatchMode=yes", "-o", f"ControlPath=/tmp/sshctl-{h['name']}"] + (["-P", str(h["port"])] if h.get("port") else [])
+    r = subprocess.run(cmd + [f"{h['target']}:{path}", str(dest)], capture_output=True, text=True, timeout=1800)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip() or "scp failed")
+    return {"saved": str(dest), "bytes": int(size)}
+
+
 # ---------- http ----------
 class H(BaseHTTPRequestHandler):
     def _send(self, code, obj, ctype="application/json"):
@@ -241,8 +291,12 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, {"error": "bad host header"})
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         if u.path == "/":
-            page = (Path(__file__).parent / "ssh_controller.html").read_text().replace("__TOKEN__", TOKEN)
+            page = (Path(__file__).parent / "index.html").read_text().replace("__TOKEN__", TOKEN)
             return self._send(200, page, "text/html; charset=utf-8")
+        if u.path == "/dl/":  # full download monitor, embedded on the Downloads page
+            return self._send(200, dl_monitor.PAGE, "text/html; charset=utf-8")
+        if u.path == "/state":  # what the embedded monitor polls (same-origin only)
+            return self._send(200, dl_monitor.state)
         if not secrets.compare_digest(self.headers.get("X-Token", ""), TOKEN):
             return self._send(401, {"error": "missing or wrong token"})
         body = {}
@@ -269,7 +323,9 @@ class H(BaseHTTPRequestHandler):
                 if what == "test":
                     r = run(host(name), "echo ok; hostname", timeout=20); return self._send(200, r)
                 if what == "stats":
-                    return self._send(200, stats(name))
+                    return self._send(200, latest(name))
+                if what == "get" and method == "POST":
+                    return self._send(200, fetch_file(name, body["path"]))
                 if what == "ps":
                     return self._send(200, ps(name, q.get("mine") == "1"))
                 if what == "kill" and method == "POST":
@@ -303,6 +359,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=dl_monitor.poll, daemon=True).start()
+    threading.Thread(target=sampler, daemon=True).start()
     url = f"http://localhost:{PORT}/"
     print(f"SSH controller on {url}  (Ctrl-C to stop)")
     if "--no-open" not in sys.argv:

@@ -1,7 +1,7 @@
 """Run on the cluster: list every file each dataset has upstream, with its size and where it lands locally.
 
 Writes ~/setup_logs/catalog.tsv (dataset, local path under ~/data, bytes, group, source) for the Mac monitor
-(scripts/dl_monitor.py). Rerun when a new dataset or download is added.
+(dl_monitor.py in this folder; copy this file to ~/CheXReport/ on the cluster). Rerun when a new dataset or download is added.
 
     ~/.conda/envs/chex/bin/python ~/CheXReport/dl_catalog.py
 """

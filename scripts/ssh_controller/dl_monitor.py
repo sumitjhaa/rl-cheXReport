@@ -2,12 +2,12 @@
 
 Every 10 s (start to start) one SSH command, over one reused connection, reads:
   - the size of each ~/data/<dataset> (du, includes partial downloads)
-  - the size of every file in ~/setup_logs/catalog.tsv (built on the cluster by scripts/dl_catalog.py)
+  - the size of every file in ~/setup_logs/catalog.tsv (built on the cluster by dl_catalog.py in this folder)
   - the tail of each ~/setup_logs/dl_*.log, the download processes, and disk space.
 The page has four tabs: Overview, Files (every batch and file against its upstream size), Jobs, Cluster.
 Standard library only. Stop with Ctrl-C.
 
-    python3 scripts/dl_monitor.py
+    python3 scripts/ssh_controller/dl_monitor.py   (or open the Downloads page of server.py)
 """
 import json, subprocess, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -116,6 +116,8 @@ def build(sec):
         status = "Complete" if complete else "Downloading" if speed > 1e5 else "Partial" if cat_have > 0 else "Not started"
         eta = (up - cat_have) / speed if speed > 1e5 and up > cat_have else None
         name, desc, plan = INFO.get(d, (d, "", ""))
+        if complete:
+            plan = "Complete"
         out.append({"id": d, "name": name, "desc": desc, "plan": plan, "source": files[0][3] if files else "Kaggle",
                     "disk": b, "have": cat_have, "up": up, "n": n, "done": done, "speed": speed, "eta": eta, "status": status,
                     "groups": sorted(groups.values(), key=lambda g: g["name"])})
@@ -312,6 +314,7 @@ function live(){
  el.innerHTML=S.ok?`Updated <b>${ago}s</b> ago · every 10 s`:`<span class="err">${esc(S.error||'SSH error')}</span> · ${ago}s ago`;
 }
 async function tick(){try{S=await (await fetch('/state',{cache:'no-store'})).json();draw()}catch(e){S=S&&{...S,ok:false,error:'Monitor not reachable'}}live()}
+if(window.top!==window){document.querySelector('header h1').style.display='none';document.querySelector('.wrap').style.padding='16px 20px 24px'}
 tick();setInterval(tick,10000);setInterval(live,1000);
 </script></html>"""
 
