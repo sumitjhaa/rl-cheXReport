@@ -24,7 +24,6 @@ TOKEN = secrets.token_urlsafe(18)
 CONF = Path.home() / ".config/ssh-controller/hosts.json"
 DEFAULT_HOSTS = [{"name": "iitgn", "target": "sumitjha@10.0.138.33", "port": 22, "note": "IITGN HPC login node"}]
 HISTORY = {}  # host -> list of samples for graphs
-NETPREV = {}  # host -> (t, {iface: (rx, tx)})
 
 
 # ---------- hosts ----------
@@ -90,13 +89,14 @@ def sections(text):
 STATS = r"""
 echo @@host; hostname; echo @@os; (. /etc/os-release 2>/dev/null; echo "$PRETTY_NAME"); echo @@kernel; uname -srm
 echo @@uptime; cut -d' ' -f1 /proc/uptime; echo @@load; cat /proc/loadavg; echo @@nproc; nproc
-echo @@cpu; grep -m1 'model name' /proc/cpuinfo | cut -d: -f2; echo @@stat; head -1 /proc/stat
+echo @@cpu; grep -m1 'model name' /proc/cpuinfo | cut -d: -f2
+echo @@stat; head -1 /proc/stat; echo @@net; tail -n +3 /proc/net/dev; sleep 1
+echo @@stat2; head -1 /proc/stat; echo @@net2; tail -n +3 /proc/net/dev
 echo @@mem; grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo
-echo @@df; df -B1 -P -x tmpfs -x devtmpfs -x overlay 2>/dev/null | tail -n +2
-echo @@net; tail -n +3 /proc/net/dev; echo @@users; who | wc -l; echo @@procs; ps -e --no-headers | wc -l
+echo @@df; df -B1 -P -x tmpfs -x devtmpfs -x overlay -x squashfs 2>/dev/null | tail -n +2
+echo @@users; who | wc -l; echo @@procs; ps -e --no-headers | wc -l
 echo @@me; whoami; echo @@top; ps -eo pid=,user=,pcpu=,pmem=,args= --sort=-pcpu | head -8; echo @@gpu; nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader,nounits 2>/dev/null
 """
-CPUPREV = {}
 
 
 def stats(name):
@@ -107,26 +107,28 @@ def stats(name):
     s, now = sections(r["out"]), time.time()
     one = lambda k: (s.get(k) or [""])[0].strip()
     mem = {l.split(":")[0]: int(l.split()[1]) * 1024 for l in s.get("mem", []) if ":" in l}
-    # cpu % from /proc/stat deltas
-    f = [int(x) for x in one("stat").split()[1:]]
-    idle, total = (f[3] + f[4], sum(f)) if len(f) >= 5 else (0, 0)
-    pi, pt = CPUPREV.get(name, (idle, total)); CPUPREV[name] = (idle, total)
-    cpu = 100 * (1 - (idle - pi) / (total - pt)) if total > pt else None
-    # network rates
-    ifs = {}
-    for l in s.get("net", []):
-        iface, _, rest = l.partition(":")
-        v = rest.split()
-        if len(v) >= 9:
-            ifs[iface.strip()] = (int(v[0]), int(v[8]))
-    pt0, prev = NETPREV.get(name, (now, ifs)); NETPREV[name] = (now, ifs)
-    dt = max(now - pt0, 1e-9)
-    net = [{"iface": i, "rx": rx, "tx": tx, "rx_s": (rx - prev.get(i, (rx, tx))[0]) / dt if now > pt0 else 0,
-            "tx_s": (tx - prev.get(i, (rx, tx))[1]) / dt if now > pt0 else 0} for i, (rx, tx) in ifs.items() if i != "lo"]
+    # cpu % and network rates from two readings 1 s apart inside the same call: right from the first sample
+    def cpuline(k):
+        f = [int(x) for x in one(k).split()[1:]]
+        return (f[3] + f[4], sum(f)) if len(f) >= 5 else (0, 0)
+    (i1, t1), (i2, t2) = cpuline("stat"), cpuline("stat2")
+    cpu = 100 * (1 - (i2 - i1) / (t2 - t1)) if t2 > t1 else None
+
+    def netread(k):
+        out = {}
+        for l in s.get(k, []):
+            iface, _, rest = l.partition(":")
+            v = rest.split()
+            if len(v) >= 9 and iface.strip() != "lo":
+                out[iface.strip()] = (int(v[0]), int(v[8]))
+        return out
+    n1, n2 = netread("net"), netread("net2")
+    net = [{"iface": i, "rx": rx, "tx": tx, "rx_s": max(rx - n1.get(i, (rx, tx))[0], 0), "tx_s": max(tx - n1.get(i, (rx, tx))[1], 0)}
+           for i, (rx, tx) in n2.items()]
     disks = []
     for l in s.get("df", []):
         p = l.split()
-        if len(p) >= 6 and p[1].isdigit():
+        if len(p) >= 6 and p[1].isdigit() and not p[0].startswith("/dev/loop"):  # loop mounts: read-only images, always "full"
             disks.append({"fs": p[0], "size": int(p[1]), "used": int(p[2]), "free": int(p[3]), "mount": p[5]})
     gpus = [dict(zip(["name", "util", "mem_used", "mem_total", "temp"], [x.strip() for x in l.split(",")])) for l in s.get("gpu", []) if l.strip()]
     top = []
@@ -135,12 +137,13 @@ def stats(name):
         if len(p) == 5 and p[0].isdigit():
             top.append({"pid": int(p[0]), "user": p[1], "cpu": float(p[2]), "mem": float(p[3]), "cmd": p[4]})
     load = one("load").split()
+    rtt = max(r["secs"] - 1.0, 0.0)  # the call includes a 1 s sleep for the CPU/network readings
     sample = {"t": now, "cpu": cpu, "mem": (mem.get("MemTotal", 0) - mem.get("MemAvailable", 0)) / max(mem.get("MemTotal", 1), 1) * 100,
-              "load1": float(load[0]) if load else None, "rx": sum(n["rx_s"] for n in net), "tx": sum(n["tx_s"] for n in net), "rtt": r["secs"]}
+              "load1": float(load[0]) if load else None, "rx": sum(n["rx_s"] for n in net), "tx": sum(n["tx_s"] for n in net), "rtt": rtt}
     hist = HISTORY.setdefault(name, []); hist.append(sample); del hist[:-90]
     return {"host": one("host"), "os": one("os"), "kernel": one("kernel"), "uptime": float(one("uptime") or 0), "load": load[:3],
             "nproc": int(one("nproc") or 0), "cpu_model": one("cpu"), "cpu": cpu, "mem": mem, "disks": disks, "net": net,
-            "users": one("users"), "procs": one("procs"), "me": one("me"), "gpus": gpus, "rtt": r["secs"], "history": hist,
+            "users": one("users"), "procs": one("procs"), "me": one("me"), "gpus": gpus, "rtt": rtt, "history": hist,
             "top": top, "t": now}
 
 

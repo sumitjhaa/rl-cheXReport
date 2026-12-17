@@ -24,9 +24,9 @@ INFO = {  # display name, what it is, plan
     "chexthought": ("CheXthought", "103k radiologist reasoning traces on CheXpert Plus images", "Complete"),
     "rexvqa": ("ReXVQA", "654k questions on ReXGradient images", "Complete"),
     "xraydar": ("X-Raydar", "979 UK exams with reports, labels, boxes", "Complete"),
-    "chexmultimodal": ("CheXmultimodal", "324 Stanford studies with clinical history", "Downloading (Redivis, per file)"),
-    "chexlocalize": ("CheXlocalize", "Radiologist outlines of 10 findings", "Queued after CheXmultimodal"),
-    "radgraph_chexpert": ("RadGraph: CheXpert", "RadGraph annotations of CheXpert reports", "Queued"),
+    "chexmultimodal": ("CheXmultimodal", "324 Stanford studies with clinical history", "Complete"),
+    "chexlocalize": ("CheXlocalize", "Radiologist outlines of 10 findings", "Downloading, 8 files at a time"),
+    "radgraph_chexpert": ("RadGraph: CheXpert", "RadGraph annotations of CheXpert reports", "Complete"),
 }
 
 REMOTE = r"""
@@ -131,7 +131,8 @@ def build(sec):
             cur["lines"].append(l)
     for g in logs:
         tail = " ".join(g["lines"][-2:])
-        g["status"] = "Done" if "ALL DONE" in tail else "Failed" if "FAIL" in tail else "Running"
+        g["status"] = ("Done" if "ALL DONE" in tail else "Failed" if "FAIL" in tail else "Stopped" if "STOPPED" in tail
+                       else "Running" if (g["age"] or 0) < 120 else "Stalled")
     df = (sec.get("DF") or [""])[0].split()
     disk = {"size": int(df[1]), "used": int(df[2]), "free": int(df[3])} if len(df) >= 4 and df[1].isdigit() else None
     return out, logs, [p.strip() for p in sec.get("PROCS", []) if p.strip()], disk, partial
@@ -183,7 +184,7 @@ tr:last-child td{border-bottom:0} td.r,th.r{text-align:right}
 .track{height:4px;border-radius:2px;background:var(--track);overflow:hidden;margin-top:6px;min-width:90px}
 .track i{display:block;height:100%;background:var(--accent)} .track i.full{background:var(--ok)}
 .st{font-size:12px;font-weight:500} .st.Complete{color:var(--ok)} .st.Downloading{color:var(--accent)} .st.Partial{color:var(--warn)} .st.Not\ started{color:var(--faint)}
-.st.Failed{color:var(--bad)} .st.Running{color:var(--accent)} .st.Done{color:var(--ok)}
+.st.Failed,.st.Stalled{color:var(--bad)} .st.Stopped{color:var(--faint)} .st.Running{color:var(--accent)} .st.Done{color:var(--ok)}
 .desc{font-size:11.5px;color:var(--mute);margin-top:1px}
 .split{display:grid;grid-template-columns:230px 1fr;gap:16px;align-items:start}
 .side{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}

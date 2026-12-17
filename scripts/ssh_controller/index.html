@@ -166,7 +166,7 @@ const pages={
     <span>CPU</span><span>${esc(s.cpu_model)} × ${s.nproc}</span><span>Uptime</span><span>${dur(s.uptime)}</span>
     <span>Logged in as</span><span>${esc(s.me)}</span><span>Users / processes</span><span>${esc(s.users)} users · ${esc(s.procs)} processes</span>
     <span>Swap</span><span>${gb((m.SwapTotal||0)-(m.SwapFree||0))} of ${gb(m.SwapTotal)}</span></div></div>
-   <div class="card flush"><div style="padding:12px 14px 4px" class="k"><span>Top processes (all users)</span><span class="crumb"><a data-go="procs">Open Processes →</a></span></div>
+   <div class="card flush"><div style="padding:4px 0 8px" class="k"><span>Top processes (all users)</span><span class="crumb"><a data-go="procs">Open Processes →</a></span></div>
     <table class="num"><tbody>${s.top.map(p=>`<tr class="${p.cpu>50?'hot':''}"><td class="r" style="width:60px">${p.cpu.toFixed(0)}%</td><td style="width:90px" class="mute">${esc(p.user)}</td><td class="cmd mono" title="${esc(p.cmd)}">${esc(p.cmd)}</td></tr>`).join('')}</tbody></table></div>
   </div>
   <h2>Disks</h2><div class="card flush"><table class="num"><thead><tr><th>Mount</th><th>Filesystem</th><th class="r">Used</th><th class="r">Free</th><th class="r">Size</th><th style="width:22%">Use</th></tr></thead><tbody>
@@ -293,7 +293,7 @@ async function show(p,quiet){
  clearTimeout(timer); if(LIVE.has(p)&&!paused)timer=setTimeout(()=>show(p,true),10000);
 }
 async function loadHosts(){const hs=await api('hosts');if(!hs.find(h=>h.name==H))H=hs.length?hs[0].name:null;store.host=H;save();
- $('hostsel').innerHTML=hs.map(h=>`<option ${h.name==H?'selected':''} value="${esc(h.name)}">${esc(h.name)} — ${esc(h.target)}</option>`).join('')}
+ $('hostsel').innerHTML=hs.map(h=>`<option ${h.name==H?'selected':''} value="${esc(h.name)}" title="${esc(h.target)}">${esc(h.name)}</option>`).join('')}
 // sidebar status refreshes on every page from the background sampler
 setInterval(async()=>{if(paused||!H)return;try{cache.stats=await q('h/stats')}catch(e){cache.stats={error:e.message}}setConn()},10000);
 $('hostsel').onchange=e=>{H=e.target.value;store.host=H;save();cache={};$('conn').textContent='Connecting…';show(P)};
