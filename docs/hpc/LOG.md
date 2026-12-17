@@ -33,3 +33,25 @@ too. V100 and P100 have no bfloat16.
 | 22:04 | (script) pins + jupyter + kaggle installed; `kaggle datasets download raddar/chest-xrays-indiana-university` | IU X-Ray | the `access_token` file works; 13.2 GB zip, ~10 MB/s at the start (CC BY-NC-ND 4.0) |
 | 22:21 | (script) download and unzip finished; "ALL DONE" | | `~/data/iu`: 7472 files, 14 GB (`images/`, `indiana_reports.csv`, `indiana_projections.csv`); the zip is gone |
 | 22:59 | `tail ~/setup_logs/setup.log; ls ~/data/iu` | check before I log out | setup complete (PLAN §3 all done); next the canary job (PLAN §4), not submitted |
+
+## 2026-12-17
+
+| Time | Command | Why | Result |
+| --- | --- | --- | --- |
+| – | `mkdir ~/.secrets`; `read -rs TOKEN`; `printf ... > ~/.secrets/redivis_token` | Redivis read token for the CheXpert Plus download, kept out of `.bashrc` and shell history | saved; `chmod 700`/`600` to confirm |
+| – | `curl ... -H @<(printf 'Authorization: Bearer ...') https://redivis.com/api/v1/organizations/demo/datasets` | test the token without printing it | 200: token valid, login node reaches Redivis |
+| – | (applied on the web) ReXGradient-160K on Hugging Face, CheXpert Plus on Redivis | training data beyond IU X-Ray (dataset doc: claude.ai/artifact/8TswiW7EqpJQ611Kq7Peh5) | both granted by 14:57 (below) |
+| 14:52 | (on my Mac) `scp ~/.cache/huggingface/token` → cluster `~/.cache/huggingface/token`; `chmod 700` folder, `600` file | Hugging Face login on the cluster for ReXGradient-160K, same way as the Kaggle token | `-rw-------`, 861 bytes; `hf auth whoami` check below |
+| ~14:55 | `hf auth whoami` (chex env) | test the copied HF token | user `sumitjhaa`: works |
+| ~14:56 | `HfApi().dataset_info("rajpurkarlab/ReXGradient-160K")`; fetched LICENSE, README | is access granted, how big | granted; 10 × 15.5 GB `deid_png.partNN` (one split tar: `cat part* > tar`, so no image comes out without all 10) + 0.7 GB metadata. LICENSE §5: download only what the project needs, "the entire Repository" is prohibited |
+| ~14:57 | Redivis API: `organizations/aimi/datasets`, `datasets/aimi.chexpert_plus:5yyj/tables`, `tables/.../png_compressed/rows` | is CheXpert Plus access granted, how big | `accessLevel: data` (granted); whole dataset 6.76 TB; PNGs = 5 zips `png_chexpert_plus_chunk_0..4.zip`, 4 × 155.7 GB + 97.4 GB = **720 GB**; CheXthought (0.5 GB csv) and CheXmultimodal (324 studies, 0.5 GB) also readable |
+| 14:58 | `scp dl_small.sh`; `setsid nohup ~/CheXReport/dl_small.sh > ~/setup_logs/dl_small.log &` | small files only (~2 GB): ReX metadata, CheXpert Plus reports csv + 3 label JSONs, CheXthought csv | running; "ALL DONE" or "FAIL ..." in the log. Images not started: waiting for my OK on 876 GB |
+| 15:00 | (script) `dl_small.sh` finished: "ALL DONE" | | `~/data/rexgradient/metadata` 337 MB (+LICENSE, README); `~/data/chexpert_plus/` reports csv + `labels/` 3 JSONs (632 MB); `~/data/chexthought/chexthoughtdataset.csv` 477 MB; sizes match Redivis listings. Speed 9–24 MB/s |
+| 15:05 | pandas on the csvs | how many reports have Findings | CheXpert Plus: 223,462 rows (train 223,228, valid 234), **Findings only 59,469**, Impression 223,317. ReXGradient: Findings in all 140,000 / 10,000 / 10,000. CheXthought columns: image_id (CheXpert names), chain_of_thought_reasoning, spatial_annotations, report |
+| 15:08 | Redivis API on 4 more AIMI datasets | what else is open to me | all `accessLevel: data`: CheXmultimodal 0.49 GB (324 studies), CheXlocalize 3.89 GB (2,349 files), CheXphoto 56.4 GB (not taken: phone photos), RadGraph CheXpert results (3 files) |
+| 15:08 | `setsid nohup ~/CheXReport/dl_more.sh > ~/setup_logs/dl_more.log &` | CheXmultimodal, RadGraph results, CheXlocalize (~4.4 GB) | running; Redivis single-file download takes ~3–4 s per file (latency, not bandwidth): CheXlocalize ≈ 2–3 h |
+| ~15:17 | `hf_hub_download` one small file each | did my gate clicks work | access OK: Forithmus/FORA, rajpurkarlab/ReXVQA, dnamodel/xraydar-multimodal (open) |
+| ~15:19 | `curl -r 0-299999999` from login node, 300 MB each | real download speed for the ETA | HF ReXGradient 31.7 MB/s; HF FORA 27.5 MB/s; Redivis CheXpert Plus zip 11.1 MB/s (single stream each) |
+| ~15:20 | `setsid nohup ~/CheXReport/dl_hf_small.sh > ~/setup_logs/dl_hf_small.log &` | small HF sets: ReXVQA (all), X-Raydar multimodal (all), FORA text (reports, labels, metadata, splits) | running; writes expected sizes to `~/setup_logs/expected.tsv` |
+| ~15:22 | (on my Mac) `python3 scripts/dl_monitor.py` → http://localhost:8765 | live view: size of each `~/data/<name>` vs expected, speed, ETA, log tails, processes; one SSH poll every 10 s | ReXVQA done (1.58 GB); X-Raydar 12 MB/s |
+| 15:24 | (script) `dl_hf_small.sh`: "ALL DONE" | | `~/data/rexvqa` 1.58 GB, `~/data/xraydar` 2.81 GB (979 exams), `~/data/fora` text 0.34 GB apparent (`du -sh` says 97M: disk usage < file size here) |

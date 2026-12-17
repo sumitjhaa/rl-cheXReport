@@ -1,0 +1,251 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>SSH Controller</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--side:#ececf0;--card:#fff;--fg:#1d1d1f;--mute:#6e6e73;--faint:#aeaeb2;--line:#e2e2e7;--track:#ececf0;
+ --accent:#007aff;--ok:#248a3d;--warn:#b25000;--bad:#d70015;--sel:#dcdce2;--c2:#af52de;--c3:#ff9500}
+@media(prefers-color-scheme:dark){:root{--bg:#161618;--side:#1f1f22;--card:#232326;--fg:#f5f5f7;--mute:#98989d;--faint:#636366;--line:#38383a;--track:#2f2f33;
+ --accent:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--sel:#38383c;--c2:#bf5af2;--c3:#ff9f0a}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex}
+aside{width:228px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+.brand{padding:18px 16px 10px;font:600 15px -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.01em}
+.brand small{display:block;font:400 11.5px -apple-system,system-ui,sans-serif;color:var(--mute);margin-top:2px}
+.hostsel{margin:4px 12px 10px;padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:inherit}
+.conn{margin:0 16px 12px;font-size:11.5px;color:var(--mute)} .conn .on{color:var(--ok)} .conn .off{color:var(--bad)}
+nav{flex:1;overflow:auto;padding:0 8px}
+nav .h{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);padding:12px 10px 4px}
+nav button{all:unset;display:block;width:100%;box-sizing:border-box;padding:6px 10px;border-radius:7px;cursor:pointer}
+nav button:hover{background:color-mix(in srgb,var(--sel) 60%,transparent)} nav button[aria-current=true]{background:var(--sel);font-weight:500}
+.foot{padding:10px 16px;font-size:11px;color:var(--faint);border-top:1px solid var(--line)}
+main{flex:1;min-width:0;padding:24px 28px 48px;overflow:auto;height:100vh}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:16px}
+h1{font:600 22px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font-size:13px;font-weight:600;margin:20px 0 8px}
+.mute{color:var(--mute)} .faint{color:var(--faint)} .num{font-variant-numeric:tabular-nums} .mono{font:11.5px/1.5 ui-monospace,"SF Mono",Menlo,monospace}
+.ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card.flush{padding:0;overflow:hidden}
+.k{font-size:11.5px;color:var(--mute)} .v{font:600 21px/1.2 -apple-system,"SF Pro Display",system-ui,sans-serif;margin-top:3px} .s{font-size:11.5px;color:var(--mute);margin-top:2px}
+svg.spark{width:100%;height:46px;display:block;margin-top:8px}
+.track{height:5px;border-radius:3px;background:var(--track);overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:var(--accent)} .track i.hi{background:var(--warn)} .track i.max{background:var(--bad)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;font-size:11.5px;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--card)}
+th.sort{cursor:pointer} td{padding:7px 12px;border-bottom:1px solid var(--line);vertical-align:top} tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right} td.cmd{max-width:520px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+input:focus,textarea:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:0}
+.btn{all:unset;cursor:pointer;padding:6px 12px;border-radius:7px;background:var(--card);border:1px solid var(--line);font-size:12.5px}
+.btn:hover{border-color:var(--faint)} .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff} .btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.scroll{max-height:62vh;overflow:auto}
+pre.out{margin:0;padding:12px 14px;white-space:pre-wrap;word-break:break-all;max-height:56vh;overflow:auto}
+.kv{display:grid;grid-template-columns:200px 1fr;gap:6px 16px}
+.kv>span:nth-child(odd){color:var(--mute)}
+.crumb a{color:var(--accent);cursor:pointer;text-decoration:none} .file{cursor:pointer} .file:hover td{background:var(--bg)}
+.hidden{display:none!important}
+.err{color:var(--bad);padding:10px 0}
+.legend{display:flex;gap:14px;font-size:11.5px;color:var(--mute);margin-top:6px} .legend i{display:inline-block;width:10px;height:2px;margin-right:5px;vertical-align:3px}
+@media(max-width:820px){body{display:block}aside{position:static;width:auto;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+ nav{display:flex;flex-wrap:wrap;gap:2px;padding:0 8px 8px} nav .h{display:none} nav button{width:auto} .foot{display:none}
+ main{height:auto;padding:16px 12px 40px} .kv{grid-template-columns:1fr} td.cmd{max-width:200px}}
+</style>
+<aside>
+ <div class="brand">SSH Controller<small>key-based, local only</small></div>
+ <select class="hostsel" id="hostsel"></select>
+ <div class="conn num" id="conn">Not connected</div>
+ <nav id="nav">
+  <div class="h">Monitor</div>
+  <button data-p="overview">Overview</button><button data-p="procs">Processes</button><button data-p="network">Network</button><button data-p="gpu">GPU</button>
+  <div class="h">Control</div>
+  <button data-p="term">Terminal</button><button data-p="files">Files</button><button data-p="slurm">SLURM jobs</button>
+  <div class="h">Connection</div>
+  <button data-p="connection">Connection details</button><button data-p="hosts">Hosts</button>
+  <div class="h">Project</div>
+  <button data-p="downloads">Downloads</button>
+ </nav>
+ <div class="foot" id="foot">Refresh every 10 s</div>
+</aside>
+<main>
+ <div class="top"><h1 id="title">Overview</h1><span class="mute num" id="updated"></span></div>
+ <div id="page"></div>
+</main>
+<script>
+const TOKEN='__TOKEN__';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gb=b=>b==null||isNaN(b)?'—':b>=1e12?(b/1e12).toFixed(2)+' TB':b>=1e9?(b/1e9).toFixed(2)+' GB':b>=1e6?(b/1e6).toFixed(1)+' MB':b>=1e3?(b/1e3).toFixed(0)+' KB':Math.round(b)+' B';
+const rate=b=>gb(b)+'/s';
+const dur=s=>s==null?'—':s<60?Math.round(s)+' s':s<3600?Math.round(s/60)+' min':s<86400?(s/3600).toFixed(1)+' h':(s/86400).toFixed(1)+' d';
+const pct=(a,b)=>b?Math.min(100,100*a/b):0;
+const bar=p=>`<div class="track"><i class="${p>90?'max':p>75?'hi':''}" style="width:${p}%"></i></div>`;
+async function api(path,opt={}){
+ const r=await fetch('/api/'+path,{...opt,headers:{'X-Token':TOKEN,'Content-Type':'application/json'}});
+ const j=await r.json(); if(!r.ok)throw new Error(j.error||r.status); return j;
+}
+const q=(p,o={})=>api(p+(p.includes('?')?'&':'?')+'host='+encodeURIComponent(H),o);
+let H=null, P='overview', timer=null, cache={}, psSort='cpu', psMine=true, psFilter='', cwd='~', termHist=[];
+
+function spark(vals,color,max){
+ const v=vals.filter(x=>x!=null); if(v.length<2)return '<svg class="spark"></svg>';
+ const m=max||Math.max(...v,1e-9), w=300, h=46;
+ const pts=vals.map((x,i)=>x==null?null:[i*(w/(vals.length-1)),h-2-(x/m)*(h-6)]).filter(Boolean);
+ const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><path d="${d} L${w} ${h} L0 ${h} Z" fill="${color}" opacity=".12"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------- pages ----------
+const pages={
+ async overview(){
+  const s=await q('h/stats'); cache.stats=s; setConn(true,s.rtt);
+  const H_=s.history, m=s.mem, mt=m.MemTotal||0, mu=mt-(m.MemAvailable||0);
+  return `<div class="grid num">
+   <div class="card"><div class="k">CPU</div><div class="v">${s.cpu==null?'…':s.cpu.toFixed(0)+'%'}</div><div class="s">${s.nproc} cores · load ${s.load.join(' / ')}</div>${spark(H_.map(x=>x.cpu),css('--accent'),100)}</div>
+   <div class="card"><div class="k">Memory</div><div class="v">${(100*mu/mt).toFixed(0)}%</div><div class="s">${gb(mu)} of ${gb(mt)}</div>${spark(H_.map(x=>x.mem),css('--c2'),100)}</div>
+   <div class="card"><div class="k">Network</div><div class="v">${rate(H_.at(-1).rx)}</div><div class="s">in · out ${rate(H_.at(-1).tx)}</div>${spark(H_.map(x=>x.rx),css('--ok'))}</div>
+   <div class="card"><div class="k">SSH round trip</div><div class="v">${(s.rtt*1000).toFixed(0)} ms</div><div class="s">one stats call</div>${spark(H_.map(x=>x.rtt*1000),css('--c3'))}</div>
+  </div>
+  <h2>System</h2><div class="card"><div class="kv num">
+   <span>Hostname</span><span>${esc(s.host)}</span><span>OS</span><span>${esc(s.os)}</span><span>Kernel</span><span>${esc(s.kernel)}</span>
+   <span>CPU</span><span>${esc(s.cpu_model)} × ${s.nproc}</span><span>Uptime</span><span>${dur(s.uptime)}</span>
+   <span>Logged in as</span><span>${esc(s.me)}</span><span>Users / processes</span><span>${esc(s.users)} users · ${esc(s.procs)} processes</span>
+   <span>Swap</span><span>${gb((m.SwapTotal||0)-(m.SwapFree||0))} of ${gb(m.SwapTotal)}</span>
+  </div></div>
+  <h2>Disks</h2><div class="card flush"><table class="num"><thead><tr><th>Mount</th><th>Filesystem</th><th class="r">Used</th><th class="r">Free</th><th class="r">Size</th><th style="width:22%">Use</th></tr></thead><tbody>
+   ${s.disks.map(d=>{const p=pct(d.used,d.size);return `<tr><td>${esc(d.mount)}</td><td class="mute mono">${esc(d.fs)}</td><td class="r">${gb(d.used)}</td><td class="r">${gb(d.free)}</td><td class="r">${gb(d.size)}</td><td>${p.toFixed(0)}%${bar(p)}</td></tr>`}).join('')}
+  </tbody></table></div>`;
+ },
+ async procs(){
+  const r=await q('h/ps?mine='+(psMine?1:0));
+  let rows=r.rows; if(psFilter)rows=rows.filter(x=>(x.cmd+' '+x.user+' '+x.pid).toLowerCase().includes(psFilter.toLowerCase()));
+  rows.sort((a,b)=>psSort=='pid'?a.pid-b.pid:psSort=='cmd'?a.cmd.localeCompare(b.cmd):b[psSort]-a[psSort]);
+  const th=(k,l,r_)=>`<th class="sort ${r_?'r':''}" data-sort="${k}">${l}${psSort==k?' ↓':''}</th>`;
+  return `<div class="tools"><input id="psf" placeholder="Filter by command, user or PID" value="${esc(psFilter)}" style="min-width:260px">
+   <label class="mute"><input type="checkbox" id="psm" ${psMine?'checked':''}> Only my processes</label>
+   <span class="mute num">${rows.length} shown</span></div>
+   <div class="card flush scroll"><table class="num"><thead><tr>${th('pid','PID',1)}<th>User</th>${th('cpu','CPU %',1)}${th('mem','Mem %',1)}${th('rss','RSS',1)}<th class="r">Elapsed</th><th>State</th>${th('cmd','Command')}<th></th></tr></thead><tbody>
+   ${rows.map(p=>`<tr><td class="r">${p.pid}</td><td>${esc(p.user)}</td><td class="r">${p.cpu.toFixed(1)}</td><td class="r">${p.mem.toFixed(1)}</td><td class="r">${gb(p.rss)}</td><td class="r">${esc(p.etime)}</td><td class="mono">${esc(p.stat)}</td><td class="cmd mono" title="${esc(p.cmd)}">${esc(p.cmd)}</td>
+    <td>${p.user==r.me?`<button class="btn danger" data-kill="${p.pid}">Stop</button>`:''}</td></tr>`).join('')}
+   </tbody></table></div>`;
+ },
+ async network(){
+  const s=cache.stats&&Date.now()/1000-cache.stats.history.at(-1).t<15?cache.stats:await q('h/stats'); cache.stats=s;
+  const Hh=s.history;
+  return `<div class="grid num"><div class="card"><div class="k">Traffic on ${esc(s.host)}</div><div class="v">${rate(Hh.at(-1).rx)} in</div><div class="s">${rate(Hh.at(-1).tx)} out</div>
+   ${spark(Hh.map(x=>x.rx),css('--ok'))}${spark(Hh.map(x=>x.tx),css('--accent'))}<div class="legend"><span><i style="background:var(--ok)"></i>in</span><span><i style="background:var(--accent)"></i>out</span></div></div>
+   <div class="card"><div class="k">Speed test</div><div class="s">50 MB download from Cloudflare, plus ping to 1.1.1.1</div>
+    <div class="tools" style="margin:10px 0 0"><button class="btn primary" data-speed="remote">Test from ${esc(H)}</button><button class="btn" data-speed="local">Test from this Mac</button></div>
+    <div id="speedout" class="num" style="margin-top:10px">${cache.speed||''}</div></div></div>
+   <h2>Interfaces</h2><div class="card flush"><table class="num"><thead><tr><th>Interface</th><th class="r">In now</th><th class="r">Out now</th><th class="r">Received total</th><th class="r">Sent total</th></tr></thead><tbody>
+   ${s.net.map(n=>`<tr><td class="mono">${esc(n.iface)}</td><td class="r">${rate(n.rx_s)}</td><td class="r">${rate(n.tx_s)}</td><td class="r">${gb(n.rx)}</td><td class="r">${gb(n.tx)}</td></tr>`).join('')}</tbody></table></div>`;
+ },
+ async gpu(){
+  const s=await q('h/stats'); cache.stats=s;
+  if(!s.gpus.length)return `<div class="card mute">No GPU on ${esc(s.host)} (nvidia-smi not found). GPUs on a cluster sit on compute nodes: see SLURM jobs.</div>`;
+  return `<div class="grid num">${s.gpus.map(g=>`<div class="card"><div class="k">${esc(g.name)}</div><div class="v">${esc(g.util)}%</div><div class="s">${esc(g.mem_used)} / ${esc(g.mem_total)} MiB · ${esc(g.temp)} °C</div>${bar(+g.util)}</div>`).join('')}</div>`;
+ },
+ async term(){
+  return `<div class="card"><div class="tools" style="margin:0 0 8px"><input id="cmd" class="mono" style="flex:1;min-width:240px" placeholder="Command to run on ${esc(H)}, e.g. nvidia-smi or squeue -u $USER" autocomplete="off">
+   <select id="tmo"><option value="30">30 s</option><option value="120">2 min</option><option value="600">10 min</option></select><button class="btn primary" id="runb">Run</button></div>
+   <div class="faint" style="font-size:11.5px">Runs non-interactively over SSH (no prompts, no full-screen programs). ↑/↓ for history.</div></div>
+   <div id="termout">${termHist.slice().reverse().map(t=>`<h2 class="mono">$ ${esc(t.cmd)} <span class="mute num" style="font-weight:400">exit ${t.r.code} · ${t.r.secs}s</span></h2><div class="card flush"><pre class="out mono">${esc(t.r.out)}${t.r.err?`<span class="bad">${esc(t.r.err)}</span>`:''}</pre></div>`).join('')}</div>`;
+ },
+ async files(){
+  const r=await q('h/ls?path='+encodeURIComponent(cwd)); cwd=r.cwd;
+  const parts=r.cwd.split('/').filter(Boolean); let acc='';
+  const crumb='<a data-cd="/">/</a>'+parts.map(p=>{acc+='/'+p;return ` <a data-cd="${esc(acc)}">${esc(p)}</a>`}).join(' /');
+  const items=r.items.filter(i=>i.name!='.').sort((a,b)=>(b.dir-a.dir)||a.name.localeCompare(b.name));
+  return `<div class="tools"><span class="crumb mono">${crumb}</span></div>
+   <div class="card flush scroll"><table class="num"><thead><tr><th>Name</th><th class="r">Size</th><th>Modified</th><th>Permissions</th><th>Owner</th></tr></thead><tbody>
+   ${items.map(i=>`<tr class="file" data-${i.dir?'cd':'cat'}="${esc(i.name=='..'?r.cwd.replace(/\/[^/]+$/,'')||'/':r.cwd.replace(/\/$/,'')+'/'+i.name)}"><td>${i.dir?'📁':'📄'} ${esc(i.name)}${i.link?' <span class="faint">↗</span>':''}</td><td class="r">${i.dir?'—':gb(i.size)}</td><td class="mute">${esc(i.mtime.replace('T',' '))}</td><td class="mono mute">${esc(i.perm)}</td><td class="mute">${esc(i.owner)}</td></tr>`).join('')}
+   </tbody></table></div><div id="preview"></div>`;
+ },
+ async slurm(){
+  const s=await q('h/slurm');
+  if(!s.available)return `<div class="card mute">SLURM is not installed on ${esc(H)}.</div>`;
+  const tbl=(head,rows)=>`<div class="card flush scroll"><table class="num"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${head.length}" class="mute">None</td></tr>`}</tbody></table></div>`;
+  return `<div class="grid num"><div class="card"><div class="k">My jobs</div><div class="v">${Math.max(0,s.mine.length-1)}</div></div><div class="card"><div class="k">All jobs on the cluster</div><div class="v">${esc(s.total_jobs)}</div></div></div>
+   <h2>My jobs</h2>${tbl(s.mine[0]||[],s.mine.slice(1))}<h2>Partitions</h2>${tbl(['Partition','Avail','Time limit','Nodes','State','GRES'],s.parts)}`;
+ },
+ async connection(){
+  const c=await q('h/conn');
+  return `<div class="grid num"><div class="card"><div class="k">Round trip (3 calls)</div><div class="v">${c.rtt_ms.join(' · ')} ms</div><div class="s">reused connection after the first</div></div>
+   <div class="card"><div class="k">Multiplexing</div><div class="v" style="font-size:15px">${esc(c.master)}</div></div>
+   <div class="card"><div class="k">Client → server</div><div class="v" style="font-size:15px">${esc(c.client_addr)} → ${esc(c.server_addr)}</div></div></div>
+   <h2>Resolved SSH config (ssh -G)</h2><div class="card"><div class="kv mono">${Object.entries(c.config).map(([k,v])=>`<span>${esc(k)}</span><span style="word-break:break-all">${esc(v)}</span>`).join('')}</div></div>
+   <h2>Versions</h2><div class="card"><div class="kv mono"><span>Local client</span><span>${esc(c.client)}</span><span>Remote</span><span style="white-space:pre-wrap">${esc(c.remote)}</span></div></div>`;
+ },
+ async hosts(){
+  const hs=await api('hosts');
+  return `<div class="card flush"><table><thead><tr><th>Name</th><th>Target</th><th>Port</th><th>Note</th><th></th></tr></thead><tbody>
+   ${hs.map(h=>`<tr><td>${esc(h.name)}</td><td class="mono">${esc(h.target)}</td><td>${esc(h.port||'22')}</td><td class="mute">${esc(h.note)}</td>
+    <td style="white-space:nowrap"><button class="btn" data-test="${esc(h.name)}">Test</button> <button class="btn" data-use="${esc(h.name)}">Open</button> ${h.note!='from ~/.ssh/config'?`<button class="btn danger" data-del="${esc(h.name)}">Remove</button>`:''}</td></tr>`).join('')}
+   </tbody></table></div><div id="testout" class="mono" style="margin-top:8px"></div>
+   <h2>Add a host</h2><div class="card"><div class="tools" style="margin:0"><input id="hn" placeholder="Name, e.g. lab-gpu"><input id="ht" placeholder="user@host" class="mono"><input id="hp" placeholder="Port" style="width:80px"><input id="hnote" placeholder="Note"><button class="btn primary" id="addh">Add</button></div>
+   <div class="faint" style="font-size:11.5px;margin-top:8px">Key login only: run <span class="mono">ssh-copy-id user@host</span> once in Terminal.app first. Hosts in ~/.ssh/config appear automatically.</div></div>`;
+ },
+ async downloads(){
+  const s=await api('downloads');
+  if(!s.datasets||!s.datasets.length)return `<div class="card mute">${esc(s.error||'Waiting for the first poll…')}</div>`;
+  const D=s.datasets, have=D.reduce((a,d)=>a+d.disk,0), left=D.reduce((a,d)=>a+Math.max(0,d.up-d.have),0);
+  return `<div class="grid num"><div class="card"><div class="k">On the cluster</div><div class="v">${gb(have)}</div></div><div class="card"><div class="k">Not downloaded yet</div><div class="v">${gb(left)}</div></div>
+   <div class="card"><div class="k">Disk free</div><div class="v">${gb(s.disk&&s.disk.free)}</div></div></div>
+   <h2>Datasets</h2><div class="card flush"><table class="num"><thead><tr><th>Dataset</th><th class="r">Files</th><th class="r">Size</th><th style="width:18%">Progress</th><th class="r">Speed</th><th class="r">ETA</th><th>Status</th></tr></thead><tbody>
+   ${D.map(d=>{const p=pct(d.have,d.up);return `<tr><td>${esc(d.name)}<div class="mute" style="font-size:11.5px">${esc(d.plan)}</div></td><td class="r">${d.n==null?'—':d.done+' / '+d.n}</td><td class="r">${gb(d.have)} <span class="faint">/ ${gb(d.up)}</span></td><td>${p.toFixed(1)}%${bar(p)}</td><td class="r">${d.speed>1e5?rate(d.speed):'—'}</td><td class="r">${dur(d.eta)}</td><td class="${d.status=='Complete'?'ok':d.status=='Downloading'?'':'mute'}">${d.status}</td></tr>`}).join('')}
+   </tbody></table></div>
+   <h2>Jobs</h2>${s.logs.map(g=>`<div class="card flush" style="margin-bottom:10px"><div style="padding:10px 14px"><b style="font-weight:500">${esc(g.name)}</b> <span class="${g.status=='Done'?'ok':g.status=='Failed'?'bad':'mute'}">${g.status}</span> <span class="faint">· last write ${dur(g.age)} ago</span></div><pre class="out mono" style="max-height:160px;border-top:1px solid var(--line)">${esc(g.lines.join('\n'))}</pre></div>`).join('')}
+   <div class="faint" style="font-size:11.5px">Per-file detail: run <span class="mono">python3 scripts/dl_monitor.py</span> (localhost:8765).</div>`;
+ },
+};
+const LIVE=new Set(['overview','procs','network','gpu','slurm','downloads']);
+const TITLES={overview:'Overview',procs:'Processes',network:'Network',gpu:'GPU',term:'Terminal',files:'Files',slurm:'SLURM jobs',connection:'Connection details',hosts:'Hosts',downloads:'Downloads'};
+
+function setConn(ok,rtt,err){$('conn').innerHTML=ok?`<span class="on">● Connected</span> · ${(rtt*1000).toFixed(0)} ms`:`<span class="off">● ${esc(err||'Not connected')}</span>`}
+async function show(p,quiet){
+ P=p; for(const b of $('nav').querySelectorAll('button'))b.setAttribute('aria-current',b.dataset.p==p);
+ $('title').textContent=TITLES[p]; location.hash=p;
+ const keepFocus=document.activeElement&&document.activeElement.id, sel=keepFocus&&document.activeElement.selectionStart;
+ if(!quiet)$('page').innerHTML='<div class="mute">Loading…</div>';
+ try{const html=await pages[p](); if(P!==p)return; const y=$('page').parentElement.scrollTop; $('page').innerHTML=html; $('page').parentElement.scrollTop=y;
+  $('updated').textContent=LIVE.has(p)?'Updated '+new Date().toLocaleTimeString():'';
+  if(keepFocus&&$(keepFocus)){$(keepFocus).focus();try{$(keepFocus).setSelectionRange(sel,sel)}catch(e){}}}
+ catch(e){$('page').innerHTML=`<div class="err">${esc(e.message)}</div>`; if(p=='overview')setConn(false,0,e.message)}
+ clearTimeout(timer); if(LIVE.has(p))timer=setTimeout(()=>show(p,true),10000);
+}
+async function loadHosts(){const hs=await api('hosts');$('hostsel').innerHTML=hs.map(h=>`<option ${h.name==H?'selected':''}>${esc(h.name)}</option>`).join('');if(!H&&hs.length)H=hs[0].name}
+async function checkConn(){try{const r=await q('h/test');r.code===0?setConn(true,r.secs):setConn(false,0,(r.err||'').trim().split('\n').pop()||'exit '+r.code)}catch(e){setConn(false,0,e.message)}}
+setInterval(checkConn,30000);
+$('hostsel').onchange=e=>{H=e.target.value;cache={};$('conn').textContent='Connecting…';checkConn();show(P)};
+$('nav').onclick=e=>{const p=e.target.dataset&&e.target.dataset.p;if(p)show(p)};
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-sort],[data-kill],[data-speed],[data-cd],[data-cat],[data-test],[data-use],[data-del],#runb,#addh'); if(!t)return;
+ const d=t.dataset;
+ if(d.sort){psSort=d.sort;show('procs',true)}
+ else if(d.kill){if(confirm(`Stop process ${d.kill} on ${H}? (sends SIGTERM)`)){await q('h/kill',{method:'POST',body:JSON.stringify({pid:+d.kill,sig:'TERM'})});show('procs',true)}}
+ else if(d.speed){t.disabled=true;$('speedout').innerHTML='<span class="mute">Testing… (about 10–30 s)</span>';
+  try{const r=await q('h/speed',{method:'POST',body:JSON.stringify({where:d.speed})});cache.speed=`<div class="kv"><span>From</span><span>${r.where=='local'?'this Mac':esc(H)}</span><span>Download</span><span><b>${r.mbps} Mbit/s</b> (${r.MBps} MB/s, ${gb(r.bytes)} in ${r.secs} s)</span><span>Ping 1.1.1.1</span><span>${r.ping_ms??'—'} ms</span></div>`;$('speedout').innerHTML=cache.speed}
+  catch(err){$('speedout').innerHTML=`<span class="bad">${esc(err.message)}</span>`} t.disabled=false}
+ else if(d.cd){cwd=d.cd;show('files')}
+ else if(d.cat){$('preview').innerHTML='<h2>Loading…</h2>';const r=await q('h/cat?path='+encodeURIComponent(d.cat));$('preview').innerHTML=`<h2 class="mono">${esc(d.cat)}</h2><div class="card flush"><pre class="out mono">${esc(r.text)}</pre></div>`;$('preview').scrollIntoView({behavior:'smooth'})}
+ else if(d.test){$('testout').textContent='Testing '+d.test+'…';try{const r=await api('h/test?host='+encodeURIComponent(d.test));$('testout').innerHTML=r.code==0?`<span class="ok">OK</span> ${esc(r.out.trim().split('\n').pop())} in ${r.secs}s`:`<span class="bad">exit ${r.code}</span> ${esc(r.err)}`}catch(err){$('testout').innerHTML=`<span class="bad">${esc(err.message)}</span>`}}
+ else if(d.use){H=d.use;await loadHosts();show('overview')}
+ else if(d.del){if(confirm('Remove host '+d.del+' from the list?')){await api('hosts?name='+encodeURIComponent(d.del),{method:'DELETE'});await loadHosts();show('hosts')}}
+ else if(t.id=='runb')runCmd();
+ else if(t.id=='addh'){try{await api('hosts',{method:'POST',body:JSON.stringify({name:$('hn').value.trim(),target:$('ht').value.trim(),port:$('hp').value.trim(),note:$('hnote').value})});await loadHosts();show('hosts')}catch(err){alert(err.message)}}
+});
+document.addEventListener('input',e=>{if(e.target.id=='psf'){psFilter=e.target.value;show('procs',true)}});
+document.addEventListener('change',e=>{if(e.target.id=='psm'){psMine=e.target.checked;show('procs',true)}});
+let hi=-1;
+document.addEventListener('keydown',e=>{if(e.target.id!='cmd')return;
+ if(e.key=='Enter')runCmd();
+ if(e.key=='ArrowUp'&&termHist.length){hi=Math.min(hi+1,termHist.length-1);e.target.value=termHist[termHist.length-1-hi].cmd;e.preventDefault()}
+ if(e.key=='ArrowDown'){hi=Math.max(hi-1,-1);e.target.value=hi<0?'':termHist[termHist.length-1-hi].cmd;e.preventDefault()}});
+async function runCmd(){const c=$('cmd').value.trim();if(!c)return;$('runb').disabled=true;$('termout').insertAdjacentHTML('afterbegin',`<h2 class="mono mute">$ ${esc(c)} — running…</h2>`);
+ try{const r=await q('h/run',{method:'POST',body:JSON.stringify({cmd:c,timeout:+$('tmo').value})});termHist.push({cmd:c,r});hi=-1}catch(err){termHist.push({cmd:c,r:{code:'—',secs:0,out:'',err:err.message}})}
+ await show('term',true);$('cmd').focus()}
+(async()=>{await loadHosts();checkConn();show(location.hash.slice(1) in pages?location.hash.slice(1):'overview')})();
+</script></html>
