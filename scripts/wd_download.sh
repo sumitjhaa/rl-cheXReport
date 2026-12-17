@@ -11,7 +11,7 @@ D=/Volumes/sumitjha
 API=https://redivis.com/api/v1
 RV=$(cat ~/.secrets/redivis_token) KG=$(cat ~/.kaggle/access_token)
 ROUND=${ROUND:-0}
-P=32  # small Redivis files at once: each waits ~3 s for Redivis to start, so latency, not bandwidth, limits them
+P=2   # downloads at once (asked for 2); small Redivis files are latency-bound (~3 s each), so a rerun of them is slow
 log() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
 [ -d "$D" ] || { log "FAIL: $D not mounted"; exit 1; }
 bad=0
@@ -61,6 +61,7 @@ rv_table() {  # every file of a Redivis file-index table, $P at a time
   : > $fails
   local pids=() alive p
   while IFS=$'\t' read -r id size name; do  # tabs: 1,170 CheXlocalize names have spaces
+    [ "$(stat -f %z "$2/$name" 2>/dev/null)" = "$size" ] && continue  # have it: no job, no wait
     { get "$API/rawFiles/$id" "$2/$name" "$size" "$RV" || echo x >> $fails; } &
     pids+=($!)
     while :; do  # at most $P at once; /bin/bash 3.2 has no wait -n and its `jobs` is empty in a pipe
@@ -100,12 +101,12 @@ cat > $D/.lists/zips.tsv <<'EOF'
 14134513955	iu/chest-xrays-indiana-university.zip
 EOF
 
-log "== 1. small datasets first (Redivis $P files at a time; Hugging Face and Kaggle beside them)"
-( n=0
+log "== 1. small datasets first ($P files at a time)"
+side() { n=0
   hf_get rajpurkarlab/ReXVQA $D/rexvqa || n=1
   hf_get dnamodel/xraydar-multimodal $D/xraydar || n=$((n+1))
   get https://www.kaggle.com/api/v1/datasets/download/raddar/chest-xrays-indiana-university $D/iu/chest-xrays-indiana-university.zip 14134513955 "$KG" || n=$((n+1))
-  exit $n ) & SIDE=$!
+  return $n; }
 rv_csv aimi.chexpert_plus:5yyj.df_chexpert_plus_240401 $C/df_chexpert_plus_240401.csv
 rv_table aimi.chexpert_plus:5yyj.chexpert_labels $C/labels
 rv_table aimi.chexthought:ds7j.files $D/chexthought
@@ -113,21 +114,39 @@ rv_table aimi.chexmultimodal:76zc.chexmultimodal $D/chexmultimodal/images
 rv_csv aimi.chexmultimodal:76zc.new_indications $D/chexmultimodal/new_indications.csv
 rv_table aimi.radgraph_chexpert_results:0te8.radgraph $D/radgraph_chexpert
 rv_table aimi.chexlocalize:efx9.chexlocalize $D/chexlocalize
-wait $SIDE; z=$?; [ $z -ne 0 ] && bad=$((bad+z))
+side; z=$?; [ $z -ne 0 ] && bad=$((bad+z))
 log "== small datasets finished ($bad failed)"
 python3 "$CHECK" > /dev/null 2>&1; log "check: $(head -1 $D/check.txt 2>/dev/null)"
 
-log "== 2. CheXpert Plus PNG zips (720 GB), all 5 at once"
-# measured 2026-12-17: 1 connection 11 MB/s, 4: 26, 8: 24, 16: 28 -> the home line tops out ~25-28 MB/s
-pids=()
-while read -r id name size; do get "$API/rawFiles/$id" "$C/$name" "$size" "$RV" & pids+=($!); done <<'EOF'
+log "== 2. CheXpert Plus PNG zips (720 GB): 2 at a time, 8 connections each (aria2c)"
+# measured 2026-12-17: one curl connection 11 MB/s; 2 files x 8 connections 26.4 MB/s = the home line's top (~25-28)
+ZL=$D/.lists/zips_aria2.txt
+: > $ZL
+while read -r id name size; do
+  f=$C/$name
+  [ "$(stat -f %z "$f" 2>/dev/null)" = "$size" ] && [ ! -e "$f.aria2" ] && { log "have $f"; continue; }
+  printf '%s/rawFiles/%s\n  out=%s\n' "$API" "$id" "$name" >> $ZL
+done <<'EOF'
 wsd7-dfmfh1htc.6iFHhK3khkSh1aIOkefnQw png_chexpert_plus_chunk_0.zip 155699119457
 wsd7-dfmfh1htc.nqfhiG5m28sEfo9kDuqc_A png_chexpert_plus_chunk_1.zip 155699656670
 wsd7-dfmfh1htc.pT5vmLasVc8A4aWanyw_Gg png_chexpert_plus_chunk_2.zip 155700992293
 wsd7-dfmfh1htc.rydOGoqVW3UPS_vKHY8wcA png_chexpert_plus_chunk_3.zip 155700998783
 wsd7-dfmfh1htc.YqqQ3nfiIU0Ju8oYzJdwPQ png_chexpert_plus_chunk_4.zip 97353226496
 EOF
-for p in "${pids[@]}"; do wait "$p" || bad=$((bad+1)); done
+if [ -s $ZL ]; then
+  # inorder: pieces are taken from the front, so writes stay near the end of the file. ExFAT has no sparse files;
+  # a piece written 100 GB in would make the drive zero-fill everything before it.
+  # -c continues the curl-made partial files (they were written from the start). Retries forever (outages);
+  # a connection under 100 KB/s is dropped and reopened.
+  wait_net && aria2c -i $ZL -d $C -j 2 -x 8 -s 8 -k 32M --stream-piece-selector=inorder --file-allocation=none -c \
+    --max-tries=0 --retry-wait=30 --connect-timeout=30 --timeout=60 --lowest-speed-limit=100K \
+    --auto-file-renaming=false --summary-interval=600 --console-log-level=warn --download-result=full \
+    --header="Authorization: Bearer $RV" 2>&1 | sed -u "s/^/$(date '+%m-%d') aria2: /"
+fi
+while read -r size rel; do  # done = right size and no aria2 control file left
+  f=$D/$rel
+  if [ "$(stat -f %z "$f" 2>/dev/null)" = "$size" ] && [ ! -e "$f.aria2" ]; then log "ok $f ($size bytes)"; else log "FAIL $f: not complete"; bad=$((bad+1)); fi
+done < <(grep chexpert_plus $D/.lists/zips.tsv)
 python3 "$CHECK" > /dev/null 2>&1; log "check: $(head -1 $D/check.txt 2>/dev/null)"
 df -h "$D" | tail -1
 [ "$bad" -eq 0 ] && { log "ALL DONE"; exit 0; }

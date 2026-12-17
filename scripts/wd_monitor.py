@@ -61,8 +61,8 @@ def row(rel, name, want, what, log, lists):
     hf = {"rexvqa": "rajpurkarlab/ReXVQA", "xraydar": "dnamodel/xraydar-multimodal"}.get(rel)  # hf_get logs the repo, not the path
     if hf:
         done = re.search(rf"ok {re.escape(hf)} ", log) is not None
-    elif exact:  # a listed file or folder: done when every byte is there
-        done = have >= want
+    elif exact:  # a listed file or folder: done when every byte is there and aria2 has removed its control file
+        done = have >= want and not os.path.exists(p + ".aria2")
     else:  # not listed yet: a log "ok" for this exact file
         done = os.path.isfile(p) and re.search(rf"ok {re.escape(p)} ", log) is not None
     if done:
@@ -86,6 +86,7 @@ def page():
     rows = [row(*it, log, lists) for it in ITEMS]
     have, want = sum(r[0] for r in rows), sum(r[1] for r in rows)
     running = os.popen("pgrep -f wd_download.sh").read().strip() != ""
+    conns = os.popen("pgrep -x aria2c >/dev/null && lsof -a -p $(pgrep -x aria2c | head -1) -iTCP -sTCP:ESTABLISHED 2>/dev/null | tail -n +2 | wc -l").read().strip() or "0"
     free = shutil.disk_usage(D).free
     now = time.time()
     t0, b0 = prev.get("__all__", (now, have))
@@ -100,7 +101,7 @@ def page():
     check = f'<h2>Inconsistency check <small>scripts/wd_check.py</small></h2><p class="{cls}"><b>{html.escape(ck[0])}</b></p><ul>' + \
         "".join(f"<li>{html.escape(l)}</li>" for l in ck[1:]) + "</ul>"
     return f"""<h1>WD drive download <small>{D}</small></h1>
-<p class="s">Script: <b>{status}</b> · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%){overall} · {gb(free)} free on the drive ·
+<p class="s">Script: <b>{status}</b> · aria2 connections open: {conns} · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%){overall} · {gb(free)} free on the drive ·
 updated {time.strftime('%H:%M:%S')}</p>
 <table><tr><th>Dataset</th><th></th><th>On drive</th><th>State</th><th>Speed</th><th>ETA</th></tr>{''.join(r[3] for r in rows)}</table>
 {check}<h2>Log (last 25 lines)</h2><pre>{tail}</pre>"""

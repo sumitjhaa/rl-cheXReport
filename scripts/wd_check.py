@@ -28,11 +28,11 @@ def main():
         p = f"{D}/{rel}"
         have = os.path.getsize(p) if os.path.exists(p) else -1
         total += max(have, 0)
-        if have == size:
+        if have == size and not os.path.exists(p + ".aria2"):  # aria2 keeps its control file until the end
             done += 1
         elif have < 0:
             missing += 1
-        elif have < size:
+        elif have <= size:
             partial += 1
         else:
             probs.append(f"BIGGER than expected (corrupt, delete it and rerun): {rel} {have} > {size}")
@@ -48,7 +48,7 @@ def main():
     zips = state.setdefault("zips_ok", {})
     for rel, size in want.items():
         p = f"{D}/{rel}"
-        if rel.endswith(".zip") and os.path.exists(p) and os.path.getsize(p) == size and rel not in zips:
+        if rel.endswith(".zip") and os.path.exists(p) and os.path.getsize(p) == size and not os.path.exists(p + ".aria2") and rel not in zips:
             try:  # reads the central directory only; a full CRC test of 155 GB would take hours
                 zips[rel] = len(zipfile.ZipFile(p).namelist())
             except Exception as e:
