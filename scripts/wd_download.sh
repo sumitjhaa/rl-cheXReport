@@ -11,7 +11,7 @@ D=/Volumes/sumitjha
 API=https://redivis.com/api/v1
 RV=$(cat ~/.secrets/redivis_token) KG=$(cat ~/.kaggle/access_token)
 ROUND=${ROUND:-0}
-P=16  # small Redivis files at once: each waits ~3 s for Redivis to start, so latency, not bandwidth, limits them
+P=32  # small Redivis files at once: each waits ~3 s for Redivis to start, so latency, not bandwidth, limits them
 log() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
 [ -d "$D" ] || { log "FAIL: $D not mounted"; exit 1; }
 bad=0
@@ -27,16 +27,24 @@ wait_net() {  # blocks until Redivis answers; gives up after 3 h (a 45 min outag
   return 0
 }
 
-get() {  # $1 url  $2 out  $3 expected bytes  $4 token; resumes, waits out outages, gives up after 12 failed tries
-  local url=$1 f=$2 want=$3 tok=$4 have
+get() {  # $1 url  $2 out  $3 expected bytes  $4 token; resumes, waits out outages, gives up after 12 tries without progress
+  local url=$1 f=$2 want=$3 tok=$4 have before try=0 slow=0
   have=$(stat -f %z "$f" 2>/dev/null || echo 0)
   [ "$have" = "$want" ] && { log "have $f"; return 0; }
   [ "$have" -gt "$want" ] && rm -f "$f"  # bigger than Redivis says: corrupt, start over
   mkdir -p "$(dirname "$f")"
-  for try in $(seq 1 12); do
-    curl -sfL -C - --retry 5 --retry-all-errors --speed-limit 10000 --speed-time 120 \
+  while [ $try -lt 12 ]; do
+    before=$(stat -f %z "$f" 2>/dev/null || echo 0)
+    # under 1 MB/s for 60 s: drop the connection and reopen it at the same byte; a fresh one is usually fast again
+    curl -sfL -C - --retry 5 --retry-all-errors --speed-limit 1000000 --speed-time 60 \
       -H "Authorization: Bearer $tok" "$url" -o "$f" && break
-    log "retry $try $f ($(stat -f %z "$f" 2>/dev/null || echo 0) bytes so far)"
+    have=$(stat -f %z "$f" 2>/dev/null || echo 0)
+    [ "$have" = "$want" ] && break
+    if [ "$have" -gt "$before" ]; then  # it moved, so only slow: reconnect at once, not a failed try
+      slow=$((slow+1)); [ $((slow % 10)) -eq 1 ] && log "slow, reconnected ($slow times) $f ($have bytes)"
+      continue
+    fi
+    try=$((try+1)); log "retry $try $f ($have bytes so far)"
     wait_net || break; sleep 10
   done
   have=$(stat -f %z "$f" 2>/dev/null || echo 0)
