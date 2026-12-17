@@ -72,3 +72,7 @@ too. V100 and P100 have no bfloat16.
 | 17:03 | same for FORA | | 0 images: FORA zips hold `.jls` (JPEG-LS), not PNG |
 | 17:05 | `pip install imagecodecs` in env `chex` (FORA README names it) | JPEG-LS decoder | 2026.3.6, JPEGLS available |
 | 17:10 | `srun -p small -c 4`: 40 FORA images with `--windows metadata/batch00_metadata.csv` | | 40 written, 0 errors, 127 KB each, 14 MB/s; pictures checked by eye: fine |
+| 17:20 | `du -sb` of home and `~/data`; `lfs quota` | storage check | 34.3 GB used: data 25.1, .conda 8.2, .cache 1.45 (pip cache 1.4) |
+| 17:25 | pandas on CheXpert Plus CSV and FORA reports/metadata | what the paper needs | CheXpert Plus: 223,462 images, 191,071 frontal, 59,441 of studies with Findings. FORA: 286,561 studies, all with Findings; 302,772 images (PA 219,940, AP 37,398, frontal-? 30,339, lateral 14,672) |
+| 17:40 | `shrink_remote.py --keep`; `~/setup_logs/cxp_keep.txt` (59,441 paths) | read only Findings studies | dry check on chunk_4: 29,998 images, 9,253 kept; CSV paths match zip names |
+| 17:13 | `sbatch shrink_fora.sbatch` → **288975**; `sbatch shrink_cxp.sbatch` → **288976** | FORA all, CheXpert Plus Findings studies, 1024 px q90 | both RUNNING on cn03; plan §5 has the jobs and the budget (~129 of 200 GB) |

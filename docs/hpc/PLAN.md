@@ -93,23 +93,50 @@ Decided 2026-12-17 (talk with Claude; the log has each step in `LOG.md`).
 - **Originals (optional):** my 2 TB drive can hold the full-size originals as an archive (~35 h at home speed);
   check each licence allows a personal copy; keep the drive encrypted.
 
-### Storage budget on my account (200 GB)
+### What we keep (fits the paper, stays inside the licences)
 
-Measured 2026-12-17 on 40 shrunk images each (1024 px, q90): FORA 127 KB, CheXpert Plus 163 KB; IU 113 KB.
+- **FORA: every image** (302,772). Every one of its 286,561 studies has a Findings section (checked 2026-12-17).
+- **CheXpert Plus: only studies with a Findings section**: 59,441 of 223,462 images (27%), all their views.
+  The paper writes Findings, and method E7 uses frontal and lateral views together, so laterals stay.
+  Generating Findings only is the usual setup in report-generation papers. `--keep ~/setup_logs/cxp_keep.txt`.
+- **ReXGradient: held** for the §5 answer (all 160k studies have Findings, so no cut helps there).
+- **Not in any public place:** the shrunk copies stay on the cluster. Never upload them to a public Kaggle or HF
+  dataset (CheXpert DUA, FORA CC BY-NC-SA, ReX licence). Cite each dataset as its card asks.
 
-| What | Images | Size on my account |
+### Storage budget on my account (200 GB), checked 2026-12-17
+
+Measured: `lfs quota` 34.3 GB used; `du`: data 25.1 GB (iu 14.2, chexlocalize 3.9, xraydar 2.8, rexvqa 1.6, rest 2.7),
+`.conda` 8.2 GB (env 7.5, package cache 0.47), `.cache` 1.45 GB (pip cache 1.4).
+Shrunk size per image measured on 40 each (1024 px, q90): FORA 127 KB, CheXpert Plus 163 KB.
+
+| What | Images | GB |
 |---|---|---|
-| Used now: text data 21 GB, conda env, code | | 33 GB |
-| FORA, 1024 px q90 | 302,772 | ~39 GB |
-| CheXpert Plus, 1024 px q90 | 223,228 | ~37 GB |
-| ReXGradient, 1024 px q90 (held; not measured, between the two above) | 273,004 | ~40 GB |
-| Model weights (rad-dino, Qwen3 0.6B and 1.7B, SmolLM 135M and 360M) | | ~6 GB |
-| Checkpoints, last and best (full 1.7B with optimiser ~20 GB each; unconfirmed) | | ~40 GB |
-| **FORA + CheXpert Plus** | | **~155 GB of 200** |
-| **All three at 1024 px** | | **~195 GB: too tight** |
-| All three, ReX at 768 px (~0.57 of the size) | | ~178 GB |
+| Used now | | 34.3 |
+| FORA, all | 302,772 | ~39 |
+| CheXpert Plus, Findings studies | 59,441 | ~10 |
+| Model weights | | ~6 |
+| Checkpoints, last and best (estimate) | | ~40 |
+| **Total, without ReX** | | **~129 of 200 (71 spare)** |
+| ReXGradient at 1024 px, if its licence allows | 273,004 | ~41 |
+| **Total, with ReX** | | **~170 of 200 (30 spare)** |
 
-Choice for ReX waits for its licence answer.
+Can be freed if needed (not done; ask first): pip cache 1.4 GB (`pip cache purge`), conda package cache 0.47 GB
+(`conda clean -a`), IU shrunk to 1024 px PNG with the same names (~10 GB; cluster runs then differ slightly from
+Kaggle's), and chexlocalize 3.9 GB / rexvqa 1.6 GB / xraydar 2.8 GB if the paper does not use them.
+
+### Jobs (submitted 2026-12-17 17:13)
+
+| Job | Script | Reads | Writes | Log |
+|---|---|---|---|---|
+| 288975 | `scripts/hpc_dl/shrink_fora.sbatch` | 392 HF zips, ~1.8 TB | `~/data/fora_1024/` | `~/setup_logs/dl_shrink_fora.log` |
+| 288976 | `scripts/hpc_dl/shrink_cxp.sbatch` | 5 Redivis zips, only kept images | `~/data/chexpert_plus_1024/` | `~/setup_logs/dl_shrink_cxp.log` |
+
+- Run on compute nodes (`small`, 8 cores, 16 GB, 2 d 23 h): the Mac can disconnect or sleep.
+- A dropped download retries 8 times with back-off. A failed zip is retried in the next round. Finished images are
+  skipped; `<out>/.done/<zip>.ok` marks a finished zip.
+- 15 min before the time limit (`--signal=B:USR1@900`) or at the end with zips left, the job resubmits itself
+  (at most 4 times). Check: `squeue -u $USER`, `tail ~/setup_logs/dl_shrink_*.log`.
+- Each finished zip prints `ok <zip>`; the whole set ends in `ALL DONE` or `FAIL`.
 
 ## 6. Open
 

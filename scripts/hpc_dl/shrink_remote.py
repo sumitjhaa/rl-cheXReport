@@ -93,6 +93,11 @@ def shrink(data, name=""):
     return b.getvalue()
 
 
+def key(path):  # "PNG/train/p1/s1/view1_frontal.png" and "train/p1/s1/view1_frontal.jpg" -> "train/p1/s1/view1_frontal"
+    k = os.path.splitext(path.strip())[0]
+    return k[4:] if k.startswith("PNG/") else k
+
+
 def target(out, name):
     return os.path.join(out, os.path.splitext(name)[0] + ".jpg")
 
@@ -124,6 +129,7 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--limit", type=int, default=0, help="test: only the first N images")
     ap.add_argument("--windows", help="FORA metadata CSV: per-image display window")
+    ap.add_argument("--keep", help="file of image paths to take (any extension); all others are not read")
     a = ap.parse_args()
     if a.windows:
         import csv
@@ -139,6 +145,9 @@ def main():
     url, tok = url_of(a.kind, a.ref, a.path), token(a.kind)
     t0 = time.time()
     infos = [i for i in zipfile.ZipFile(RangeFile(url, tok)).infolist() if i.filename.lower().endswith(EXT)]
+    if a.keep:
+        keep = {key(l) for l in open(os.path.expanduser(a.keep)) if l.strip()}
+        infos = [i for i in infos if key(i.filename) in keep]
     infos.sort(key=lambda i: i.header_offset)  # neighbours in one worker share the read-ahead buffer
     todo = [i.filename for i in infos if not os.path.exists(target(out, i.filename))]
     if a.limit:
@@ -161,6 +170,8 @@ def main():
         print(f"{time.strftime('%H:%M:%S')} FAIL {label}: {bad} errors; rerun to retry them", flush=True)
         sys.exit(1)
 
+
+assert key("PNG/train/p1/s1/v_frontal.png") == key("train/p1/s1/v_frontal.jpg") == "train/p1/s1/v_frontal"
 
 if __name__ == "__main__":
     main()
