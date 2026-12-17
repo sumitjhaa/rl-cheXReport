@@ -58,3 +58,17 @@ too. V100 and P100 have no bfloat16.
 | 15:30–16:09 | (script) `dl_more.sh`, CheXlocalize part | | CheXmultimodal (325 files) and RadGraph (3) done; CheXlocalize failed after 9 files: its files sit in sub-folders (`gradcam_maps_val/...`) that the script never created |
 | 16:09 | `kill` the dl_more.sh PIDs, `pkill -x curl` | stop the failing job (a first `pkill -f "redivis.com/api/v1"` matched its own command line and killed itself) | stopped; "STOPPED" line added to `dl_more.log` |
 | 16:10 | `scripts/hpc_dl/dl_redivis.sh aimi.chexlocalize:efx9.chexlocalize ~/data/chexlocalize 8` (setsid nohup, log `dl_chexlocalize.log`) | Redivis downloader: makes sub-folders, skips complete files, `.part` + size check, 8 at a time | 2349 files listed; ~4.7 MB/s, ~12 min (one stray f-string run at 16:09 listed 0 files: Python 3.11, fixed) |
+
+## 2026-12-17 (evening): image data plan
+
+| Time | Command | Why | Result |
+|---|---|---|---|
+| ~16:45 | `lfs quota -u $USER /iitgn` | room for 1.4 TB of images? | **200 GB quota**, 32.58 GB used; disk itself 34 TB free (shared) |
+| ~16:50 | 200 IU PNGs shrunk in memory (login node, `nice`) | size per image | 1024 q95 178 KB, 1024 q90 113 KB, 768 q95 101 KB, 518 q95 48 KB |
+| 16:55 | `curl -r <last 64 KB>` on CheXpert Plus chunk_4 (Redivis rawFiles) | can a zip be read without saving it? | HTTP 206, zip64 end record found: yes |
+| 16:57 | `srun -p small` job 288972: `curl` to HF and Redivis | do compute nodes reach the internet? | yes (cn03) |
+| 17:00 | `scripts/hpc_dl/shrink_remote.py` written; self-test 16-bit and 8-bit PNG | | I;16 → L 1024×853; L → L 819×1024 |
+| 17:02 | `srun -p small -c 4`: 40 CheXpert Plus images, `--limit 40` → `~/data/_test_cxp` | real test | 40 written, 0 errors, 163 KB each |
+| 17:03 | same for FORA | | 0 images: FORA zips hold `.jls` (JPEG-LS), not PNG |
+| 17:05 | `pip install imagecodecs` in env `chex` (FORA README names it) | JPEG-LS decoder | 2026.3.6, JPEGLS available |
+| 17:10 | `srun -p small -c 4`: 40 FORA images with `--windows metadata/batch00_metadata.csv` | | 40 written, 0 errors, 127 KB each, 14 MB/s; pictures checked by eye: fine |

@@ -68,7 +68,50 @@ jupyter nbconvert --to notebook --execute smallrl/chexreport_v2.ipynb --output-d
 - A stopped job resumes: the notebook skips every row already in `results.json`, so I resubmit with the same `OUT`.
 - `-t 3-00:00:00` (3 days) is under both limits (P100 5 days, V100 7) and leaves room for a slow P100.
 
-## 5. Open
+## 5. Image data: download in parts, shrink, keep only the shrunk copy
+
+Decided 2026-12-17 (talk with Claude; the log has each step in `LOG.md`).
+
+- **Why in parts:** my account may use **200 GB** of the shared 50 TB `/iitgn` disk (`lfs quota -u $USER /iitgn`).
+  The originals are ~1.4 TB, so they never sit there whole. Extra space: ISTF lists ₹50 per 250 GB a month, paid
+  in advance (search snippet, unconfirmed; ask anantasupport@iitgn.ac.in or Yogesh sir about lab space first).
+- **How:** `scripts/hpc_dl/shrink_remote.py` reads each zip straight from Hugging Face or Redivis in 16 MB byte ranges
+  (both answer HTTP 206), shrinks every image in memory to **1024 px longest side, grey JPEG quality 90**, and writes
+  only the JPEG under the zip's own paths (`PNG/train/patientX/studyY/view1_frontal.jpg` matches CheXpert's CSV).
+  No original touches the disk, so a 156 GB CheXpert zip needs no room. Resumable; one SLURM CPU job (`small`;
+  compute nodes reach both sites, job 288972).
+- **FORA images are JPEG-LS (`.jls`, 16-bit):** decoded with `imagecodecs` and the per-image display window from
+  `metadata/batchNN_metadata.csv`, as FORA's README does.
+- **Why 1024 px q90:** measured on 200 IU images (2026-12-17): 1024 q95 178 KB, **1024 q90 113 KB**, 768 q95 101 KB,
+  518 q95 48 KB a picture. The model reads 518 px; 1024 leaves room to try bigger inputs. q95 would not fit (+55 GB).
+- **Training reads the shrunk copy from disk**, as many epochs as needed; nothing is downloaded again.
+- **Order and licence gate:**
+  1. FORA (CC BY-NC-SA 4.0): go.
+  2. CheXpert Plus (Stanford AIMI DUA): go; read in ranges, so the 156 GB zips need no room.
+  3. ReXGradient-160K: **held.** LICENSE §5: download only what is needed, never the entire repository.
+     Waits for an answer from the dataset team or Yogesh sir.
+- **Originals (optional):** my 2 TB drive can hold the full-size originals as an archive (~35 h at home speed);
+  check each licence allows a personal copy; keep the drive encrypted.
+
+### Storage budget on my account (200 GB)
+
+Measured 2026-12-17 on 40 shrunk images each (1024 px, q90): FORA 127 KB, CheXpert Plus 163 KB; IU 113 KB.
+
+| What | Images | Size on my account |
+|---|---|---|
+| Used now: text data 21 GB, conda env, code | | 33 GB |
+| FORA, 1024 px q90 | 302,772 | ~39 GB |
+| CheXpert Plus, 1024 px q90 | 223,228 | ~37 GB |
+| ReXGradient, 1024 px q90 (held; not measured, between the two above) | 273,004 | ~40 GB |
+| Model weights (rad-dino, Qwen3 0.6B and 1.7B, SmolLM 135M and 360M) | | ~6 GB |
+| Checkpoints, last and best (full 1.7B with optimiser ~20 GB each; unconfirmed) | | ~40 GB |
+| **FORA + CheXpert Plus** | | **~155 GB of 200** |
+| **All three at 1024 px** | | **~195 GB: too tight** |
+| All three, ReX at 768 px (~0.57 of the size) | | ~178 GB |
+
+Choice for ReX waits for its licence answer.
+
+## 6. Open
 
 - Queue wait: unknown. My first test job waited behind others ("Priority") and I cancelled it.
 - V100 and P100 speed against a T4: not measured; the canary measures it (ROADMAP §1).
