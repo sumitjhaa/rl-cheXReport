@@ -32,8 +32,8 @@ INFO = {  # display name, what it is, plan
 REMOTE = r"""
 echo "---CATMTIME"; stat -c %Y ~/setup_logs/catalog.tsv 2>/dev/null
 echo "---EXP"; cat ~/setup_logs/expected.tsv 2>/dev/null
-echo "---DU"; for d in ~/data/*/; do printf '%s\t%s\n' "$(basename "$d")" "$(du -sb "$d" 2>/dev/null | cut -f1)"; done
-echo "---STAT"; cd ~/data && cut -f2 ~/setup_logs/catalog.tsv 2>/dev/null | xargs -d '\n' stat -c '%s	%n' 2>/dev/null; cd ~
+echo "---DU"; for d in ~/data/*/; do n=$(basename "$d"); case " $SKIP " in *" $n "*) continue;; esac; printf '%s\t%s\n' "$n" "$(du -sb "$d" 2>/dev/null | cut -f1)"; done
+echo "---STAT"; cd ~/data && awk -F'\t' -v skip=" $SKIP " 'index(skip, " " $1 " ")==0 {print $2}' ~/setup_logs/catalog.tsv 2>/dev/null | xargs -r -d '\n' stat -c '%s	%n' 2>/dev/null; cd ~
 echo "---PARTIAL"; find ~/data/*/.cache -name '*.incomplete' -printf '%s\t%P\n' 2>/dev/null
 echo "---LOGS"; for f in ~/setup_logs/dl_*.log; do echo "## $(basename "$f") $(stat -c %Y "$f")"; tail -c 6000 "$f" | tr '\r' '\n' | grep -v '^\s*$' | tail -14; done
 echo "---PROCS"; ps -u $USER -o pid=,etime=,args= | grep -E 'dl_[a-z_]+\.sh|snapshot_download|rawFiles|curl |hf_hub' | grep -v grep | cut -c1-180
@@ -46,6 +46,7 @@ state = {"ok": False, "error": "first poll pending", "t": 0, "t_start": 0, "poll
          "datasets": [], "logs": [], "procs": [], "disk": None}
 catalog = {"mtime": None, "rows": []}  # rows: (dataset, path, bytes, group, source)
 _prev = {}
+_done = {}  # finished dataset -> (du bytes, {path: bytes}); not measured again (saves load on the shared disk)
 
 
 def sections(out):
@@ -86,6 +87,10 @@ def build(sec):
         b, _, path = l.partition("\t")
         if b.isdigit():
             have[path] = int(b)
+    for d, (b, files) in _done.items():
+        du.setdefault(d, b)
+        for path, size in files.items():
+            have.setdefault(path, size)
     partial = sum(int(l.split("\t")[0]) for l in sec.get("PARTIAL", []) if l.split("\t")[0].isdigit())
 
     by = {}
@@ -118,6 +123,8 @@ def build(sec):
         name, desc, plan = INFO.get(d, (d, "", ""))
         if complete:
             plan = "Complete"
+        if complete and d not in _done and (n is not None or up):
+            _done[d] = (b, {f"{d}/{f[0]}": f[2] for g in groups.values() for f in g["files"]})
         out.append({"id": d, "name": name, "desc": desc, "plan": plan, "source": files[0][3] if files else "Kaggle",
                     "disk": b, "have": cat_have, "up": up, "n": n, "done": done, "speed": speed, "eta": eta, "status": status,
                     "groups": sorted(groups.values(), key=lambda g: g["name"])})
@@ -142,7 +149,7 @@ def poll():
     while True:
         t_start = time.time()
         try:
-            r = subprocess.run(SSH + [REMOTE], capture_output=True, text=True, timeout=120)
+            r = subprocess.run(SSH + [f"SKIP='{' '.join(sorted(_done))}'\n" + REMOTE], capture_output=True, text=True, timeout=120)
             if "---DU" not in r.stdout:
                 raise RuntimeError((r.stderr or "no output").strip()[:300])
             sec = sections(r.stdout)
