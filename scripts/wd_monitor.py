@@ -34,18 +34,35 @@ def size(p):
 def gb(b): return f"{b / 1e9:,.1f} GB" if b >= 1e8 else f"{b / 1e6:,.1f} MB"
 
 
-def row(rel, name, want, what, log):
+def listed():  # rel path -> bytes, from the lists wd_download.sh saves
+    w = {}
+    for f in os.listdir(f"{D}/.lists") if os.path.isdir(f"{D}/.lists") else []:
+        for line in open(f"{D}/.lists/{f}"):
+            size, rel = line.rstrip("\n").split("\t", 1)
+            w[rel] = int(size)
+    return w
+
+
+def row(rel, name, want, what, log, lists):
     p = f"{D}/{rel}"
+    exp = sum(v for k, v in lists.items() if k == rel or k.startswith(rel + "/"))
+    want = exp or want  # exact once the download has listed it
     have = size(p) if os.path.exists(p) else 0
     now = time.time()
     t0, b0 = prev.get(rel, (now, have))
     speed = (have - b0) / (now - t0) if now > t0 else 0
     prev[rel] = (now, have)
-    exact = want and want > 10**10  # the zips: exact byte counts
+    exact = bool(exp)
     hf = {"rexvqa": "rajpurkarlab/ReXVQA", "xraydar": "dnamodel/xraydar-multimodal"}.get(rel)  # hf_get logs the repo, not the path
-    if re.search(rf"ok {re.escape(hf or p)}", log) or (exact and have == want):
+    if hf:
+        done = re.search(rf"ok {re.escape(hf)} ", log) is not None
+    elif exact:  # a listed file or folder: done when every byte is there
+        done = have >= want
+    else:  # not listed yet: a log "ok" for this exact file
+        done = os.path.isfile(p) and re.search(rf"ok {re.escape(p)} ", log) is not None
+    if done:
         state = "done"
-    elif re.search(rf"FAIL.*{re.escape(p)}", log):
+    elif re.search(rf"FAIL {re.escape(p)}", log):
         state = "failed"
     else:
         state = "downloading" if speed > 0 else ("waiting" if have == 0 else "partial")
@@ -60,26 +77,31 @@ def page():
     if not os.path.isdir(D):
         return f"<p>{D} is not mounted. Plug in the WD drive.</p>"
     log = open(LOG, errors="replace").read() if os.path.exists(LOG) else ""
-    rows = [row(*it, log) for it in ITEMS]
+    lists = listed()
+    rows = [row(*it, log, lists) for it in ITEMS]
     have, want = sum(r[0] for r in rows), sum(r[1] for r in rows)
     running = os.popen("pgrep -f wd_download.sh").read().strip() != ""
     free = shutil.disk_usage(D).free
     status = ("ALL DONE" if "ALL DONE" in log else "FINISHED WITH FAILURES: rerun scripts/wd_download.sh" if "FAIL:" in log
               else "running" if running else "NOT RUNNING: rerun scripts/wd_download.sh (it resumes)")
     tail = html.escape("\n".join(log.splitlines()[-25:]))
+    ck = open(f"{D}/check.txt").read().splitlines() if os.path.exists(f"{D}/check.txt") else ["no check yet (runs every 15 min)"]
+    cls = "ok" if ck[0].endswith("OK") else "bad"
+    check = f'<h2>Inconsistency check <small>scripts/wd_check.py</small></h2><p class="{cls}"><b>{html.escape(ck[0])}</b></p><ul>' + \
+        "".join(f"<li>{html.escape(l)}</li>" for l in ck[1:]) + "</ul>"
     return f"""<h1>WD drive download <small>{D}</small></h1>
 <p class="s">Script: <b>{status}</b> · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%) · {gb(free)} free on the drive ·
 updated {time.strftime('%H:%M:%S')}</p>
 <table><tr><th>Dataset</th><th></th><th>On drive</th><th>State</th><th>Speed</th><th>ETA</th></tr>{''.join(r[3] for r in rows)}</table>
-<h2>Log (last 25 lines)</h2><pre>{tail}</pre>"""
+{check}<h2>Log (last 25 lines)</h2><pre>{tail}</pre>"""
 
 
 CSS = """body{font:14px system-ui;margin:24px;max-width:1100px;color:#222}h1 small{color:#888;font-weight:400;font-size:14px}
 table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #eee;text-align:left}
 .w{color:#888;font-size:12px}.bar{width:220px;height:10px;background:#eee;border-radius:5px;overflow:hidden}
 .bar i{display:block;height:100%;background:#4a7}.downloading .bar i{background:#48c}.failed{color:#c33}
-pre{background:#f6f6f6;padding:10px;font-size:12px;overflow:auto}.s{color:#444}
-@media(prefers-color-scheme:dark){body{background:#111;color:#ddd}td,th{border-color:#333}.bar{background:#333}pre{background:#1b1b1b}}"""
+.ok{color:#2a7}.bad{color:#c33}h2 small{color:#888;font-weight:400;font-size:13px}pre{background:#f6f6f6;padding:10px;font-size:12px;overflow:auto}.s{color:#444}
+@media(prefers-color-scheme:dark){body{background:#111;color:#ddd}td,th{border-color:#333}.bar{background:#333}.ok{color:#2a7}.bad{color:#c33}h2 small{color:#888;font-weight:400;font-size:13px}pre{background:#1b1b1b}}"""
 
 
 class H(BaseHTTPRequestHandler):

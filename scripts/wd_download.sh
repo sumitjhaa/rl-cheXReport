@@ -2,55 +2,102 @@
 # Full-size originals to the WD drive (on the Mac, not the cluster): CheXpert Plus (all 5 PNG zips, 720 GB),
 # its reports and labels, IU X-Ray, CheXlocalize, CheXmultimodal, RadGraph, CheXthought, ReXVQA, Xraydar.
 # Not FORA (1.8 TB, does not fit) and not ReXGradient images (licence §5).
-# Resumable: rerun the same command; finished files are skipped, broken ones continue where they stopped.
-# Usage: caffeinate -is nohup scripts/wd_download.sh > /Volumes/sumitjha/download.log 2>&1 &
+# Resumable: finished files are skipped, broken ones continue where they stopped. Network failsafe: each file waits out
+# an outage of up to 3 h, then the whole script reruns itself up to 5 rounds.
+# Usage: nohup caffeinate -is scripts/wd_download.sh >> /Volumes/sumitjha/download.log 2>&1 &
+# Watch: python3 scripts/wd_monitor.py -> http://localhost:8767 (shows scripts/wd_check.py results too)
 set -uo pipefail
 D=/Volumes/sumitjha
 API=https://redivis.com/api/v1
 RV=$(cat ~/.secrets/redivis_token) KG=$(cat ~/.kaggle/access_token)
+ROUND=${ROUND:-0}
+P=16  # small Redivis files at once: each waits ~3 s for Redivis to start, so latency, not bandwidth, limits them
 log() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
 [ -d "$D" ] || { log "FAIL: $D not mounted"; exit 1; }
 bad=0
 
-get() {  # $1 url  $2 out  $3 expected bytes (or "")  $4 token; resumes, retries for ~1 h
+wait_net() {  # blocks until Redivis answers; gives up after 3 h (a 45 min outage is covered 4 times over)
+  local t0=$SECONDS said=
+  until curl -sf -o /dev/null --max-time 20 -H "Authorization: Bearer $RV" "$API/datasets/aimi.chexpert_plus:5yyj"; do
+    [ -z "$said" ] && { log "network down, waiting"; said=1; }
+    [ $((SECONDS - t0)) -gt 10800 ] && { log "network down for 3 h"; return 1; }
+    sleep 30
+  done
+  [ -n "$said" ] && log "network back after $(( (SECONDS - t0) / 60 )) min"
+  return 0
+}
+
+get() {  # $1 url  $2 out  $3 expected bytes  $4 token; resumes, waits out outages, gives up after 12 failed tries
   local url=$1 f=$2 want=$3 tok=$4 have
   have=$(stat -f %z "$f" 2>/dev/null || echo 0)
-  [ -n "$want" ] && [ "$have" = "$want" ] && { log "have $f"; return 0; }
+  [ "$have" = "$want" ] && { log "have $f"; return 0; }
+  [ "$have" -gt "$want" ] && rm -f "$f"  # bigger than Redivis says: corrupt, start over
   mkdir -p "$(dirname "$f")"
-  for try in $(seq 1 30); do
+  for try in $(seq 1 12); do
     curl -sfL -C - --retry 5 --retry-all-errors --speed-limit 10000 --speed-time 120 \
       -H "Authorization: Bearer $tok" "$url" -o "$f" && break
-    log "retry $try $f ($(stat -f %z "$f" 2>/dev/null) bytes so far)"; sleep 120
+    log "retry $try $f ($(stat -f %z "$f" 2>/dev/null || echo 0) bytes so far)"
+    wait_net || break; sleep 10
   done
   have=$(stat -f %z "$f" 2>/dev/null || echo 0)
-  if [ -z "$want" ] || [ "$have" = "$want" ]; then log "ok $f ($have bytes)"; else log "FAIL $f: $have of $want bytes"; return 1; fi
-}
-export -f get log; export API RV
-
-rv_table() {  # every file of a Redivis file-index table  $1 table ref  $2 out dir
-  curl -sf -H "Authorization: Bearer $RV" "$API/tables/$1/rows?format=jsonl" |
-    python3 -c 'import sys,json; [print(r["file_id"], r["size"], r["file_name"]) for r in map(json.loads, sys.stdin)]' > /tmp/wd_list.$$ \
-    || { log "FAIL listing $1"; bad=$((bad+1)); return; }
-  log "$1: $(wc -l < /tmp/wd_list.$$) files"
-  # 8 at a time: Redivis spends ~3 s starting each file. shortcut: file names must have no spaces (true for these tables)
-  xargs -P 8 -n 3 bash -c 'get "$API/rawFiles/$0" "'"$2"'/$2" "$1" "$RV"' < /tmp/wd_list.$$ || bad=$((bad+1))
-  rm -f /tmp/wd_list.$$
+  if [ "$have" = "$want" ]; then log "ok $f ($have bytes)"; else log "FAIL $f: $have of $want bytes"; return 1; fi
 }
 
-rv_csv() {  # $1 table ref  $2 out file
+rv_table() {  # every file of a Redivis file-index table, $P at a time
+  local list=/tmp/wd_list.$$ fails=/tmp/wd_fails.$$ id size name
+  wait_net && curl -sf -H "Authorization: Bearer $RV" "$API/tables/$1/rows?format=jsonl" |
+    python3 -c 'import sys,json; [print(r["file_id"], r["size"], r["file_name"], sep="\t") for r in map(json.loads, sys.stdin)]' > $list \
+    && [ -s $list ] || { log "FAIL listing $1"; bad=$((bad+1)); return; }
+  log "$1: $(wc -l < $list | tr -d ' ') files"
+  mkdir -p $D/.lists; awk -F'\t' -v d="${2#$D/}" '{print $2 "\t" d "/" $3}' $list > "$D/.lists/$(echo "$1" | tr ':/' '__').tsv"
+  : > $fails
+  local pids=() alive p
+  while IFS=$'\t' read -r id size name; do  # tabs: 1,170 CheXlocalize names have spaces
+    { get "$API/rawFiles/$id" "$2/$name" "$size" "$RV" || echo x >> $fails; } &
+    pids+=($!)
+    while :; do  # at most $P at once; /bin/bash 3.2 has no wait -n and its `jobs` is empty in a pipe
+      alive=(); for p in "${pids[@]}"; do kill -0 "$p" 2>/dev/null && alive+=("$p"); done
+      pids=("${alive[@]+"${alive[@]}"}"); [ "${#pids[@]}" -lt "$P" ] && break; sleep 0.3
+    done
+  done < $list
+  for p in "${pids[@]+"${pids[@]}"}"; do wait "$p"; done
+  [ -s $fails ] && { log "$1: $(wc -l < $fails | tr -d ' ') files failed"; bad=$((bad+1)); }
+  rm -f $list $fails
+}
+
+rv_csv() {  # $1 table ref  $2 out file; .part until complete, so a cut-off csv is never taken as done
   [ -s "$2" ] && { log "have $2"; return; }
   mkdir -p "$(dirname "$2")"
-  curl -sf -H "Authorization: Bearer $RV" "$API/tables/$1/rows?format=csv" -o "$2" && log "ok $2 ($(wc -l < "$2") lines)" \
-    || { log "FAIL $2"; bad=$((bad+1)); }
+  wait_net && curl -sf -H "Authorization: Bearer $RV" "$API/tables/$1/rows?format=csv" -o "$2.part" && mv "$2.part" "$2" \
+    && log "ok $2 ($(wc -l < "$2") lines)" || { log "FAIL $2"; bad=$((bad+1)); }
 }
 
 hf_get() {  # $1 repo  $2 out dir
-  ~/.local/bin/hf download "$1" --repo-type dataset --local-dir "$2" > /dev/null && log "ok $1 ($(du -sh "$2" | cut -f1))" \
-    || { log "FAIL $1"; bad=$((bad+1)); }
+  wait_net && ~/.local/bin/hf download "$1" --repo-type dataset --local-dir "$2" > /dev/null && log "ok $1 ($(du -sh "$2" | cut -f1))" \
+    || { log "FAIL $1"; return 1; }
 }
 
-log "== small datasets first"
+CHECK="$(dirname "$0")/wd_check.py"
+( while sleep 900; do python3 "$CHECK" > /dev/null 2>&1; done ) & CHKPID=$!   # inconsistency check every 15 min
+trap 'kill $CHKPID 2>/dev/null' EXIT
+
 C=$D/chexpert_plus
+mkdir -p $D/.lists
+cat > $D/.lists/zips.tsv <<'EOF'
+155699119457	chexpert_plus/png_chexpert_plus_chunk_0.zip
+155699656670	chexpert_plus/png_chexpert_plus_chunk_1.zip
+155700992293	chexpert_plus/png_chexpert_plus_chunk_2.zip
+155700998783	chexpert_plus/png_chexpert_plus_chunk_3.zip
+97353226496	chexpert_plus/png_chexpert_plus_chunk_4.zip
+14134513955	iu/chest-xrays-indiana-university.zip
+EOF
+
+log "== 1. small datasets first (Redivis $P files at a time; Hugging Face and Kaggle beside them)"
+( n=0
+  hf_get rajpurkarlab/ReXVQA $D/rexvqa || n=1
+  hf_get dnamodel/xraydar-multimodal $D/xraydar || n=$((n+1))
+  get https://www.kaggle.com/api/v1/datasets/download/raddar/chest-xrays-indiana-university $D/iu/chest-xrays-indiana-university.zip 14134513955 "$KG" || n=$((n+1))
+  exit $n ) & SIDE=$!
 rv_csv aimi.chexpert_plus:5yyj.df_chexpert_plus_240401 $C/df_chexpert_plus_240401.csv
 rv_table aimi.chexpert_plus:5yyj.chexpert_labels $C/labels
 rv_table aimi.chexthought:ds7j.files $D/chexthought
@@ -58,11 +105,12 @@ rv_table aimi.chexmultimodal:76zc.chexmultimodal $D/chexmultimodal/images
 rv_csv aimi.chexmultimodal:76zc.new_indications $D/chexmultimodal/new_indications.csv
 rv_table aimi.radgraph_chexpert_results:0te8.radgraph $D/radgraph_chexpert
 rv_table aimi.chexlocalize:efx9.chexlocalize $D/chexlocalize
-hf_get rajpurkarlab/ReXVQA $D/rexvqa
-hf_get dnamodel/xraydar-multimodal $D/xraydar
-get https://www.kaggle.com/api/v1/datasets/download/raddar/chest-xrays-indiana-university $D/iu/chest-xrays-indiana-university.zip 14134513955 "$KG" || bad=$((bad+1))
+wait $SIDE; z=$?; [ $z -ne 0 ] && bad=$((bad+z))
+log "== small datasets finished ($bad failed)"
+python3 "$CHECK" > /dev/null 2>&1; log "check: $(head -1 $D/check.txt 2>/dev/null)"
 
-log "== CheXpert Plus PNG zips (720 GB), all 5 at once: one connection gets ~11 MB/s, four ~26 MB/s (measured 2026-12-17)"
+log "== 2. CheXpert Plus PNG zips (720 GB), all 5 at once"
+# measured 2026-12-17: 1 connection 11 MB/s, 4: 26, 8: 24, 16: 28 -> the home line tops out ~25-28 MB/s
 pids=()
 while read -r id name size; do get "$API/rawFiles/$id" "$C/$name" "$size" "$RV" & pids+=($!); done <<'EOF'
 wsd7-dfmfh1htc.6iFHhK3khkSh1aIOkefnQw png_chexpert_plus_chunk_0.zip 155699119457
@@ -72,6 +120,11 @@ wsd7-dfmfh1htc.rydOGoqVW3UPS_vKHY8wcA png_chexpert_plus_chunk_3.zip 155700998783
 wsd7-dfmfh1htc.YqqQ3nfiIU0Ju8oYzJdwPQ png_chexpert_plus_chunk_4.zip 97353226496
 EOF
 for p in "${pids[@]}"; do wait "$p" || bad=$((bad+1)); done
-
+python3 "$CHECK" > /dev/null 2>&1; log "check: $(head -1 $D/check.txt 2>/dev/null)"
 df -h "$D" | tail -1
-[ "$bad" -eq 0 ] && log "ALL DONE" || log "FAIL: $bad items failed; rerun the same command to retry them"
+[ "$bad" -eq 0 ] && { log "ALL DONE"; exit 0; }
+if [ "$ROUND" -lt 5 ] && [ -d "$D" ]; then  # failsafe: whole script again (skips finished files) once the network is back
+  log "$bad items failed; round $((ROUND + 1)) of 5 starts when the network is up"
+  wait_net; ROUND=$((ROUND + 1)) exec "$0"
+fi
+log "FAIL: $bad items still failed after 5 rounds; rerun scripts/wd_download.sh to retry them"
