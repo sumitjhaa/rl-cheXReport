@@ -159,7 +159,7 @@ PAGE = r"""<!doctype html><html lang="en"><meta charset="utf-8"><title>Downloads
 <style>
 :root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--fg:#1d1d1f;--mute:#6e6e73;--faint:#aeaeb2;--line:#e5e5ea;--track:#ececf0;
  --accent:#007aff;--ok:#248a3d;--warn:#b25000;--bad:#d70015;--sel:#e8f0fe}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--mute:#98989d;--faint:#636366;--line:#38383a;--track:#2c2c2e;
+@media(prefers-color-scheme:dark){:root{--bg:#161618;--card:#232326;--fg:#f5f5f7;--mute:#98989d;--faint:#636366;--line:#38383a;--track:#2c2c2e;
  --accent:#0a84ff;--ok:#30d158;--warn:#ff9f0a;--bad:#ff453a;--sel:#0a84ff26}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -202,6 +202,20 @@ tr.f td{font-size:12px;padding:6px 14px 6px 34px;color:var(--mute)} tr.f td.r{pa
 .hidden{display:none}
 @media(max-width:760px){.wrap{padding:18px 12px 36px}.split{grid-template-columns:1fr}.side{display:none}select.side-m{display:block}
  .hide-s{display:none} td,th{padding:8px 10px} .kv{grid-template-columns:1fr}}
+
+/* flat: no boxes, dots or pills */
+.tile,.card,.side{background:none;border:0;border-radius:0}
+.tiles{gap:0 32px} .tile{padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.card{border-top:1px solid var(--line)}
+th{background:var(--bg)} td,th{padding-left:0} td:last-child,th:last-child{padding-right:0}
+nav{background:none;padding:0;border-radius:0;border-bottom:1px solid var(--line);gap:20px;display:flex}
+nav button{border-radius:0;padding:6px 0;margin-bottom:-1px;border-bottom:2px solid transparent}
+nav button[aria-selected=true]{background:none;box-shadow:none;border-bottom-color:var(--accent)}
+.side{padding:0;border-right:1px solid var(--line)} .side button{border-radius:0;padding:6px 12px 6px 0}
+.side button[aria-selected=true]{background:none;color:var(--accent);font-weight:600}
+.filter,select.side-m{border-radius:6px}
+.track{border-radius:0;height:3px} .track i{border-radius:0}
+tr.grp:hover td{background:none;color:var(--accent)}
 </style>
 <div class="wrap">
 <header><h1>Downloads</h1><div class="live num" id="live">Connecting…</div></header>
