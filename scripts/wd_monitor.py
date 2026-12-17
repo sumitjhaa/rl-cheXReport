@@ -41,7 +41,7 @@ def gb(b): return f"{b / 1e9:,.1f} GB" if b >= 1e8 else f"{b / 1e6:,.1f} MB"
 
 def listed():  # rel path -> bytes, from the lists wd_download.sh saves
     w = {}
-    for f in os.listdir(f"{D}/.lists") if os.path.isdir(f"{D}/.lists") else []:
+    for f in [f for f in os.listdir(f"{D}/.lists") if f.endswith(".tsv")] if os.path.isdir(f"{D}/.lists") else []:
         for line in open(f"{D}/.lists/{f}"):
             size, rel = line.rstrip("\n").split("\t", 1)
             w[rel] = int(size)
