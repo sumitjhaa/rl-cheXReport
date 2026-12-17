@@ -37,7 +37,7 @@ class RangeFile(io.RawIOBase):
         self.size = int(self._get(0, 0)[1].split("/")[-1])
 
     def _get(self, a, b):
-        for i in range(8):  # retry: networks drop, signed redirects expire
+        for i in range(15):  # retry ~40 min in all: networks drop, signed redirects expire
             try:
                 r = urllib.request.Request(self.url, headers={"Authorization": f"Bearer {self.tok}", "Range": f"bytes={a}-{b}"})
                 with urllib.request.urlopen(r, timeout=120) as f:
@@ -49,9 +49,9 @@ class RangeFile(io.RawIOBase):
                     self.fetched += len(d)
                     return d, f.headers["Content-Range"]
             except (urllib.error.URLError, IOError, TimeoutError) as e:
-                if i == 7:
+                if i == 14:
                     raise
-                time.sleep(2 ** i)
+                time.sleep(min(2 ** i, 300))
 
     def readable(self): return True
     def seekable(self): return True

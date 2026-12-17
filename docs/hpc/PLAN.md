@@ -132,7 +132,7 @@ Kaggle's), and chexlocalize 3.9 GB / rexvqa 1.6 GB / xraydar 2.8 GB if the paper
 | 288976 | `scripts/hpc_dl/shrink_cxp.sbatch` | 5 Redivis zips, only kept images | `~/data/chexpert_plus_1024/` | `~/setup_logs/dl_shrink_cxp.log` |
 
 - Run on compute nodes (`small`, 8 cores, 16 GB, 2 d 23 h): the Mac can disconnect or sleep.
-- A dropped download retries 8 times with back-off. A failed zip is retried in the next round. Finished images are
+- A dropped download retries for ~40 min (15 tries, waits up to 5 min). A failed zip is retried in the next round. Finished images are
   skipped; `<out>/.done/<zip>.ok` marks a finished zip.
 - 15 min before the time limit (`--signal=B:USR1@900`) or at the end with zips left, the job resubmits itself
   (at most 4 times). Check: `squeue -u $USER`, `tail ~/setup_logs/dl_shrink_*.log`.
