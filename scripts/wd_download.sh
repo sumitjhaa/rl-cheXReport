@@ -23,15 +23,17 @@ get() {  # $1 url  $2 out  $3 expected bytes (or "")  $4 token; resumes, retries
     log "retry $try $f ($(stat -f %z "$f" 2>/dev/null) bytes so far)"; sleep 120
   done
   have=$(stat -f %z "$f" 2>/dev/null || echo 0)
-  if [ -z "$want" ] || [ "$have" = "$want" ]; then log "ok $f ($have bytes)"; else log "FAIL $f: $have of $want bytes"; bad=$((bad+1)); fi
+  if [ -z "$want" ] || [ "$have" = "$want" ]; then log "ok $f ($have bytes)"; else log "FAIL $f: $have of $want bytes"; return 1; fi
 }
+export -f get log; export API RV
 
 rv_table() {  # every file of a Redivis file-index table  $1 table ref  $2 out dir
   curl -sf -H "Authorization: Bearer $RV" "$API/tables/$1/rows?format=jsonl" |
     python3 -c 'import sys,json; [print(r["file_id"], r["size"], r["file_name"]) for r in map(json.loads, sys.stdin)]' > /tmp/wd_list.$$ \
     || { log "FAIL listing $1"; bad=$((bad+1)); return; }
   log "$1: $(wc -l < /tmp/wd_list.$$) files"
-  while read -r id size name; do get "$API/rawFiles/$id" "$2/$name" "$size" "$RV"; done < /tmp/wd_list.$$
+  # 8 at a time: Redivis spends ~3 s starting each file. shortcut: file names must have no spaces (true for these tables)
+  xargs -P 8 -n 3 bash -c 'get "$API/rawFiles/$0" "'"$2"'/$2" "$1" "$RV"' < /tmp/wd_list.$$ || bad=$((bad+1))
   rm -f /tmp/wd_list.$$
 }
 
@@ -58,16 +60,18 @@ rv_table aimi.radgraph_chexpert_results:0te8.radgraph $D/radgraph_chexpert
 rv_table aimi.chexlocalize:efx9.chexlocalize $D/chexlocalize
 hf_get rajpurkarlab/ReXVQA $D/rexvqa
 hf_get dnamodel/xraydar-multimodal $D/xraydar
-get https://www.kaggle.com/api/v1/datasets/download/raddar/chest-xrays-indiana-university $D/iu/chest-xrays-indiana-university.zip 14134513955 "$KG"
+get https://www.kaggle.com/api/v1/datasets/download/raddar/chest-xrays-indiana-university $D/iu/chest-xrays-indiana-university.zip 14134513955 "$KG" || bad=$((bad+1))
 
-log "== CheXpert Plus PNG zips (720 GB)"
-while read -r id name size; do get "$API/rawFiles/$id" "$C/$name" "$size" "$RV"; done <<'EOF'
+log "== CheXpert Plus PNG zips (720 GB), all 5 at once: one connection gets ~11 MB/s, four ~26 MB/s (measured 2026-12-17)"
+pids=()
+while read -r id name size; do get "$API/rawFiles/$id" "$C/$name" "$size" "$RV" & pids+=($!); done <<'EOF'
 wsd7-dfmfh1htc.6iFHhK3khkSh1aIOkefnQw png_chexpert_plus_chunk_0.zip 155699119457
 wsd7-dfmfh1htc.nqfhiG5m28sEfo9kDuqc_A png_chexpert_plus_chunk_1.zip 155699656670
 wsd7-dfmfh1htc.pT5vmLasVc8A4aWanyw_Gg png_chexpert_plus_chunk_2.zip 155700992293
 wsd7-dfmfh1htc.rydOGoqVW3UPS_vKHY8wcA png_chexpert_plus_chunk_3.zip 155700998783
 wsd7-dfmfh1htc.YqqQ3nfiIU0Ju8oYzJdwPQ png_chexpert_plus_chunk_4.zip 97353226496
 EOF
+for p in "${pids[@]}"; do wait "$p" || bad=$((bad+1)); done
 
 df -h "$D" | tail -1
 [ "$bad" -eq 0 ] && log "ALL DONE" || log "FAIL: $bad items failed; rerun the same command to retry them"
