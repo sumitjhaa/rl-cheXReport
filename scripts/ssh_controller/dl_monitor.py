@@ -30,6 +30,7 @@ INFO = {  # display name, what it is, plan
 }
 
 REMOTE = r"""
+exec 9>~/.dlmon.lock; flock -n 9 || { echo "---BUSY"; exit 0; }  # one poll at a time: slow ones piled up (2026-12-18)
 echo "---CATMTIME"; stat -c %Y ~/setup_logs/catalog.tsv 2>/dev/null
 echo "---EXP"; cat ~/setup_logs/expected.tsv 2>/dev/null
 echo "---DU"; for n in $( (cut -f1 ~/setup_logs/catalog.tsv; cut -f1 ~/setup_logs/expected.tsv) 2>/dev/null | sort -u); do case " $SKIP " in *" $n "*) continue;; esac; [ -d ~/data/"$n" ] && printf '%s\t%s\n' "$n" "$(du -sb ~/data/"$n" 2>/dev/null | cut -f1)"; done  # tracked datasets only: du of the 300k-file *_1024 folders every 10 s slowed the shared disk (2026-12-18)
@@ -150,6 +151,10 @@ def poll():
         t_start = time.time()
         try:
             r = subprocess.run(SSH + [f"SKIP='{' '.join(sorted(_done))}'\n" + REMOTE], capture_output=True, text=True, timeout=120)
+            if "---BUSY" in r.stdout:  # the last poll still runs on the cluster: keep its numbers, do not stack another
+                state.update(error="the previous poll is still running on the cluster (slow disk)", t=time.time())
+                time.sleep(EVERY)
+                continue
             if "---DU" not in r.stdout:
                 raise RuntimeError((r.stderr or "no output").strip()[:300])
             sec = sections(r.stdout)
