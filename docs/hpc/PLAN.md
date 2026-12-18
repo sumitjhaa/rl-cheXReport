@@ -88,8 +88,14 @@ Decided 2026-12-17 (talk with Claude; the log has each step in `LOG.md`).
 - **Order and licence gate:**
   1. FORA (CC BY-NC-SA 4.0): go.
   2. CheXpert Plus (Stanford AIMI DUA): go; read in ranges, so the 156 GB zips need no room.
-  3. ReXGradient-160K: **held.** LICENSE §5: download only what is needed, never the entire repository.
-     Waits for an answer from the dataset team or Yogesh sir.
+  3. ReXGradient-160K: **held.** LICENSE §5: "only use and download that portion of the Data that is necessary
+     for use in YOUR research project; downloading of the entire ReXGradient-160K Data Repository or portions beyond
+     what is needed ... is strictly prohibited." All PNGs sit in one split tar (`deid_png.part00-09`, 156 GB), so
+     even one split means reading every part. Splits: train 140,000 studies / 238,968 images; val 10,000 / 17,007;
+     public test 10,000 / 17,029 (README). Question drafted 2026-12-18 for the dataset contact in its README,
+     xiaoman_zhang@hms.harvard.edu (subject must contain "ReXGradient-160K"), CC Yogesh sir: (1) all ten parts for
+     train + public test? (2) if not, public test only, and how to get just those images? Keep the written reply
+     (privately, not in this public repo). Licence reports go to MAIDA_Support@hms.harvard.edu (§9).
 - **Originals (optional):** my 2 TB drive can hold the full-size originals as an archive (~35 h at home speed);
   check each licence allows a personal copy; keep the drive encrypted.
 
