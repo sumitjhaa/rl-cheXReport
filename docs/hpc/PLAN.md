@@ -114,11 +114,41 @@ Shrunk size per image measured on 40 each (1024 px, q90): FORA 127 KB, CheXpert 
 | Used now | | 34.3 |
 | FORA, all | 302,772 | ~39 |
 | CheXpert Plus, Findings studies | 59,441 | ~10 |
-| Model weights | | ~6 |
-| Checkpoints, last and best (estimate) | | ~40 |
-| **Total, without ReX** | | **~129 of 200 (71 spare)** |
+| Model weights (HF cache) | | ~6 |
+| Checkpoints: LoRA adapters (r=16) + `proj.pt`, one per SFT, teacher and RL variant (`save_writer`) | | <1 per run |
+| **RAD-DINO feature cache** (`features_<DATA>_p12.npy`, fp16, 2 views × 144 tokens × 768 = 442 KB a study) | | see below |
+| **Images + weights + checkpoints, without ReX** | | **~94 of 200** (87 used on 2026-12-18) |
 | ReXGradient at 1024 px, if its licence allows | 273,004 | ~41 |
-| **Total, with ReX** | | **~170 of 200 (30 spare)** |
+
+Correction (2026-12-18): the earlier "~40 GB of checkpoints" was wrong. The notebook trains LoRA adapters and saves
+only them (`get_peft_model` + `save_pretrained`), tens of MB each; checked in the notebook, not yet on disk.
+
+**The feature cache is the real space risk**: 442 KB a study, written to the run's `OUT`.
+
+| Cache for | Studies | GB |
+|---|---|---|
+| IU-Xray | 2,955 | 1.3 |
+| CheXpert Plus, Findings studies | 48,148 | 21.3 |
+| FORA, all | 286,561 | **~127: does not fit with the images** |
+| FORA, 100k studies | 100,000 | ~44 |
+
+So: cap the studies a run caches (train cap, val ~1k, test a fixed set) and delete a dataset's cache when its runs
+are done. The GPU nodes report no local scratch disk (`sinfo` TMP_DISK 0) but have 191-192 GB of RAM each, so a
+capped cache could also live in `/dev/shm` for one job (size of `/dev/shm` not checked).
+
+### Data checks (2026-12-18, cluster, pandas + PIL)
+
+| | FORA | CheXpert Plus (Findings studies) |
+|---|---|---|
+| Images / studies | 302,772 / 286,561 | 59,441 / 48,148 |
+| Images per study | 1: 270,829; 2: 15,402; 3+: 330 | 1: 37,519; 2: 9,965; 3: 664 |
+| Official splits (studies) | train 257,596, val 28,965; **no test** | train 48,086, valid 62; **no test** |
+| Patients in more than one split | 0 of 193,667 | 0 of 27,361 |
+| Findings words, median / 95th pct | 60 / 84 | 54 / 132 |
+| 1,000 random images: missing / 150 decoded: bad | 0 / 0, all 1024 px, greyscale | 0 / 0, all 1024 px, greyscale |
+
+Test sets to decide (step 5): FORA's val (28,965) can be its test, with my own val cut from train by patient.
+CheXpert Plus's valid has only 62 studies with Findings: too small; test and val cut from train by patient.
 
 Can be freed if needed (not done; ask first): pip cache 1.4 GB (`pip cache purge`), conda package cache 0.47 GB
 (`conda clean -a`), IU shrunk to 1024 px PNG with the same names (~10 GB; cluster runs then differ slightly from

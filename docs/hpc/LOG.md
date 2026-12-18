@@ -88,3 +88,5 @@ too. V100 and P100 have no bfloat16.
 | ~23:00 (17th) | (job 288976) | | **CheXpert Plus ALL DONE: 5 zips, 59,441 images, 11 GB**, 0 errors |
 | 17:45 | `lfs quota` | | **87.2 of 200 GB used** |
 | 17:50 | `shrink_remote.py`: `http.client.HTTPException` (IncompleteRead) now retried in place too | the 09:08 error | copied to the cluster |
+| 17:50–18:20 | pandas + PIL on the login node (`nice`): joins, splits, patients, 1,000-image samples; `sinfo -N` | data checks before any training | all images found and readable; 0 patients across splits; FORA train/val only, CheXpert Plus train + 62 valid studies only (PLAN §5 table); GPU nodes: TMP_DISK 0, 191-192 GB RAM |
+| 18:20 | notebook read: cache `features_<DATA>_p12.npy` = 2 × 144 × 768 fp16 = 442 KB a study; checkpoints are LoRA adapters | storage plan | FORA full cache ~127 GB (does not fit); CheXpert Plus 21.3 GB; earlier "~40 GB checkpoints" corrected in PLAN |
