@@ -90,3 +90,13 @@ too. V100 and P100 have no bfloat16.
 | 17:50 | `shrink_remote.py`: `http.client.HTTPException` (IncompleteRead) now retried in place too | the 09:08 error | copied to the cluster |
 | 17:50–18:20 | pandas + PIL on the login node (`nice`): joins, splits, patients, 1,000-image samples; `sinfo -N` | data checks before any training | all images found and readable; 0 patients across splits; FORA train/val only, CheXpert Plus train + 62 valid studies only (PLAN §5 table); GPU nodes: TMP_DISK 0, 191-192 GB RAM |
 | 18:20 | notebook read: cache `features_<DATA>_p12.npy` = 2 × 144 × 768 fp16 = 442 KB a study; checkpoints are LoRA adapters | storage plan | FORA full cache ~127 GB (does not fit); CheXpert Plus 21.3 GB; earlier "~40 GB checkpoints" corrected in PLAN |
+| 18:50 | `squeue -u $USER` | one GPU job at a time (PLAN §1) | 0 jobs |
+| 18:51 | `rsync -a --delete smallrl reproduce data` → `~/CheXReport/` (PLAN §2) | the canary runs today's code | 5 files, 89 KB |
+| 18:53 | `scripts/hpc_run.sbatch` written (PLAN §4 template + quota guard: refuses with < `MIN_FREE_GB` (20) free; prints GPU, driver, torch, HF reachability); copied | one job script for every run | quota parse on the login node: 116 GB free |
+| 18:54 | `sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,IU_DIR=$HOME/data/iu hpc_run.sbatch` | **H2: the IU canary** (ROADMAP) | job **289249**, PENDING (Priority); log `~/CheXReport/runs/slurm-chex-canary-iu-289249.out` |
+| ~18:57 | `srun -p small -c 4` job 289250: `make_annotations.py` | annotation CSVs (X37) | stalled: after 25 min, 5 s of CPU and 50 MB read (`sstat`), no output (Python buffered it) |
+| ~19:25 | `ps` on the login node | why so slow? | **my own monitor**: the controller on my Mac (`server.py`, left running since 2026-12-17) ran `du -sb` on every `~/data/*/` folder each 10 s poll, including the new `fora_1024` (302k files) and `chexpert_plus_1024` (59k) that are not in its catalog, so never marked done: a full metadata sweep of 360k files every poll for a day, on the shared disk |
+| ~19:27 | `kill` the controller (Mac PID 70112) and its running `du` (cluster PID 3582478); `scancel 289250` | stop the load | 0 `du` left |
+| ~19:30 | `dl_monitor.py`: `du` only on datasets in `catalog.tsv` or `expected.tsv` | never sweep folders it does not track | list: chexlocalize chexmultimodal chexpert_plus chexthought fora iu radgraph_chexpert rexgradient rexvqa xraydar |
+| ~19:35 | `srun -w cnXX curl https://huggingface.co` on cn01-cn05 | was the stall a network one? | all HTTP 200, DNS ok: not the network |
+| ~19:40 | rerun `make_annotations.py`, `python -u` (unbuffered) with import timings | | (below) |

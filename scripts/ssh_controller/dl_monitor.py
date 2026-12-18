@@ -32,7 +32,7 @@ INFO = {  # display name, what it is, plan
 REMOTE = r"""
 echo "---CATMTIME"; stat -c %Y ~/setup_logs/catalog.tsv 2>/dev/null
 echo "---EXP"; cat ~/setup_logs/expected.tsv 2>/dev/null
-echo "---DU"; for d in ~/data/*/; do n=$(basename "$d"); case " $SKIP " in *" $n "*) continue;; esac; printf '%s\t%s\n' "$n" "$(du -sb "$d" 2>/dev/null | cut -f1)"; done
+echo "---DU"; for n in $( (cut -f1 ~/setup_logs/catalog.tsv; cut -f1 ~/setup_logs/expected.tsv) 2>/dev/null | sort -u); do case " $SKIP " in *" $n "*) continue;; esac; [ -d ~/data/"$n" ] && printf '%s\t%s\n' "$n" "$(du -sb ~/data/"$n" 2>/dev/null | cut -f1)"; done  # tracked datasets only: du of the 300k-file *_1024 folders every 10 s slowed the shared disk (2026-12-18)
 echo "---STAT"; cd ~/data && awk -F'\t' -v skip=" $SKIP " 'index(skip, " " $1 " ")==0 {print $2}' ~/setup_logs/catalog.tsv 2>/dev/null | xargs -r -d '\n' stat -c '%s	%n' 2>/dev/null; cd ~
 echo "---PARTIAL"; find ~/data/*/.cache -name '*.incomplete' -printf '%s\t%P\n' 2>/dev/null
 echo "---LOGS"; for f in ~/setup_logs/dl_*.log; do echo "## $(basename "$f") $(stat -c %Y "$f")"; tail -c 6000 "$f" | tr '\r' '\n' | grep -v '^\s*$' | tail -14; done
