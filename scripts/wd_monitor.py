@@ -95,7 +95,10 @@ def page():
     prev["__all__"] = (now, have)
     overall = f" · {speed / 1e6:.1f} MB/s · about {eta((want - have) / speed)} left" if speed > 0 else ""
     status = ("ALL DONE" if "ALL DONE" in log else "FINISHED WITH FAILURES: rerun scripts/wd_download.sh" if "FAIL:" in log
-              else "running" if running else "NOT RUNNING: rerun scripts/wd_download.sh (it resumes)")
+              else "running" if running
+              else "PAUSED: waiting for Redivis's weekly 2 TB limit to reset (checked every 2 h, then it resumes itself)"
+              if os.popen("pgrep -f wd_resume_when_allowed.sh").read().strip()
+              else "NOT RUNNING: rerun scripts/wd_download.sh (it resumes)")
     tail = html.escape("\n".join(log.splitlines()[-25:]))
     ck = open(f"{D}/check.txt").read().splitlines() if os.path.exists(f"{D}/check.txt") else ["no check yet (runs every 15 min)"]
     cls = "ok" if ck[0].endswith("OK") else "bad"
