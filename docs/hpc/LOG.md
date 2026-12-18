@@ -104,3 +104,5 @@ too. V100 and P100 have no bfloat16.
 | ~19:50 | `make_annotations.py` uses `tokenizers` (no torch); `sbatch -p small --wrap` job 289259 | | done in 69 s; asserts passed |
 | ~19:55 | check: 1,699 CheXpert Plus study folders whose images carry different reports (`patient_report_date_order` differs, often only de-identified dates) | | rule: a study keeps its first image's report and only the images written up in it |
 | ~19:58 | rerun, job 289260 | | **done**: FORA 256,595 / 1,001 / 2,000 (+26,965 held out); CheXpert Plus 45,148 / 1,000 / 2,000; 1,801 images left out; reports over 96 tokens: FORA 26%, CheXpert Plus 39% (X37) |
+| ~20:05 | `squeue --start -j 289249`; `scontrol show node gpu01..06` | when does the canary start? | estimated **2026-12-21 10:20**: every working GPU node has its 1 GPU allocated (gpu01, 02, 04, 05, 06 MIXED with `gres/gpu=1`), gpu03 DOWN+NOT_RESPONDING; CPU and memory are free, so my request (8 cores, 48 GB) is not what blocks it |
+| ~20:06 | restarted the controller on my Mac (`server.py --no-open`) with the `du` fix | the monitor, without the sweeps | first poll measures the tracked datasets once, then caches them |

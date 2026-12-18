@@ -25,7 +25,7 @@ Real time = queue wait + GPU-hours. The queue wait is unknown (PLAN §5).
 
 | # | Run | GPU-hours (V100 guess) | Depends on | ETA |
 | --- | --- | --- | --- | --- |
-| H2 | Canary, `RUN=canary`: GPU, driver, timing of one variant (X38) | ~1 | queue: job 289249, submitted 2026-12-18 18:54 | 2026-12-18/19 (queue) |
+| H2 | Canary, `RUN=canary`: GPU, driver, timing of one variant (X38) | ~1 | queue: job 289249, submitted 2026-12-18 18:54; SLURM's estimate 2026-12-21 10:20 (all GPUs busy, gpu03 down) | ~2026-12-21 |
 | H2b | Canaries on FORA and CheXpert Plus, `RUN=canary MAX_STUDIES=2000`, `DATA=annotation` (PLAN §5): seconds and GB a study, memory, report length | ~1-2 each? | H2 passes; the annotation CSVs (X37) | ~2026-12-19 + queue |
 | H2c | Decide the full scale with Yogesh sir: FORA studies, `MAX_NEW`, the RL subset, test sets | 0 | H2b's numbers | after H2b |
 | H3 | Seeds 1 and 2, all 17 variants (`SEEDS=1,2`), one job, resumed if stopped | ~28 (54 on a T4) | H2 passes | ~2026-12-19 + queue |
