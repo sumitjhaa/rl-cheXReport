@@ -7,7 +7,7 @@ Resumes: images already written are skipped; <out>/.done/<archive>.ok marks a fi
   python shrink_remote.py hf  <repo> <path in repo> <out> [--workers 8] [--limit N]
   python shrink_remote.py rv  <redivis file id> <name for logs> <out> [--workers 8] [--limit N]
 """
-import argparse, io, os, sys, time, urllib.error, urllib.request, zipfile
+import argparse, http.client, io, os, sys, time, urllib.error, urllib.request, zipfile
 from multiprocessing import Pool
 
 import numpy as np
@@ -48,7 +48,7 @@ class RangeFile(io.RawIOBase):
                         raise IOError(f"short read {len(d)} of {b - a + 1}")
                     self.fetched += len(d)
                     return d, f.headers["Content-Range"]
-            except (urllib.error.URLError, IOError, TimeoutError) as e:
+            except (urllib.error.URLError, http.client.HTTPException, IOError, TimeoutError) as e:  # IncompleteRead is an HTTPException
                 if i == 14:
                     raise
                 time.sleep(min(2 ** i, 300))

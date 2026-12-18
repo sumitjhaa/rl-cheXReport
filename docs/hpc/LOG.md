@@ -77,3 +77,14 @@ too. V100 and P100 have no bfloat16.
 | 17:40 | `shrink_remote.py --keep`; `~/setup_logs/cxp_keep.txt` (59,441 paths) | read only Findings studies | dry check on chunk_4: 29,998 images, 9,253 kept; CSV paths match zip names |
 | 17:13 | `sbatch shrink_fora.sbatch` → **288975**; `sbatch shrink_cxp.sbatch` → **288976** | FORA all, CheXpert Plus Findings studies, 1024 px q90 | both RUNNING on cn03; plan §5 has the jobs and the budget (~129 of 200 GB) |
 | 17:20 | `shrink_remote.py`: retries 8 → 15, wait capped at 5 min (~40 min in all); copied over (atomic `mv`) | ride out a long internet outage; jobs pick it up from their next zip | FORA 1 zip + 1,297 images, CheXpert Plus 783 images, 0 errors |
+
+## 2026-12-18
+
+| Time | Command | Why | Result |
+|---|---|---|---|
+| 09:08 | (job 288975) | | 1 error: `IncompleteRead` on one FORA image (batch94_part1); not retried in place (not caught as a network error) |
+| 09:41 | (job 288975, end of round 0) | | 391 of 392 zips; resubmitted itself as **289099** (round 1): the self-resubmit worked for real |
+| 09:43 | (job 289099) | | batch94_part1 redone; **FORA ALL DONE: 392 zips, 302,772 images, 41 GB** |
+| ~23:00 (17th) | (job 288976) | | **CheXpert Plus ALL DONE: 5 zips, 59,441 images, 11 GB**, 0 errors |
+| 17:45 | `lfs quota` | | **87.2 of 200 GB used** |
+| 17:50 | `shrink_remote.py`: `http.client.HTTPException` (IncompleteRead) now retried in place too | the 09:08 error | copied to the cluster |
