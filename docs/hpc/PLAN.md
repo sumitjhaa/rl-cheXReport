@@ -174,6 +174,30 @@ Kaggle's), and chexlocalize 3.9 GB / rexvqa 1.6 GB / xraydar 2.8 GB if the paper
   (at most 4 times). Check: `squeue -u $USER`, `tail ~/setup_logs/dl_shrink_*.log`.
 - Each finished zip prints `ok <zip>`; the whole set ends in `ALL DONE` or `FAIL`.
 
+### Training input: annotation CSVs (the loader)
+
+`scripts/make_annotations.py` (run on the cluster, a `small` CPU job) writes `~/data/annotations/{fora,chexpert_plus}.csv`
+and a `.json` summary beside each: `uid, split, report, images, patient`, the format the notebook already reads with
+`DATA=annotation` (no notebook change). Rules: Findings only (as IU); views as the IU loader picks them (a frontal
+first, then a lateral, else another view); splits by whole patients, seed 0: FORA test = patients of its official
+val up to >= 2,000 studies (the rest of its val is `holdout`, ignored), val = train patients up to >= 1,000;
+CheXpert Plus test = its 62 official valid studies + train patients up to >= 2,000, val likewise; rows shuffled so
+`MAX_STUDIES=N` takes a random N. The script asserts: no patient in two splits, no official val in our train/val,
+1-2 images a study, 500 random images exist; and it counts report tokens (Qwen3), since `MAX_NEW=96` caps both the
+training target and the generation. **The CSVs hold report text: cluster only, never the repo.**
+
+Made 2026-12-18 (X37): FORA 256,595 / 1,001 / 2,000 studies (train / val / test; 26,965 held out), CheXpert Plus
+45,148 / 1,000 / 2,000. Reports longer than `MAX_NEW` = 96 tokens: FORA 26%, CheXpert Plus 39%; so these runs need
+`MAX_NEW` about 160 (FORA) and 224-256 (CheXpert Plus). CheXpert Plus images whose own report differs from their
+study's first report are left out (1,801).
+
+A canary on one of them (one `OUT` per dataset: the cache is named `features_annotation_p12.npy` for both):
+
+```bash
+sbatch -J chex-canary-fora -t 08:00:00 --export=ALL,RUN=canary,MAX_STUDIES=2000,DATA=annotation,\
+ANNOTATION=$HOME/data/annotations/fora.csv,IMAGE_ROOT=$HOME/data,OUT=runs/canary-fora hpc_run.sbatch
+```
+
 ## 6. Open
 
 - Queue wait: unknown. My first test job waited behind others ("Priority") and I cancelled it.

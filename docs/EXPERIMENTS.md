@@ -797,6 +797,69 @@ unigram reward. They check that every code path runs, not that anything learns.
   encoder; the X28 canary ran on a CPU). Fix: the runner gets `CUDA_VISIBLE_DEVICES=0`. Re-pushed 18:30 IST.
 - **Result:** running.
 
+### X36 · 2026-12-17 to 12-18 · FORA and CheXpert Plus images on the IITGN cluster: streamed, shrunk, checked
+
+- **Why:** a second, large dataset for the paper without MIMIC-CXR (no PhysioNet credentials). My account may use
+  200 GB; the originals are 1.8 TB (FORA) and 720 GB (CheXpert Plus).
+- **Setup:** `scripts/hpc_dl/shrink_remote.py` reads each zip from Hugging Face (FORA) or Redivis (CheXpert Plus) in
+  16 MB byte ranges, shrinks every image in memory to 1024 px (longest side), greyscale JPEG quality 90, and writes
+  only that; no original touches the disk. FORA's 16-bit JPEG-LS is decoded with `imagecodecs` and its own display
+  window (metadata), as its README does. CheXpert Plus: only the 59,441 images of studies with a Findings section.
+  Two SLURM CPU jobs (`small`, 8 cores), self-resubmitting (`docs/hpc/PLAN.md` §5).
+- **Result:**
+  - FORA: all 392 zips, **302,772 images, 41 GB**; job 288975 (16 h 28 min) plus 289099 (12 min, round 1).
+    One `IncompleteRead` (a cut-off download) failed one zip; the job resubmitted itself and redid it.
+  - CheXpert Plus: 5 zips, **59,441 images, 11 GB**; job 288976 (5 h 40 min), 0 errors.
+  - Size per image: FORA ~131 KB, CheXpert Plus ~176 KB (IU-Xray at the same settings: 113 KB).
+  - Checks (pandas + PIL): 1,000 random images of each found, 150 decoded, all 1024 px greyscale; no patient in two
+    official splits (FORA 0 of 193,667, CheXpert Plus 0 of 27,361). FORA: 286,561 studies, train 257,596 and val
+    28,965, no test split; 95% of studies have one image. CheXpert Plus (Findings studies): 48,148 studies, train
+    48,086 and valid 62, no test split. Findings median 60 words (FORA), 54 (CheXpert Plus).
+- **Verdict:** both sets usable at 52 GB together; quota 87 of 200 GB.
+- **Changed:** `IncompleteRead` is now retried in place (0da3c28). The RAD-DINO feature cache (442 KB a study), not
+  the images, is the space risk: FORA cached whole would be ~127 GB (PLAN §5).
+- **Evidence:** `docs/hpc/LOG.md` (2026-12-17, 12-18); cluster logs `~/setup_logs/dl_shrink_{fora,cxp}.log`.
+
+### X37 · 2026-12-18 · FORA and CheXpert Plus as annotation CSVs (the loader), with report lengths
+
+- **Why:** the notebook already reads any dataset as a CSV (`DATA=annotation`); FORA and CheXpert Plus need one
+  each, and neither has a test split.
+- **Setup:** `scripts/make_annotations.py`, a `small` CPU job (69 s). Rules in `docs/hpc/PLAN.md` §5: Findings
+  only (as IU); the IU loader's view rule; whole-patient splits, seed 0; FORA test from its official val, the rest
+  of that val held out; CheXpert Plus test = its 62 official valid studies + train patients; val >= 1,000 studies;
+  rows shuffled so `MAX_STUDIES=N` is a random N. Its asserts passed (no patient in two splits, no official val
+  in our train or val, 1-2 images a study, 500 random images exist).
+- **Result:**
+
+  | | FORA | CheXpert Plus |
+  |---|---|---|
+  | Studies: train / val / test | 256,595 / 1,001 / 2,000 (+26,965 held out) | 45,148 / 1,000 / 2,000 |
+  | Patients: train / val / test | 173,142 / 723 / 1,334 | 25,595 / 565 / 1,201 |
+  | Studies with two images | 15,732 | 8,930 |
+  | Findings in Qwen3 tokens (+EOS): median / p95 / p99 | 92 / 125 / 206 | 84 / 211 / 309 |
+  | Longer than `MAX_NEW` = 96 / longer than 160 | **26.4%** / 2.0% | **39.0%** / 12.0% |
+
+  CheXpert Plus: in 1,699 study folders the images carry different reports (`patient_report_date_order` differs;
+  often only the de-identified dates differ). A study keeps its first image's report and only the images written
+  up in it: 1,801 images left out.
+- **Verdict:** inputs ready for the dataset canaries (ROADMAP H2b).
+- **Changed:** `MAX_NEW` = 96 (IU's reports fit) would cut a quarter of FORA's and two fifths of CheXpert Plus's
+  targets mid-sentence, in training and in generation. These sets need about 160 (FORA, 2% cut) and 224-256
+  (CheXpert Plus, p95 211); the canaries price it, H2c decides.
+- **Also:** the first two runs stalled at `import transformers` (torch alone took 81 s on the login node) while my
+  monitor swept 360k files every 10 s (section 3); the script now uses `tokenizers` only.
+- **Evidence:** cluster `~/data/annotations/{fora,chexpert_plus}.{csv,json}` (the CSVs hold report text: never in
+  the repo); `~/setup_logs/annotations.log`; `docs/hpc/LOG.md`.
+
+### X38 · 2026-12-18 · Cluster canary H2: IU-Xray on an IITGN GPU
+
+- **Why:** before any cluster run counts: does the notebook run on a V100 or P100, with this env, and how fast
+  against a T4 (X13: 64 min for the canary on a T4)? `docs/hpc/ROADMAP.md` H2.
+- **Setup:** `scripts/hpc_run.sbatch` (new: PLAN §4's template plus a quota guard that refuses to start with less
+  than 20 GB free, and a print of GPU, driver, torch and Hugging Face reachability). Today's code (rsync, PLAN §2).
+  `sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,IU_DIR=$HOME/data/iu`.
+- **Result:** submitted 18:54 IST as job 289249; pending (queue priority).
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.
@@ -809,6 +872,7 @@ Bugs that have a run entry are not repeated here.
 | MPS cannot pool 37 → 12 | local run | crash on the Mac | pool on the CPU there |
 | Floors and seeing checks put large tensors on the GPU | review | memory | pool on the CPU; move batches to the device |
 | `int(uid)` in the random reward | review | breaks string uids (MIMIC-CXR) | crc32 of the uid (a1e7c6a) |
+| The download monitor ran `du -sb` on every `~/data/*/` each 10 s, so also on the new 300k-file `*_1024` folders it does not track | a converter stuck at its imports for 25 min (X37) | a day of metadata sweeps on the shared disk; slow imports for me and others | `du` only on tracked datasets (dd8a9f3) |
 | `kaggle_push` inserted settings before `import os` | test | NameError on Kaggle | insert before the `RUN` line |
 | Seeds as strings in the row keys | review | rows never found again on resume | `map(int, ...)` |
 | SFT's seconds per report counted its checks | review | wrong cost table | timed before the checks (c4a91c3) |

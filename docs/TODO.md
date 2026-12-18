@@ -6,7 +6,7 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-16 18:05 IST (12:35 UTC). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-18 19:10 IST (cluster rows; the Kaggle rows not re-checked since 2026-12-16 18:05). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
@@ -16,6 +16,8 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | Full run, session 3 (`sumitjhaa/chexreport-v2-full-part3`, second account) | 2026-12-17, ~05:00 | started 17:50, fresh (no RESUME: session 2's output is private to sumitjha57), so SFT and the teacher are retrained (+2.8 h) |
 | **Seed 0's results and the comparison table** | **2026-12-17** | session 3; session 3's rows merged with sessions 1-2's (two accounts) |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
+| IU canary on the IITGN cluster, job 289249 (`docs/hpc/ROADMAP.md` H2, X38) | 2026-12-18/19, ~1 h after it starts | queue wait (submitted 18:54) |
+| FORA and CheXpert Plus canaries (ROADMAP H2b) | ~2026-12-19 + queue | H2; the annotation CSVs (X37) |
 | Seeds 1 and 2 on the IITGN cluster (~54 T4-hours, ~28 V100-hours?; `docs/hpc/ROADMAP.md` H3) | ~2026-12-19 + queue wait | the cluster canary (H2) |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 

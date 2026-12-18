@@ -100,3 +100,7 @@ too. V100 and P100 have no bfloat16.
 | ~19:30 | `dl_monitor.py`: `du` only on datasets in `catalog.tsv` or `expected.tsv` | never sweep folders it does not track | list: chexlocalize chexmultimodal chexpert_plus chexthought fora iu radgraph_chexpert rexgradient rexvqa xraydar |
 | ~19:35 | `srun -w cnXX curl https://huggingface.co` on cn01-cn05 | was the stall a network one? | all HTTP 200, DNS ok: not the network |
 | ~19:40 | rerun `make_annotations.py`, `python -u` (unbuffered) with import timings | | (below) |
+| ~19:45 | (job of 19:40) and a timing test on the login node | | `pandas` 0.5 s, `huggingface_hub` 1 s, `torch` **81 s**, `transformers` > 4 min: imports of torch-sized packages crawl on this disk; not hung |
+| ~19:50 | `make_annotations.py` uses `tokenizers` (no torch); `sbatch -p small --wrap` job 289259 | | done in 69 s; asserts passed |
+| ~19:55 | check: 1,699 CheXpert Plus study folders whose images carry different reports (`patient_report_date_order` differs, often only de-identified dates) | | rule: a study keeps its first image's report and only the images written up in it |
+| ~19:58 | rerun, job 289260 | | **done**: FORA 256,595 / 1,001 / 2,000 (+26,965 held out); CheXpert Plus 45,148 / 1,000 / 2,000; 1,801 images left out; reports over 96 tokens: FORA 26%, CheXpert Plus 39% (X37) |
