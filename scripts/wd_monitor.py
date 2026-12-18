@@ -99,6 +99,17 @@ def page():
               else "PAUSED: waiting for Redivis's weekly 2 TB limit to reset (checked every 2 h, then it resumes itself)"
               if os.popen("pgrep -f wd_resume_when_allowed.sh").read().strip()
               else "NOT RUNNING: rerun scripts/wd_download.sh (it resumes)")
+    full = open(LOG, errors="replace").read() if os.path.exists(LOG) else ""
+    w = [l for l in full.splitlines() if " watcher: " in l]
+    watch = ""
+    if w and not running:
+        last = w[-1]
+        try:
+            t = time.mktime(time.strptime(time.strftime("%Y-") + last[:14], "%Y-%m-%d %H:%M:%S"))
+            nxt = f" · next check about {time.strftime('%H:%M', time.localtime(t + 7200))}"
+        except ValueError:
+            nxt = ""
+        watch = f'<p class="bad"><b>Not downloading.</b> Redivis weekly limit: last check {html.escape(last)}{nxt}</p>'
     tail = html.escape("\n".join(log.splitlines()[-25:]))
     ck = open(f"{D}/check.txt").read().splitlines() if os.path.exists(f"{D}/check.txt") else ["no check yet (runs every 15 min)"]
     cls = "ok" if ck[0].endswith("OK") else "bad"
@@ -107,7 +118,7 @@ def page():
     return f"""<h1>WD drive download <small>{D}</small></h1>
 <p class="s">Script: <b>{status}</b> · aria2 connections open: {conns} (zips at once: {os.popen("pgrep -x aria2c | wc -l").read().strip()}) · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%){overall} · {gb(free)} free on the drive ·
 updated {time.strftime('%H:%M:%S')}</p>
-<table><tr><th>Dataset</th><th></th><th>On drive</th><th>State</th><th>Speed</th><th>ETA</th></tr>{''.join(r[3] for r in rows)}</table>
+{watch}<table><tr><th>Dataset</th><th></th><th>On drive</th><th>State</th><th>Speed</th><th>ETA</th></tr>{''.join(r[3] for r in rows)}</table>
 {check}<h2>Log (last 25 lines)</h2><pre>{tail}</pre>"""
 
 
