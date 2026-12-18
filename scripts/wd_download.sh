@@ -12,6 +12,7 @@ API=https://redivis.com/api/v1
 RV=$(cat ~/.secrets/redivis_token) KG=$(cat ~/.kaggle/access_token)
 ROUND=${ROUND:-0}
 CONN=${CONN:-1}  # connections per zip: each extra one makes exFAT zero-fill gaps (measured: 8 -> 7 MB/s in, 20 MB/s written; 1 per zip, 2 zips -> ~20 MB/s in = written)
+ZP=${ZP:-3}  # zips at once (asked for all three remaining)
 P=2   # downloads at once (asked for 2); small Redivis files are latency-bound (~3 s each), so a rerun of them is slow
 log() { echo "$(date '+%m-%d %H:%M:%S') $*"; }
 [ -d "$D" ] || { log "FAIL: $D not mounted"; exit 1; }
@@ -119,7 +120,7 @@ side; z=$?; [ $z -ne 0 ] && bad=$((bad+z))
 log "== small datasets finished ($bad failed)"
 python3 "$CHECK" > /dev/null 2>&1; log "check: $(head -1 $D/check.txt 2>/dev/null)"
 
-log "== 2. CheXpert Plus PNG zips (720 GB): 2 at a time, $CONN connection(s) each (aria2c)"
+log "== 2. CheXpert Plus PNG zips (720 GB): $ZP at a time, $CONN connection(s) each (aria2c)"
 # measured 2026-12-17: one curl connection 11 MB/s; 2 files x 8 connections 26.4 MB/s = the home line's top (~25-28)
 zip_done() { [ "$(stat -f %z "$1" 2>/dev/null)" = "$2" ] && [ ! -e "$1.aria2" ]; }
 
@@ -145,11 +146,11 @@ zip_one() {  # $1 file id  $2 name  $3 bytes. aria2c in 12-min rounds: Redivis's
 }
 
 pids=()
-while read -r id name size; do  # a queue: at most 2 zips at once
+while read -r id name size; do  # a queue: at most $ZP zips at once
   zip_one "$id" "$name" "$size" & pids+=($!)
   while :; do
     alive=(); for p in "${pids[@]}"; do kill -0 "$p" 2>/dev/null && alive+=("$p"); done
-    pids=("${alive[@]+"${alive[@]}"}"); [ "${#pids[@]}" -lt 2 ] && break; sleep 5
+    pids=("${alive[@]+"${alive[@]}"}"); [ "${#pids[@]}" -lt "$ZP" ] && break; sleep 5
   done
 done <<'EOF'
 wsd7-dfmfh1htc.6iFHhK3khkSh1aIOkefnQw png_chexpert_plus_chunk_0.zip 155699119457

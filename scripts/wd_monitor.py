@@ -82,11 +82,12 @@ def page():
     if not os.path.isdir(D):
         return f"<p>{D} is not mounted. Plug in the WD drive.</p>"
     log = open(LOG, errors="replace").read() if os.path.exists(LOG) else ""
+    log = log[log.rfind("== restarted"):] if "== restarted" in log else log  # only this run: older FAIL lines are retried
     lists = listed()
     rows = [row(*it, log, lists) for it in ITEMS]
     have, want = sum(r[0] for r in rows), sum(r[1] for r in rows)
     running = os.popen("pgrep -f wd_download.sh").read().strip() != ""
-    conns = os.popen("pgrep -x aria2c >/dev/null && lsof -a -p $(pgrep -x aria2c | head -1) -iTCP -sTCP:ESTABLISHED 2>/dev/null | tail -n +2 | wc -l").read().strip() or "0"
+    conns = os.popen("pgrep -x aria2c >/dev/null && lsof -a -p $(pgrep -x aria2c | paste -sd, -) -iTCP -sTCP:ESTABLISHED 2>/dev/null | tail -n +2 | wc -l").read().strip() or "0"
     free = shutil.disk_usage(D).free
     now = time.time()
     t0, b0 = prev.get("__all__", (now, have))
@@ -101,7 +102,7 @@ def page():
     check = f'<h2>Inconsistency check <small>scripts/wd_check.py</small></h2><p class="{cls}"><b>{html.escape(ck[0])}</b></p><ul>' + \
         "".join(f"<li>{html.escape(l)}</li>" for l in ck[1:]) + "</ul>"
     return f"""<h1>WD drive download <small>{D}</small></h1>
-<p class="s">Script: <b>{status}</b> · aria2 connections open: {conns} · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%){overall} · {gb(free)} free on the drive ·
+<p class="s">Script: <b>{status}</b> · aria2 connections open: {conns} (zips at once: {os.popen("pgrep -x aria2c | wc -l").read().strip()}) · {gb(have)} of ~{gb(want)} ({100 * have / want:.1f}%){overall} · {gb(free)} free on the drive ·
 updated {time.strftime('%H:%M:%S')}</p>
 <table><tr><th>Dataset</th><th></th><th>On drive</th><th>State</th><th>Speed</th><th>ETA</th></tr>{''.join(r[3] for r in rows)}</table>
 {check}<h2>Log (last 25 lines)</h2><pre>{tail}</pre>"""
