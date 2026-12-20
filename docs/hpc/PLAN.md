@@ -57,14 +57,16 @@ and executes the notebook:
 #SBATCH -t 3-00:00:00
 #SBATCH -o runs/<run>/slurm_%j.out
 module load anaconda/2024.10 && eval "$(conda shell.bash hook)" && conda activate chex
+module load openjdk/21.0.3_9-gcc-12.3.0-wnceitb   # METEOR runs in Java
 nvidia-smi; python -c "import torch; print(torch.__version__, torch.cuda.get_device_name(0))"
 cd ~/CheXReport
 export IU_DIR=~/data/iu OUT=runs/<run> RUN=<canary|full> SEEDS=<...> PRECISION=fp16
 jupyter nbconvert --to notebook --execute smallrl/chexreport_v2.ipynb --output-dir runs/<run> \
-  --ExecutePreprocessor.timeout=-1
+  --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.startup_timeout=1800
 ```
 
 - Precision **fp16 only**: the P100 and V100 have no bfloat16.
+- The kernel can need minutes to start on the slow shared disk: `startup_timeout=1800` (job 289249 failed at the 60 s default).
 - A stopped job resumes: the notebook skips every row already in `results.json`, so I resubmit with the same `OUT`.
 - `-t 3-00:00:00` (3 days) is under both limits (P100 5 days, V100 7) and leaves room for a slow P100.
 

@@ -858,7 +858,13 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Setup:** `scripts/hpc_run.sbatch` (new: PLAN §4's template plus a quota guard that refuses to start with less
   than 20 GB free, and a print of GPU, driver, torch and Hugging Face reachability). Today's code (rsync, PLAN §2).
   `sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,IU_DIR=$HOME/data/iu`.
-- **Result:** submitted 18:54 IST as job 289249; pending (queue priority).
+- **Result:** submitted 18:54 IST as job 289249. It waited 46 h, ran 2026-12-20 17:03-17:20 on gpu04
+  (V100-PCIE-32GB, driver 575.57.08; torch 2.14.1+cu126 sees it) and **failed before the first cell**:
+  `Kernel didn't respond in 60 seconds`. On the slow shared disk `conda activate` took 3 min and `import torch`
+  several; the kernel's own imports passed nbconvert's 60 s default. Fix: `startup_timeout=1800`. The log's blank
+  Hugging Face line was my check, not the node: under the anaconda module's `LD_LIBRARY_PATH` the system curl fails
+  (error 43); now tested with Python, cache only if unreachable. `openjdk` is loaded for METEOR (scored in the env).
+  Resubmitted 2026-12-20 20:16 as job **290037**; SLURM's estimate 2026-12-21 11:20.
 
 ## 3. Bugs and traps caught by checks
 

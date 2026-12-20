@@ -108,3 +108,17 @@ too. V100 and P100 have no bfloat16.
 | ~20:06 | restarted the controller on my Mac (`server.py --no-open`) with the `du` fix | the monitor, without the sweeps | first poll measures the tracked datasets once, then caches them |
 | ~20:10 | restarted controller: polls piled up (4 at once): a poll slower than its 120 s timeout kept running on the cluster while the next one started | | stopped the controller and the remote polls |
 | ~20:15 | `dl_monitor.py`: the remote script takes `flock -n ~/.dlmon.lock` or prints `---BUSY` and exits; the page keeps the last numbers | one poll at a time | tested: a second poll gets BUSY; over 3 min, one `du` at a time. The first poll's `du` of `~/data/iu` (7,470 files) took minutes: the disk is slow today. Controller stopped again: no downloads to watch |
+| 12-18 23:41 | `squeue --start`, `sprio`, `scontrol show config` | when will the canary start? | `PriorityType=priority/basic` (first come, first served), `PrivateData=jobs` (other users' jobs hidden). Reason `Priority`: an earlier job waits ahead of mine |
+| 12-19 12:35 | same | | estimate moved earlier, to 2026-12-21 06:21; gpu04 changed hands overnight |
+
+## 2026-12-20
+
+| Time | Command | Why | Result |
+|---|---|---|---|
+| 20:04 | check | | **canary 289249 ran and failed**: started 17:03:42 on gpu04 (V100-PCIE-32GB, driver 575.57.08, torch 2.14.1+cu126 sees it), exit 1 at 17:20:26, before the notebook's first cell: `RuntimeError: Kernel didn't respond in 60 seconds`. `runs/canary-iu/` empty. Its queue place is lost (submitted 12-18 18:21, waited 46 h) |
+| 20:10 | read the log's times | where did 17 min go? | `conda activate` 3 min (17:03→17:06:50); `import torch` and the curl check ~7 min (`mkdir $OUT` at 17:14); nbconvert's own start plus the 60 s kernel wait ~6 min. The shared disk was slow: the kernel's imports alone took over 60 s, nbconvert's default `startup_timeout` |
+| 20:12 | the log's `huggingface.co: HTTP` line was blank; tested curl on the login node | does gpu04 lack internet? | no: my check was broken. The anaconda module puts `anaconda/2024.10/lib` first in `LD_LIBRARY_PATH`; the system curl then fails with error 43 and prints nothing (outside the env: `[000]` on failure, `[200]` to huggingface.co). The model cache is 17 MB: the job would download every model on the GPU node |
+| 20:15 | Java | METEOR runs in Java | not on the default PATH; module `openjdk/21.0.3_9-gcc-12.3.0-wnceitb` (its deps gcc-runtime and glibc change no library paths). With it, pycocoevalcap METEOR scores in the `chex` env (0.37 on a test pair) |
+| 20:20 | `hpc_run.sbatch`: `--ExecutePreprocessor.startup_timeout=1800`; reachability tested with the env's Python (cache only, `HF_HUB_OFFLINE=1`, if unreachable); loads openjdk; prints the time the notebook starts | fix the failure; METEOR as on Kaggle | next: copy, dry-run, resubmit |
+| 20:14 | copied `hpc_run.sbatch`; `bash -n`; notebook md5 same on both sides (6772c734…); `sbatch --test-only` for the canary and for a CPU test on `small` (`--gres=none`) | | both accepted: canary would start 2026-12-21 10:35 on gpu06; a CPU job would start at once |
+| 20:16 | `sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,IU_DIR=$HOME/data/iu hpc_run.sbatch` | the canary again, fixed | job **290037**, pending (Priority); SLURM's estimate 2026-12-21 11:20 |
