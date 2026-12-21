@@ -14,7 +14,7 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | R2GenCMN on a T4 (X34) | 2026-12-19, ~07:00 | the quota reset at 05:30; its T4 speed (75 min a batch on a CPU) |
 | **Seed 0's comparison table**: all 17 variants are in (session 3 and MedGemma COMPLETE on Kaggle; session 3's results in `runs/kaggle-full-part3/`) | when I merge the 3 sessions | session 3 retrained SFT and the teacher apart from sessions 1-2: its 5 variants start from another SFT model (say so in the table) |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | the queue (no estimate yet; all 5 working GPUs busy), then ~10-16 h on a V100 (my guess) | the GPU queue |
+| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: SLURM's estimate 2026-12-23 01:43; results ~2026-12-23 evening (~10-16 h on a V100, my guess) | the GPU queue: all 5 working GPUs busy, gpu03 down |
 | Seeds 1 and 2 on the IITGN cluster (~54 T4-hours, ~20-28 V100-hours; `docs/hpc/ROADMAP.md` H3) | after the canaries (one GPU job at a time), then ~1-1.5 days | seed 0 writes 2-25 distinct reports for 590 test studies (X40): talk to Yogesh sir before two more seeds of it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
