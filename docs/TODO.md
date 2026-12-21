@@ -12,7 +12,6 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | What | Expected | Depends on |
 | --- | --- | --- |
 | R2GenCMN on a T4 (X34) | 2026-12-19, ~07:00 | the quota reset at 05:30; its T4 speed (75 min a batch on a CPU) |
-| **Seed 0's comparison table**: all 17 variants are in (session 3 and MedGemma COMPLETE on Kaggle; session 3's results in `runs/kaggle-full-part3/`) | when I merge the 3 sessions | session 3 retrained SFT and the teacher apart from sessions 1-2: its 5 variants start from another SFT model (say so in the table) |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: SLURM's estimate 2026-12-23 01:43; results ~2026-12-23 evening (~10-16 h on a V100, my guess) | the GPU queue: all 5 working GPUs busy, gpu03 down |
 | Seeds 1 and 2 on the IITGN cluster (~54 T4-hours, ~20-28 V100-hours; `docs/hpc/ROADMAP.md` H3) | after the canaries (one GPU job at a time), then ~1-1.5 days | seed 0 writes 2-25 distinct reports for 590 test studies (X40): talk to Yogesh sir before two more seeds of it |
@@ -20,18 +19,11 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 ## 1. Runs in progress (as each one ends)
 
-- [ ] **MedGemma on the full test set**, after the quota resets on 2026-12-19 at 00:00 UTC, beside session 3:
-      `python3 scripts/kaggle_push.py script reproduce/baselines.py baselines-medgemma SPLIT_JSON=@data/iu_r2gen_split.json
-      ONLY=medgemma MODEL_FROM=keras/medgemma/keras/medgemma_1.5_instruct_4b/1`.
 - [ ] **R2GenCMN on a T4**, after the reset, beside MedGemma (X34: 75 min a batch on a CPU, ~46 h for the test set):
       first `LIMIT=16` to time it, then the test set: `python3 scripts/kaggle_push.py script reproduce/baselines.py
       baselines-r2gencmn SPLIT_JSON=@data/iu_r2gen_split.json ONLY=r2gencmn`.
-- [ ] **Session 3**, after the reset: `... full chexreport-v2-full-part3 RESUME_FROM=chexreport-v2-full-part2
-      EXTERNAL_FROM=baselines-medgemma,baselines-r2gen` (start it when MedGemma's kernel has finished, so its rows
-      are scored; rows already scored are skipped; add `baselines-r2gencmn` if it has finished). First the C40 probe with the same two settings: Kaggle attaches
-      a kernel's last finished version, and a session stopped at 12 h does not count (X23).
-- [ ] **Seed 0's results:** its report, and the comparison table:
-      `python3 scripts/comparison_table.py <last session>/v2/results.json docs/reports/comparison.md`.
+- [ ] **Score MedGemma's reports** (`sumitjhaa/baselines-medgemma`, COMPLETE on the full test set, 2026-12-16) as an
+      `ext_` row of the comparison table: session 3 ran without `EXTERNAL`, so no session scored them yet.
 
 ## 2. Needs me
 
@@ -42,6 +34,11 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
       plan ~86 T4-hours (about 22 on an A100); MIMIC-CXR ~125 T4-hours for the minimum (SFT, continued SFT, random
       control, DAPO and the best two rows, 3 seeds) or ~300 for the full plan; a GPU with 16 GB or more; ~0.7 TB of
       disk for MIMIC; an account with internet access.
+- [ ] Talk to Yogesh sir about seed 0 (X41, `docs/reports/comparison.md`) before seeds 1 and 2: every variant writes
+      2-25 distinct reports for 590 test studies, label F1 at the always-the-most-common-report floor; and SFT does
+      not reproduce across sessions (same seed: CheXbert example F1 0.16 vs 0.56), so session 3's 5 variants start
+      from another SFT than the other 12. Options: re-run those 5 from session 1's SFT (`RESUME` from
+      `chexreport-v2-full-part2`), and give every later seed that one SFT, or count SFT in each seed's spread.
 - [ ] Decide which rows get seeds 1 and 2, and the two rows for 10 seeds (OBJECTIVE §8.5, WORKFLOW §3).
 - [ ] Decide the target journal (OBJECTIVE §8.6).
 - [ ] Decide on the external test: email ReXrank, or CheXpert Plus (E53, OBJECTIVE §8.2).

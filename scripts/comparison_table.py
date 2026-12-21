@@ -1,6 +1,8 @@
 """The comparison table (E51): the rows a run measured on v2's test split, then rows quoted from papers.
 
-    python scripts/comparison_table.py RESULTS_JSON OUT_MD
+    python scripts/comparison_table.py RESULTS_JSON [RESULTS_JSON ...] OUT_MD
+
+Several RESULTS_JSON: the sessions of one run, merged (merge). A fresh session's rows are labelled with its folder.
 
 Measured rows share one scorer, the notebook's evaluate: v2's own rows, and the ext_ rows it scored from other
 methods' reports (v1 re-run on v2's split, released baselines, zero-shot models). Quoted rows come from
@@ -41,10 +43,34 @@ def tables(R, quoted):
     return out
 
 
-def main(results, out):
-    R, quoted = json.loads(Path(results).read_text()), json.loads(QUOTED.read_text())
+def merge(paths):
+    """One run's sessions as one results dict. Later files add their rows; rows equal to ones already there are
+    dropped. A fresh session (it re-made a row already there with other numbers: its own SFT) has every row it adds
+    labelled '<row> [<its folder>]', so no row hides which SFT model it started from."""
+    R = {}
+    for p in paths:
+        S = json.loads(Path(p).read_text())
+        if R.get("strata") and S.get("strata") and S["strata"] != R["strata"]:   # per-study scores would mix studies
+            raise ValueError(f"{p}: other test studies, or another order, than the files before it")
+        rows = {k: v for k, v in S.items() if isinstance(v, dict) and "metrics" in v}
+        fresh = any(k in R and R[k]["metrics"] != v["metrics"] for k, v in rows.items())
+        label = next(x for x in reversed(Path(p).parent.parts) if x != "v2")
+        for k, v in S.items():
+            if k not in rows:
+                R.setdefault(k, v)
+            elif k not in R or R[k]["metrics"] != v["metrics"]:
+                R[f"{k} [{label}]" if fresh else k] = v
+    return R
+
+
+def main(*paths):
+    *results, out = paths
+    R, quoted = merge(results), json.loads(QUOTED.read_text())
     md_table = notebook_namespace(tempfile.mkdtemp())["md_table"]
-    parts = [f"# Comparison table (E51)\n\nMeasured: `{results}`. Quoted: `data/quoted_iu_xray.json` ({quoted['checked']})."]
+    parts = [f"# Comparison table (E51)\n\nMeasured: {', '.join(f'`{r}`' for r in results)}. Quoted: "
+             f"`data/quoted_iu_xray.json` ({quoted['checked']})."
+             + (" Rows marked [folder] come from a fresh session: they start from that session's own SFT model, its"
+                " `sft [folder]` row." if any(" [" in k for k in R) else "")]
     parts += [f"## {caption}\n\n{md_table(df)}" for caption, df in tables(R, quoted)]
     parts.append("## Not quoted\n\n" + "\n".join(f"- **{k}:** {v}" for k, v in quoted["not_quoted"].items()))
     Path(out).write_text("\n\n".join(parts) + "\n")

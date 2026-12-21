@@ -541,6 +541,24 @@ def test_comparison_table_keeps_measured_and_quoted_rows_apart():
     assert other.loc["B", "BLEU-4"] == pytest.approx(0.067) and other.loc["B", "also reported"] == "F1 30"
 
 
+def test_comparison_table_merges_sessions_and_labels_a_fresh_one(tmp_path):
+    import comparison_table
+    row = lambda b: {"metrics": {"BLEU-4": b}, "per_study": {"example_f1": [b]}}   # noqa: E731
+    files = {"part2/v2": {"strata": {"abnormal": [True]}, "floor": row(0.1), "sft": row(0.2), "dapo_s0": row(0.3)},
+             "part3/v2": {"strata": {"abnormal": [True]}, "floor": row(0.1), "sft": row(0.25), "g2_s0": row(0.4)},
+             "other/v2": {"strata": {"abnormal": [False]}, "vcrl_s0": row(0.5)}}
+    paths = []
+    for name, R in files.items():
+        (tmp_path / name).mkdir(parents=True)
+        paths.append(tmp_path / name / "results.json")
+        paths[-1].write_text(json.dumps(R))
+    R = comparison_table.merge(paths[:2])
+    assert [k for k in R if k != "strata"] == ["floor", "sft", "dapo_s0", "sft [part3]", "g2_s0 [part3]"]   # equal floor dropped
+    assert comparison_table.merge(paths[:1] + [paths[0]]) == files["part2/v2"]   # a resumed copy adds nothing
+    with pytest.raises(ValueError, match="other test studies"):
+        comparison_table.merge([paths[0], paths[2]])
+
+
 def test_quoted_rows_name_their_source_and_setting():
     q = json.loads((ROOT / "data" / "quoted_iu_xray.json").read_text())
     for r in q["rows"]:

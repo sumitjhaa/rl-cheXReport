@@ -906,6 +906,28 @@ unigram reward. They check that every code path runs, not that anything learns.
   10,001 studies there, none broken), and the two-dataset mode on the login node (W1, W2 in `docs/hpc/LOG.md`).
 - **Result:** pending (queued 2026-12-21 17:51).
 
+### X41 · 2026-12-21 · Seed 0 complete: session 3, and the comparison table
+
+- **Why:** the last 5 variants of seed 0 (session 3), and the E51 comparison table over all 17.
+- **Setup:** session 3 = `sumitjhaa/chexreport-v2-full-part3` (second account; T4, 10.2 h, finished 2026-12-16),
+  fresh: session 2's output is private to the first account, so it trained its own SFT and teacher. Report:
+  `docs/reports/2026-12-16-full-session3.md`. `scripts/comparison_table.py` now merges sessions: rows equal to earlier
+  ones are dropped, a fresh session's rows are labelled `[folder]`, and files with other test studies or another order
+  are refused (test added). Before merging: the test studies and their order, the 4 floor rows and the template row are
+  identical to the last digit in sessions 2 and 3 (one scorer, one test set); the settings differ only in VARIANTS,
+  EXTERNAL, GIT_COMMIT, RESUME; the notebook is the same at both commits (70874c9, 2024387).
+- **Result:** `docs/reports/comparison.md` (`python scripts/comparison_table.py runs/full/v2/results.json
+  runs/full-part2/v2/results.json runs/kaggle-full-part3/v2/results.json docs/reports/comparison.md`): 17 variants, 2
+  SFT and 2 teacher rows, floors, 4 external rows, then the quoted rows. Every variant writes 2-25 distinct reports for
+  590 test studies; CheXbert-F1-micro-14 0.50-0.59 against the most-common floor's 0.54 (random reward 0.18);
+  RadGraph 0.31-0.39 for most RL variants against floors 0.26-0.28.
+- **Finding: SFT does not reproduce across sessions.** Same seed (`seed_all(0)` before it), code, packages and GPU type;
+  the image probe reproduces exactly (validation AUROC 0.7828 in both), but SFT's first epoch already differs (train
+  NLL 1.4675 vs 1.4704), early stopping ends after 4 vs 5 epochs, and the two writers differ widely: CheXbert example
+  F1 0.16 vs 0.56, 14 vs 7 distinct reports, 20 vs 14 words. Likely non-deterministic GPU arithmetic in fp16 training,
+  amplified by training and early stopping (unconfirmed). So rows trained from different SFT runs are not comparable;
+  the table labels session 3's. Next: TODO §2 (Yogesh sir).
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.
