@@ -3,7 +3,7 @@
 What I run on the IITGN cluster, in order, with the GPU-hours each takes and when it should finish. How: [PLAN.md](PLAN.md).
 Steps taken: [LOG.md](LOG.md). The whole project's ETA stays in `docs/TODO.md` §0, which points here for these rows.
 
-Updated 2026-12-21 14:10 IST. Times in IST. Estimates until the run named has finished.
+Updated 2026-12-21 17:55 IST. Times in IST. Estimates until the run named has finished.
 
 ## 1. Hours mapping
 
@@ -26,7 +26,7 @@ Real time = queue wait + GPU-hours. The queue wait is unknown (PLAN §5).
 | # | Run | GPU-hours (V100 guess) | Depends on | ETA |
 | --- | --- | --- | --- | --- |
 | H2 | Canary, `RUN=canary`: GPU, driver, timing of one variant (X38) | ~1 | **done** 2026-12-21, job 290037 on a V100: 1.00 h; an RL row 1.0-1.3 min (2.9-3.3 on a T4); peak 7.5 GB; last cell failed (matplotlib), every row saved (X38). Failsafe since: `docs/hpc/FAILSAFE.md` (X39) | done |
-| H2b | Canaries on FORA and CheXpert Plus, `RUN=canary MAX_STUDIES=2000`, `DATA=annotation` (PLAN §5): seconds and GB a study, memory, report length | ~1-2 each? | H2 (passed); the annotation CSVs (X37), checked by `hpc_check.py` (X39) | my go + queue |
+| H2b | Canaries on FORA and CheXpert Plus, `RUN=canary MAX_STUDIES=2000`, `DATA=annotation` (PLAN §5): seconds and GB a study, memory, report length | ~5-8 each? (guess) | H2 (passed); the annotation CSVs (X37), checked by `hpc_check.py` (X39) | **queued** 2026-12-21 17:51, job 290992, both in one job (X40) |
 | H2c | Decide the full scale with Yogesh sir: FORA studies, `MAX_NEW`, the RL subset, test sets | 0 | H2b's numbers | after H2b |
 | H3 | Seeds 1 and 2, all 17 variants (`SEEDS=1,2`), one job, resumed if stopped | ~20-28 (54 on a T4; the canary's RL rows ran 2.7x faster) | H2 (passed) | my go + queue |
 | H4 | R2GenCMN baseline, if Kaggle has not run it by then (X34) | ~1-2? | H2 | with H3's gaps |

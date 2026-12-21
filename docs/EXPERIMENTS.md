@@ -892,6 +892,20 @@ unigram reward. They check that every code path runs, not that anything learns.
   sleeps, an unfinished run shown as COMPLETED (now exit 4). Unconfirmed: a requeued job's place in the FIFO queue
   (its submit time is reset). Tests: `docs/hpc/FAILSAFE.md`.
 
+### X40 · 2026-12-21 · Cluster canaries H2b: FORA and CheXpert Plus, one job
+
+- **Why:** the numbers to size the full FORA and CheXpert Plus runs with Yogesh sir (ROADMAP H2c): minutes and GB a
+  study, peak memory, report length; and every variant once on each dataset before a long run. Chosen before IU seeds
+  1-2 (H3) because seed 0 is now complete (all 17 variants, 3 Kaggle sessions) and still writes 2-25 distinct reports
+  for 590 test studies, CheXbert example F1 0.49-0.57 against the most-common floor's 0.54 (random 0.17): worth a
+  word with Yogesh sir before a day of GPU on two more seeds of it.
+- **Setup:** job 290992, `RUN=canary MAX_STUDIES=2000` (train/val/test 2000/1001/2000 FORA, 2000/1000/2000 CheXpert
+  Plus), `DATA=annotation`, all 17 variants, seed 0, fp16, V100 or P100, limit 36 h; `hpc_run.sbatch` with
+  `DATASETS="fora chexpert_plus"` runs FORA then CheXpert Plus in one job (one wait in the queue). Out:
+  `runs/canary-fora/`, `runs/canary-chexpert_plus/`. Checked before: `hpc_check.py pre --fix` (images of all
+  10,001 studies there, none broken), and the two-dataset mode on the login node (W1, W2 in `docs/hpc/LOG.md`).
+- **Result:** pending (queued 2026-12-21 17:51).
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.

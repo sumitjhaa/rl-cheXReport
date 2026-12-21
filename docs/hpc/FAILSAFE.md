@@ -119,6 +119,8 @@ The pieces: `scripts/hpc_requirements.txt` (every package, pinned), `scripts/hpc
 # on the login node, from ~/CheXReport, with the run's settings
 RUN=canary OUT=$PWD/runs/canary-iu IU_DIR=$HOME/data/iu ~/.conda/envs/chex/bin/python hpc_check.py pre --fix
 sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,IU_DIR=$HOME/data/iu hpc_run.sbatch
+# several annotation CSVs one after another in one job (one wait in the queue): OUT=<OUT>-<dataset> each
+RUN=canary MAX_STUDIES=2000 DATASETS="fora chexpert_plus" OUT=$PWD/runs/canary sbatch -J chex-canaries -t 1-12:00:00 hpc_run.sbatch
 # after, or during (rows so far)
 RUN=canary OUT=$PWD/runs/canary-iu ~/.conda/envs/chex/bin/python hpc_check.py post
 # the environment from nothing, or repaired
@@ -149,3 +151,5 @@ last try. Requeued sessions append to the same log.
 | T6: a second job on an `OUT` that job 290696 holds | refused before anything ran: "FAIL: job 290696 is using …", exit 1 |
 | Resume check (Mac, the canary's `results.json`): same settings / `MAX_STUDIES` 64 → 128 / a truncated file / an empty folder | ok / FAIL naming `MAX_STUDIES 64 -> 128` / FAIL (JSONDecodeError) / nothing to check |
 | T7: the exit-4 change, login node, `USR1` during a hanging notebook | "not a SLURM job: nothing to requeue", exit 4; no kernel, notebook or watchdog `sleep` left behind |
+| W1: `DATASETS="fora chexpert_plus"`, a notebook that fails at once | FORA ran (`pre` 282 s with the disk cache cold, 850 s before the 32-at-a-time image check), then CheXpert Plus by itself; nothing left behind |
+| W2: the same, `USR1` to the outer script during FORA | passed on to the FORA run, which stopped; CheXpert Plus not started; exit 4 |
