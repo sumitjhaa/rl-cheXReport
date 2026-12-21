@@ -928,6 +928,27 @@ unigram reward. They check that every code path runs, not that anything learns.
   amplified by training and early stopping (unconfirmed). So rows trained from different SFT runs are not comparable;
   the table labels session 3's. Next: TODO §2 (Yogesh sir).
 
+### X42 · 2026-12-22 · Kaggle while the cluster's GPUs are down: seed 0's 5 variants from session 1's SFT, MedGemma scored, R2GenCMN timed
+
+- **Why:** no GPU node of the IITGN cluster has responded since 2026-12-21 20:08 (`docs/hpc/LOG.md`); the user: run
+  things on Kaggle separately. Neither account has run anything since 2026-12-16, so both have this week's quota
+  (reset 2026-12-19). Seeds 1 and 2 still wait for the talk with Yogesh sir (TODO §2).
+- **Setup:** pushed 00:08-00:11 IST from commit 03d9e82, T4. `KAGGLE_API_TOKEN` may name a token file, so the first
+  account runs with `KAGGLE_USER=sumitjha57 KAGGLE_API_TOKEN=~/.kaggle/access_token2057` and no token in a command.
+  1. `sumitjha57/chexreport-v2-full-part4`: `kaggle_push.py full chexreport-v2-full-part4
+     RESUME_FROM=chexreport-v2-full-part2 VARIANTS=distill_only,privileged,g2,vcrl,abnormal`. Session 3's 5 variants
+     again, from session 1's SFT and teacher (kept by RESUME), so all 17 variants of seed 0 share one SFT (X41).
+     ~7.5 h (5 x ~1.5 h).
+  2. `sumitjha57/baselines-r2gencmn` version 2: `kaggle_push.py script reproduce/baselines.py baselines-r2gencmn
+     SPLIT_JSON=@data/iu_r2gen_split.json ONLY=r2gencmn LIMIT=16`: the 16-study timing on a T4 before the test set (X34).
+  3. `sumitjhaa/chexreport-v2-full-part3-ext`: `KAGGLE_USER=sumitjhaa kaggle_push.py full chexreport-v2-full-part3-ext
+     RESUME_FROM=chexreport-v2-full-part3 VARIANTS=distill_only,privileged,g2,vcrl,abnormal
+     EXTERNAL_FROM=baselines-medgemma`. Every variant row is kept, so it only scores MedGemma's reports
+     (`external_medgemma.json`: 590 reports, the test set) as `ext_medgemma`. On the second account because
+     MedGemma's output is private to it; nothing copied through the Mac.
+  Each watched by `scripts/kaggle_watch.sh` in the background.
+- **Result:** running (all three RUNNING at 00:12).
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.

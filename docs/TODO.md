@@ -6,11 +6,14 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-21 23:58 IST (every GPU node down since 20:08). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-22 00:15 IST (cluster GPUs down since 2026-12-21 20:08; three Kaggle runs started, X42). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
+| Seed 0's 5 variants again from session 1's SFT, `sumitjha57/chexreport-v2-full-part4` (X42) | 2026-12-22 ~08:00 | started 00:08; ~1.5 h a variant |
+| MedGemma scored as `ext_medgemma`, `sumitjhaa/chexreport-v2-full-part3-ext` (X42) | 2026-12-22 ~01:30 | started 00:11; scoring only |
+| R2GenCMN 16-study timing, `sumitjha57/baselines-r2gencmn` v2 (X42); then its test set | timing ~01:00; test set after it | its environment build (uv) |
 | R2GenCMN on a T4 (X34) | 2026-12-19, ~07:00 | the quota reset at 05:30; its T4 speed (75 min a batch on a CPU) |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: unknown, no GPU node has responded since 2026-12-21 20:08 (no maintenance announced; SLURM's estimate before that: 2026-12-23 01:43); results ~10-16 h after it starts (on a V100, my guess) | the admins bringing gpu01-06 back (gpu03 down since 12-08), then the GPU queue |
@@ -19,11 +22,11 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 ## 1. Runs in progress (as each one ends)
 
-- [ ] **R2GenCMN on a T4**, after the reset, beside MedGemma (X34: 75 min a batch on a CPU, ~46 h for the test set):
+- [ ] **R2GenCMN on a T4** (the 16-study timing is running, X42), after the reset, beside MedGemma (X34: 75 min a batch on a CPU, ~46 h for the test set):
       first `LIMIT=16` to time it, then the test set: `python3 scripts/kaggle_push.py script reproduce/baselines.py
       baselines-r2gencmn SPLIT_JSON=@data/iu_r2gen_split.json ONLY=r2gencmn`.
 - [ ] **Score MedGemma's reports** (`sumitjhaa/baselines-medgemma`, COMPLETE on the full test set, 2026-12-16) as an
-      `ext_` row of the comparison table: session 3 ran without `EXTERNAL`, so no session scored them yet.
+      `ext_` row of the comparison table: session 3 ran without `EXTERNAL`, so no session scored them yet. Running: X42.
 
 ## 2. Needs me
 
@@ -37,8 +40,8 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 - [ ] Talk to Yogesh sir about seed 0 (X41, `docs/reports/comparison.md`) before seeds 1 and 2: every variant writes
       2-25 distinct reports for 590 test studies, label F1 at the always-the-most-common-report floor; and SFT does
       not reproduce across sessions (same seed: CheXbert example F1 0.16 vs 0.56), so session 3's 5 variants start
-      from another SFT than the other 12. Options: re-run those 5 from session 1's SFT (`RESUME` from
-      `chexreport-v2-full-part2`), and give every later seed that one SFT, or count SFT in each seed's spread.
+      from another SFT than the other 12. Those 5 are running again from session 1's SFT (X42); still to
+      decide: give every later seed that one SFT, or count SFT in each seed's spread.
 - [ ] Decide which rows get seeds 1 and 2, and the two rows for 10 seeds (OBJECTIVE §8.5, WORKFLOW §3).
 - [ ] Decide the target journal (OBJECTIVE §8.6).
 - [ ] Decide on the external test: email ReXrank, or CheXpert Plus (E53, OBJECTIVE §8.2).
