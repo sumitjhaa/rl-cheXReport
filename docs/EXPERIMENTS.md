@@ -947,7 +947,28 @@ unigram reward. They check that every code path runs, not that anything learns.
      (`external_medgemma.json`: 590 reports, the test set) as `ext_medgemma`. On the second account because
      MedGemma's output is private to it; nothing copied through the Mac.
   Each watched by `scripts/kaggle_watch.sh` in the background.
-- **Result:** running (all three RUNNING at 00:12).
+- **Result:** R2GenCMN's timing COMPLETE at 00:14: 16 studies in 13 s on the T4 (the whole kernel ~70 s), so its test
+  set takes ~8 min (`runs/baselines-r2gencmn-t4/`). Its test-set push at 00:17 was refused, "Maximum batch GPU session
+  count of 2 reached": Kaggle refuses a third GPU session on an account, it does not queue it. So it goes after part4,
+  and seeds-b scores it (X43). part3-ext COMPLETE at 00:18 (0.06 h): `ext_medgemma` on the 590 test studies,
+  CheXbert-F1-micro-14 0.582 (0.542-0.623), CheXbert example F1 0.566, RadGraph-F1-partial 0.371 (0.361-0.381), BLEU-4
+  0.084, 31.5 words, 117 distinct reports (our variants: 2-25). The tokenizer warned twice of a sequence of 605 > 512
+  tokens, so a few long reports may be cut for scoring (unchecked). Report: `docs/reports/2026-12-22-medgemma-scored.md`;
+  local copy `runs/kaggle-full-part3-ext/`. part4 running.
+
+### X43 · 2026-12-22 · Seeds 1 and 2 on Kaggle, from session 1's SFT
+
+- **Why:** the user's go-ahead (2026-12-22): start seeds 1 and 2 now on Kaggle, both from session 1's SFT, without
+  waiting for the talk with Yogesh sir (TODO §2). The cluster's GPUs are down (X42), so ROADMAP H3 moves here.
+- **Setup:** `sumitjha57/chexreport-v2-seeds-a`, pushed 00:16 IST from 546a554: `KAGGLE_USER=sumitjha57
+  KAGGLE_API_TOKEN=~/.kaggle/access_token2057 kaggle_push.py full chexreport-v2-seeds-a
+  RESUME_FROM=chexreport-v2-full-part2 SEEDS=1,2`. RESUME copies session 2's output (its rows, session 1's SFT and
+  teacher) into the new output, so every session of the chain keeps that one SFT, and the seeds measure RL's spread,
+  not SFT's (X41). All 17 variants a seed in the default order, seed 1 first; ~7 a session within `HOURS=11.5`, so ~5
+  sessions (~54 T4-hours), each resuming from the one before (-b, -c, ...). The notebook differs from session 2's
+  (70874c9) only in atomic file writes and table captions (6bd1427). Only the first account can run them: session 1's
+  SFT is private to it, so its ~30 GPU-hours a week set the pace.
+- **Result:** running.
 
 ## 3. Bugs and traps caught by checks
 
