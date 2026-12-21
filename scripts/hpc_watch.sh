@@ -1,7 +1,8 @@
 #!/bin/bash
 # Watches one SLURM job on the IITGN cluster from this Mac, and exits with a short report as soon as there is
 # something to act on: the job starts, is requeued or leaves the queue; a notebook starts or ends; a FAIL, error,
-# watchdog, time-limit or WARN line reaches its log; free quota drops under 20 GB. Silent otherwise. Off campus the
+# watchdog, time-limit or WARN line reaches its log; free quota drops under 20 GB; while the job waits, a GPU node
+# goes down or comes back (nothing starts while none works). Silent otherwise. Off campus the
 # cluster is unreachable: it keeps trying, and catches up on the log when it can. Run it in the background, and again
 # after each report: its state file remembers what was reported. The last report starts with "END".
 #   bash scripts/hpc_watch.sh 290992 runs/slurm-chex-canaries-290992.out
@@ -10,7 +11,7 @@ EVERY=${EVERY:-300}; HOST=${HOST:-sumitjha@10.0.138.33}
 STATE=${STATE:-$(cd "$(dirname "$0")/.." && pwd)/runs/hpc_watch/$J.state}
 PAT='\(restart [0-9]+\) on|notebook (starts|exit)|dataset|job exit|^FAIL|FAILED|not retried|watchdog|time limit|requeue|Traceback|[Ee]rror|ERROR|CUDA|Killed|out of memory|^WARN'
 mkdir -p "$(dirname "$STATE")"
-seen=0; last=""; low=""
+seen=0; last=""; low=""; ups=""
 [ -f "$STATE" ] && . "$STATE"
 while true; do
   out=$(ssh -o BatchMode=yes -o ConnectTimeout=15 -o ControlPath=none "$HOST" \
@@ -20,6 +21,8 @@ s=$(squeue -h -j "$J" -o '%T %N' 2>/dev/null); echo "STATE ${s:-GONE}"
 echo "CTRL $(scontrol show job "$J" 2>/dev/null | grep -oE 'JobState=\S+|ExitCode=\S+|Restarts=\S+' | tr '\n' ' ')"
 n=$(wc -l < "$LOG" 2>/dev/null || echo 0); echo "LINES $n"
 lfs quota -u "$USER" /iitgn 2>/dev/null | awk 'NR==3{printf "FREE %.0f\n", ($3-$2)/1048576}'
+# GPU nodes that can take a job ("*": not responding); no line when sinfo fails, so a SLURM hiccup is not "none"
+g=$(sinfo -p v100gpu,p100gpu -N -h -o '%N %T' 2>/dev/null) && { u=$(sort -u <<<"$g" | grep -vE 'down|drain|fail|\*' | cut -d' ' -f1 | paste -sd' ' -); echo "GPUS ${u:-none}"; }
 [ "$n" -ge "$FROM" ] && sed -n "${FROM},${n}p" "$LOG" | sed 's/\x1b\[[0-9;]*m//g' | grep -E "$PAT" | cut -c1-180 | sed 's/^/LOG /'
 exit 0
 REMOTE
@@ -34,7 +37,10 @@ REMOTE
   [ -n "$logs" ] && ev+="$(head -30 <<<"$logs")"$'\n'
   [ "$(wc -l <<<"$logs")" -gt 30 ] && ev+="(+$(( $(wc -l <<<"$logs") - 30 )) more lines in $LOG)"$'\n'
   if [ -n "$free" ] && [ "$free" -lt 20 ] && [ -z "$low" ]; then ev+="quota: only $free GB free"$'\n'; low=1; fi
-  printf 'seen=%s\nlast=%q\nlow=%s\n' "$n" "$key" "$low" > "$STATE"
+  gpus=$(sed -n 's/^GPUS //p' <<<"$out")
+  [ "$st" = PENDING ] && [ -n "$ups" ] && [ -n "$gpus" ] && [ "$gpus" != "$ups" ] && ev+="GPU nodes working: $ups -> $gpus"$'\n'
+  ups=${gpus:-$ups}
+  printf 'seen=%s\nlast=%q\nlow=%s\nups=%q\n' "$n" "$key" "$low" "$ups" > "$STATE"
   seen=$n
   if [ "$st" = GONE ]; then printf 'END %s job %s left the queue: %s\n%s' "$(date '+%F %T')" "$J" "${ctrl:-gone}" "$ev"; exit 0; fi
   [ -n "$ev" ] && { printf '%s job %s (%s):\n%s' "$(date '+%F %T')" "$J" "$state" "$ev"; exit 0; }

@@ -123,7 +123,7 @@ sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,
 RUN=canary MAX_STUDIES=2000 DATASETS="fora chexpert_plus" OUT=$PWD/runs/canary sbatch -J chex-canaries -t 1-12:00:00 hpc_run.sbatch
 # after, or during (rows so far)
 RUN=canary OUT=$PWD/runs/canary-iu ~/.conda/envs/chex/bin/python hpc_check.py post
-# on the Mac, in the background: report as soon as the job starts, ends, is requeued, or logs a failure or WARN
+# on the Mac, in the background: report as soon as the job starts, ends, is requeued, or logs a failure or WARN, or (while it waits) a GPU node goes down or comes back
 bash scripts/hpc_watch.sh <job id> runs/slurm-<job name>-<job id>.out
 # the environment from nothing, or repaired
 nohup bash hpc_setup.sh > ~/setup_logs/setup.log 2>&1 &

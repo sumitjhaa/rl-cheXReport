@@ -6,14 +6,14 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-21 17:55 IST (Kaggle: session 3 and MedGemma checked; R2GenCMN not found on the second account). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-21 23:58 IST (every GPU node down since 20:08). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
 | R2GenCMN on a T4 (X34) | 2026-12-19, ~07:00 | the quota reset at 05:30; its T4 speed (75 min a batch on a CPU) |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: SLURM's estimate 2026-12-23 01:43; results ~2026-12-23 evening (~10-16 h on a V100, my guess) | the GPU queue: all 5 working GPUs busy, gpu03 down |
+| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: unknown, no GPU node has responded since 2026-12-21 20:08 (no maintenance announced; SLURM's estimate before that: 2026-12-23 01:43); results ~10-16 h after it starts (on a V100, my guess) | the admins bringing gpu01-06 back (gpu03 down since 12-08), then the GPU queue |
 | Seeds 1 and 2 on the IITGN cluster (~54 T4-hours, ~20-28 V100-hours; `docs/hpc/ROADMAP.md` H3) | after the canaries (one GPU job at a time), then ~1-1.5 days | seed 0 writes 2-25 distinct reports for 590 test studies (X40): talk to Yogesh sir before two more seeds of it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
