@@ -48,7 +48,7 @@ class RangeFile(io.RawIOBase):
                         raise IOError(f"short read {len(d)} of {b - a + 1}")
                     self.fetched += len(d)
                     return d, f.headers["Content-Range"]
-            except (urllib.error.URLError, http.client.HTTPException, IOError, TimeoutError) as e:  # IncompleteRead is an HTTPException
+            except (urllib.error.URLError, http.client.HTTPException, IOError, TimeoutError):  # IncompleteRead is an HTTPException
                 if i == 14:
                     raise
                 time.sleep(min(2 ** i, 300))

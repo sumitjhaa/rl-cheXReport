@@ -52,6 +52,19 @@ def nb(tmp_path_factory):
     return notebook_namespace(tmp_path_factory.mktemp("out"))
 
 
+def test_atomic_write_keeps_the_old_file_when_stopped_mid_write(nb, tmp_path):
+    path = tmp_path / "results.json"
+    nb["atomic"](path, lambda p: p.write_text("old"))
+
+    def stopped(p):                          # a job killed by its time limit while writing
+        p.write_text("half")
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        nb["atomic"](path, stopped)
+    assert path.read_text() == "old"
+
+
 def grad_of(nb, algo, new, old, adv, mask, denom, ref=None):
     new = new.clone().requires_grad_(True)
     nb["policy_loss"](new, old, adv, mask, algo, denom, ref).backward()

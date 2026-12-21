@@ -865,6 +865,32 @@ unigram reward. They check that every code path runs, not that anything learns.
   Hugging Face line was my check, not the node: under the anaconda module's `LD_LIBRARY_PATH` the system curl fails
   (error 43); now tested with Python, cache only if unreachable. `openjdk` is loaded for METEOR (scored in the env).
   Resubmitted 2026-12-20 20:16 as job **290037**; SLURM's estimate 2026-12-21 11:20.
+  Job 290037 ran 2026-12-21 10:32-11:48 on gpu06 (V100-PCIE-32GB) and did every row: SFT 0.77 min, teacher
+  0.28 min, the 17 RL variants 1.0-1.3 min each (19.5 min in all; 2.9-3.3 min each on a T4, X13), 0.12 s a report,
+  peak 4.2-7.5 GB (distill, with the 1.7B teacher, the most: a 16 GB P100 fits it). METEOR scored (Java module).
+  The notebook took 1.00 h; 14 of 17 rows score the most-common floor, as on the T4 (no signal at 64 studies). It
+  **failed in its last cell**: `ModuleNotFoundError: matplotlib` (the RL-curve figure). Its outputs landed in
+  `smallrl/runs/canary-iu/` (a relative OUT; the kernel runs in `smallrl/`), moved to `runs/canary-iu/`. Report:
+  `docs/reports/2026-12-21-cluster-canary-iu.md`. **Verdict: H2 passes** (GPU, env, speed, memory); the two faults
+  led to X39.
+
+### X39 · 2026-12-21 · Failsafe for cluster runs: checks, repairs, retry, requeue
+
+- **Why:** two GPU jobs lost to faults a check finds in minutes (X38), each after days in the queue. The user asked
+  for a failsafe at every failure point, inference and guardrails included. Every point and its guard:
+  `docs/hpc/FAILSAFE.md`.
+- **Setup:** `scripts/hpc_requirements.txt` (22 pins), `scripts/hpc_check.py` (`pre [--fix]`, `post`),
+  `scripts/hpc_run.sbatch` (absolute OUT, check before the notebook, working GPU, watchdog, one resuming retry,
+  requeue before the time limit), `scripts/hpc_setup.sh` (idempotent installer); notebook: `atomic()` writes, report
+  title with the real dataset and GPU.
+- **Result (2026-12-21, cluster):** every guard tested passed. `pre` caught the missing matplotlib (exit 1), `--fix`
+  installed it; FORA and CheXpert Plus at `MAX_STUDIES=2000`: every image of 5,001 / 5,000 studies there, none broken;
+  `post` on the canary: 18 of 18 rows, finite, looping reports flagged. Job script with test notebooks: one resuming
+  retry after a `ModuleNotFoundError`; no retry after an `assert`; the watchdog stopped a hang; a second job on a busy
+  `OUT` refused; the resume check refuses rows made with other settings. Real SLURM requeue (job 290696, CPU):
+  requeued at the signal, restarted under the same id, stopped at `MAX_REQUEUE`. Fixed on the way: leftover watchdog
+  sleeps, an unfinished run shown as COMPLETED (now exit 4). Unconfirmed: a requeued job's place in the FIFO queue
+  (its submit time is reset). Tests: `docs/hpc/FAILSAFE.md`.
 
 ## 3. Bugs and traps caught by checks
 

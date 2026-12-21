@@ -11,7 +11,7 @@ Standard library only.
 
     python3 scripts/ssh_controller/server.py
 """
-import json, os, re, secrets, shlex, subprocess, sys, threading, time, urllib.parse, urllib.request
+import json, re, secrets, shlex, subprocess, sys, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 

@@ -31,6 +31,9 @@ rsync -av sumitjha@10.0.138.33:CheXReport/runs/<run>/ runs_hpc/<run>/
 
 ## 3. Setup (once)
 
+`scripts/hpc_setup.sh` does it all from nothing, or repairs: each step skips what is already right; the packages
+and their versions are in `scripts/hpc_requirements.txt` (2026-12-21).
+
 | # | Step | Status |
 | --- | --- | --- |
 | 1 | SSH key login from my Mac | done 2026-12-16 |
@@ -44,6 +47,9 @@ The notebook's own `pip install` of its pins runs only on Kaggle or Colab, so st
 its models from Hugging Face, which works from the cluster.
 
 ## 4. A run
+
+The job is `scripts/hpc_run.sbatch`; before submitting, `hpc_check.py pre --fix` with the run's settings on the
+login node. Every failure point and its guard: `docs/hpc/FAILSAFE.md` (2026-12-21). The template below is the core of it.
 
 The notebook takes every setting from the environment (`KEY=value` overrides `CFG`), so the job script only sets them
 and executes the notebook:
