@@ -1,6 +1,6 @@
 # Comparison table (E51)
 
-Measured: `runs/kaggle-full-part4/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
+Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-a/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
 
 ## Measured on v2's test split, one scorer; abnormal: the 171 studies whose reference has any of the 12 pathologies
 
@@ -33,6 +33,13 @@ Measured: `runs/kaggle-full-part4/v2/results.json`, `ext:runs/kaggle-full-part3-
 | g2_s0 | 0.362 | 0.098 | 0.169 | 0.273 | 0.296 | 0.569 | 0.229 | 0.063 | 0.340 |
 | vcrl_s0 | 0.137 | 0.036 | 0.109 | 0.260 | 0.223 | 0.545 | 0.046 | 0.008 | 0.359 |
 | abnormal_s0 | 0.226 | 0.063 | 0.130 | 0.247 | 0.243 | 0.579 | 0.314 | 0.117 | 0.335 |
+| dapo_s1 | 0.189 | 0.049 | 0.124 | 0.264 | 0.181 | 0.540 | 0.000 | 0.000 | 0.369 |
+| sum_s1 | 0.278 | 0.079 | 0.149 | 0.265 | 0.305 | 0.579 | 0.314 | 0.117 | 0.351 |
+| dara_s1 | 0.235 | 0.070 | 0.144 | 0.285 | 0.327 | 0.568 | 0.219 | 0.060 | 0.359 |
+| value_s1 | 0.340 | 0.092 | 0.162 | 0.276 | 0.352 | 0.579 | 0.314 | 0.117 | 0.346 |
+| value_sentence_s1 | 0.265 | 0.076 | 0.147 | 0.248 | 0.240 | 0.584 | 0.314 | 0.130 | 0.344 |
+| align_sentence_s1 | 0.168 | 0.047 | 0.120 | 0.263 | 0.233 | 0.540 | 0.000 | 0.000 | 0.386 |
+| ref_s1 | 0.167 | 0.051 | 0.094 | 0.230 | 0.319 | 0.543 | 0.045 | 0.029 | 0.270 |
 | ext_medgemma | 0.342 | 0.084 | 0.156 | 0.276 | 0.253 | 0.582 | 0.269 | 0.102 | 0.371 |
 
 ## Quoted, R2Gen's 7:1:2 split

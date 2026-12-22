@@ -6,21 +6,21 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-22 07:55 IST (cluster GPUs down since 2026-12-21 20:08; part4 and R2GenCMN done, table rebuilt, X42; seeds 1 and 2 running, X43). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-22 10:15 IST (cluster GPUs down since 2026-12-21 20:08; seeds-a done, seed 1's first 7 variants, table rebuilt; seeds-b running, X43). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: unknown, no GPU node has responded since 2026-12-21 20:08 (no maintenance announced; SLURM's estimate before that: 2026-12-23 01:43); results ~10-16 h after it starts (on a V100, my guess) | the admins bringing gpu01-06 back (gpu03 down since 12-08), then the GPU queue |
-| Seeds 1 and 2 on Kaggle from session 1's SFT (X43): `sumitjha57/chexreport-v2-seeds-a`, then -b, -c ... (~7 variants a session, ~54 T4-hours) | ~2026-12-28, or ~2027-01-02 if the weekly quota runs short | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
+| Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 7 of 34 variants done (seeds-a); `sumitjha57/chexreport-v2-seeds-b` runs 6 more, ends ~19:15 today; then -c, -d ... | ~2027-01-02: after seeds-b ~3.5 h of this week's GPU hours are left, and the next 30 h (from Sat 2026-12-26 05:30) fit ~18 of the other 21 | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
 ## 1. Runs in progress (as each one ends)
 
 - [ ] **Seeds 1 and 2** (X43): when a session ends, push the next on the first account: `full chexreport-v2-seeds-<next>
-      RESUME_FROM=chexreport-v2-seeds-<last> SEEDS=1,2` (seeds-b also `EXTERNAL_FROM=baselines-r2gencmn`); `HOURS` no
-      more than the week's GPU hours left.
+      RESUME_FROM=chexreport-v2-seeds-<last> SEEDS=1,2`; `HOURS` no more than the week's GPU hours
+      left.
 - [ ] **Rebuild `docs/reports/comparison.md`** after each seeds session: `python scripts/comparison_table.py
       runs/kaggle-full-part4/v2/results.json <seeds session>/v2/results.json ext:runs/kaggle-full-part3-ext/v2/results.json
       docs/reports/comparison.md` (seeds-b adds `ext_r2gencmn`).

@@ -978,7 +978,17 @@ unigram reward. They check that every code path runs, not that anything learns.
   sessions (~54 T4-hours), each resuming from the one before (-b, -c, ...). The notebook differs from session 2's
   (70874c9) only in atomic file writes and table captions (6bd1427). Only the first account can run them: session 1's
   SFT is private to it, so its ~30 GPU-hours a week set the pace.
-- **Result:** running.
+- **Result:** seeds-a COMPLETE 10:05 IST (9.8 h; rows done at 9.77 h): seed 1's first 7 variants (dapo to ref); the
+  time budget skipped the rest. SFT not retrained: the log goes from the probe straight to dapo, and its `sft` row
+  is session 1's (CheXbert-F1-micro-14 0.176); its 12 seed-0 rows equal part4's. CheXbert-F1-micro-14, seed 1 /
+  seed 0: dapo 0.540/0.574, sum 0.579/0.589, dara 0.568/0.547, value 0.579/0.540, value_sentence 0.584/0.579,
+  align_sentence 0.540/0.540, ref 0.543/0.578. The same variant moves up to 0.039 between seeds, as much as most
+  gaps between variants. Still 1 to 17 distinct reports of 590 (align_sentence_s1: 1, dapo_s1: 2). Report
+  `docs/reports/2026-12-22-seeds-a.md`; `comparison.md` rebuilt (no session labels).
+  seeds-b pushed 10:09 IST from 309e3ce: `... full chexreport-v2-seeds-b RESUME_FROM=chexreport-v2-seeds-a SEEDS=1,2
+  EXTERNAL_FROM=baselines-r2gencmn HOURS=9`. HOURS=9: part4 (7.5 h) and seeds-a (9.8 h) leave ~12.6 h of the first
+  account's ~30 this week; at seed 0's speeds (training minutes + ~13 min scoring a row) 9 h fits 6 variants
+  (clipcov to distill_only), and 10 h no more. Running.
 
 ## 3. Bugs and traps caught by checks
 
