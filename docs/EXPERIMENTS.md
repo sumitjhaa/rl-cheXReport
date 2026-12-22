@@ -904,7 +904,9 @@ unigram reward. They check that every code path runs, not that anything learns.
   `DATASETS="fora chexpert_plus"` runs FORA then CheXpert Plus in one job (one wait in the queue). Out:
   `runs/canary-fora/`, `runs/canary-chexpert_plus/`. Checked before: `hpc_check.py pre --fix` (images of all
   10,001 studies there, none broken), and the two-dataset mode on the login node (W1, W2 in `docs/hpc/LOG.md`).
-- **Result:** pending (queued 2026-12-21 17:51).
+- **Result:** no result: 290992 failed at launch 2026-12-22 12:11:43 on gpu02 (ExitCode 0:53, no output: the script
+  never started), 3 s after the node's slurmd came back from the reboot that ended the 20:08 outage (LOG 2026-12-22).
+  Resubmit waits for the user's go-ahead.
 
 ### X41 · 2026-12-21 · Seed 0 complete: session 3, and the comparison table
 

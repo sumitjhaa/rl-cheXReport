@@ -154,3 +154,9 @@ too. V100 and P100 have no bfloat16.
 | 23:50 | status: `ssh` to the cluster | the user: status | connection timed out: the Mac has not reached the cluster since 23:01 (the watcher's last check: 290992 still PENDING, no log yet); the watcher keeps trying every 5 min and reads the log from the start when it gets through |
 | 23:55 | `squeue --start -j 290992`, `sinfo -R`, `scontrol show res` | the user: is it in the queue? | 290992 PENDING (Priority), start N/A. **No GPU node responds**: gpu01-02 and gpu04-06 "Not responding" since 20:08:04-06 today, with cn16 and cn18-28 (`large`) in the same seconds; gpu03 since 12-08; no reservation (no maintenance announced); `small` and `medium` up; the login node up 399 days. Nothing can start on a GPU until they are back |
 | 23:57 | `hpc_watch.sh`: while the job is PENDING it also reports when the set of working GPU nodes changes (`sinfo`; "*" = not responding; no line when `sinfo` fails). Tested with a scratch state: gpu04 -> none reported; the same state silent for 30 s; a state file without the nodes learns them silently. Watcher restarted (old task stopped) | the monitor missed the outage: the job stayed PENDING | watching 290992 again |
+
+## 2026-12-22
+
+| Time | Command | Why | Result |
+|---|---|---|---|
+| 12:23 | `sacct -j 290992`, `scontrol show node gpu01`-`gpu06`, `sinfo -R`, `ls runs/` | the watcher: 290992 left the queue, FAILED, ExitCode 0:53 | **290992 failed at launch**: started on gpu02 at 12:11:43 and ended the same second (batch step CANCELLED 0:53); no output file, though `runs/` exists, so my script never started. All six GPU nodes rebooted 12:10:30-12:12:47 (the admins, after the 20:08 outage); gpu02's slurmd started 12:11:40, 3 s before the job, so the node took it before it was ready. All idle since; `sinfo -R` lists only cn17. Not resubmitted: I ask the user first. The watcher ended (END); not re-armed |

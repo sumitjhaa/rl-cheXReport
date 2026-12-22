@@ -12,7 +12,7 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | What | Expected | Depends on |
 | --- | --- | --- |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: unknown, no GPU node has responded since 2026-12-21 20:08 (no maintenance announced; SLURM's estimate before that: 2026-12-23 01:43); results ~10-16 h after it starts (on a V100, my guess) | the admins bringing gpu01-06 back (gpu03 down since 12-08), then the GPU queue |
+| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | **failed at launch** 2026-12-22 12:11 on gpu02, 3 s after the node rebooted (LOG); results ~10-16 h after a resubmit starts (on a V100, my guess) | the user's go-ahead to resubmit (the GPU nodes were idle at 12:23) |
 | Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 7 of 34 variants done (seeds-a); `sumitjha57/chexreport-v2-seeds-b` runs 6 more, ends ~19:15 today; then -c, -d ... | ~2027-01-02: after seeds-b ~3.5 h of this week's GPU hours are left, and the next 30 h (from Sat 2026-12-26 05:30) fit ~18 of the other 21 | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
