@@ -1004,7 +1004,12 @@ unigram reward. They check that every code path runs, not that anything learns.
   abnormal, all of seed 2).
   seeds-c pushed 18:59 IST from b65f788 (the notebook as in 309e3ce): `... full chexreport-v2-seeds-c
   RESUME_FROM=chexreport-v2-seeds-b SEEDS=1,2 HOURS=3.5`. ~3.8 h of the week's ~30 GPU-hours left; 3.5 h fits
-  privileged and g2 (~2.5 h), and vcrl would not start. Running.
+  privileged and g2 (~2.5 h), and vcrl would not start. seeds-c COMPLETE ~21:15 IST (2.3 h): SFT not retrained
+  (`sft` row 0.176), seeds-b's 46 rows unchanged. CheXbert-F1-micro-14, seed 1 / seed 0: privileged 0.540/0.540 (the
+  floor; 2 and 1 distinct reports), g2 0.582/0.569 (CheXbert-F1-micro-5 0.314/0.229; 13 and 12 distinct). Report
+  `docs/reports/2026-12-22-seeds-c.md`; `comparison.md` rebuilt from part4, seeds-c and `ext:` part3-ext. 15 of
+  seed 1's 17 done; 19 left (vcrl, abnormal, all of seed 2). ~1.5 h of the week's GPU hours left: none pushed until
+  the reset (Sat 2026-12-26 05:30).
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 

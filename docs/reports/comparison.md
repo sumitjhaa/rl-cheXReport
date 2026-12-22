@@ -1,6 +1,6 @@
 # Comparison table (E51)
 
-Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-b/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
+Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-c/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
 
 ## Measured on v2's test split, one scorer; abnormal: the 171 studies whose reference has any of the 12 pathologies
 
@@ -47,6 +47,8 @@ Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-b/v2/resu
 | distill_s1 | 0.157 | 0.049 | 0.093 | 0.230 | 0.320 | 0.551 | 0.000 | 0.026 | 0.272 |
 | distill_only_s1 | 0.170 | 0.052 | 0.095 | 0.231 | 0.325 | 0.539 | 0.016 | 0.019 | 0.274 |
 | ext_r2gencmn | 0.395 | 0.138 | 0.174 | 0.305 | 0.530 | 0.543 | 0.061 | 0.035 | 0.359 |
+| privileged_s1 | 0.156 | 0.045 | 0.113 | 0.272 | 0.252 | 0.540 | 0.000 | 0.000 | 0.380 |
+| g2_s1 | 0.275 | 0.078 | 0.148 | 0.266 | 0.305 | 0.582 | 0.314 | 0.125 | 0.350 |
 | ext_medgemma | 0.342 | 0.084 | 0.156 | 0.276 | 0.253 | 0.582 | 0.269 | 0.102 | 0.371 |
 
 ## Quoted, R2Gen's 7:1:2 split
