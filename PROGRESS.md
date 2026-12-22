@@ -7,8 +7,9 @@ Kaggle (seed 0 done in 3 sessions, X41; session 3's 5 variants sit on another SF
 - Done (X42): part4 (seed 0's last 5 from session 1's SFT, 7.4 h), so all 17 share one SFT; ext_medgemma scored
   (part3-ext); comparison.md rebuilt from part4 + `ext:` part3-ext, no session labels. R2GenCMN's 590 reports done (v3, 140 s).
 - Seeds (X43): seeds-a, -b done (seed 1's first 13 variants; `runs/kaggle-seeds-{a,b}/`, table rebuilt from -b).
-  seeds-c done (privileged, g2: 15 of seed 1's 17; `runs/kaggle-seeds-c/`, table rebuilt from -c). Next:
-  seeds-d from it after the reset, Sat 2026-12-26 05:30 (~1.5 h of the week's GPU hours left).
+  seeds-c done (privileged, g2: 15 of seed 1's 17; `runs/kaggle-seeds-c/`, table rebuilt from -c). Running on the
+  second account from seeds-c's output uploaded as `sumitjhaa/chexreport-v2-seeds-c-out`: seeds-d, -e (14 variants,
+  ~12:00 12-23); then seed 2's last 5.
   First account: `KAGGLE_USER=sumitjha57 KAGGLE_API_TOKEN=~/.kaggle/access_token2057`; second: `KAGGLE_USER=sumitjhaa`.
   Kaggle refuses a 3rd GPU session per account.
 IITGN cluster (SLURM, V100/P100): IU canary job 290037 ran 2026-12-21 on a V100, ~2.7x a T4; last cell failed

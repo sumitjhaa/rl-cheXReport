@@ -1018,6 +1018,17 @@ unigram reward. They check that every code path runs, not that anything learns.
   `docs/reports/2026-12-22-seeds-c.md`; `comparison.md` rebuilt from part4, seeds-c and `ext:` part3-ext. 15 of
   seed 1's 17 done; 19 left (vcrl, abnormal, all of seed 2). ~1.5 h of the week's GPU hours left: none pushed until
   the reset (Sat 2026-12-26 05:30).
+  Second account, with the user's go-ahead (2026-12-23; X35's rule of copying nothing through the Mac lifted for
+  this): seeds-c's output (`runs/kaggle-seeds-c/v2`, 2.6 GB: session 1's SFT, teacher, features, 48 rows) uploaded
+  as the private dataset `sumitjhaa/chexreport-v2-seeds-c-out`. Kaggle unzips it at its top level, mounted at
+  `/kaggle/input/datasets/sumitjhaa/chexreport-v2-seeds-c-out` (CPU probe `sumitjhaa/seeds-dataset-probe`, 1 min).
+  Pushed 01:45 IST from 43a0ce6, both with `KAGGLE_USER=sumitjhaa ... DATA_FROM=sumitjhaa/chexreport-v2-seeds-c-out
+  RESUME=/kaggle/input/datasets/sumitjhaa/chexreport-v2-seeds-c-out`, side by side: `chexreport-v2-seeds-d
+  SEEDS=1,2 VARIANTS=vcrl,abnormal,dapo,sum,dara,value,value_sentence` (seed 1's last 2, seed 2's first 5) and
+  `chexreport-v2-seeds-e SEEDS=2 VARIANTS=align_sentence,ref,clipcov,random,rft,sft_more,distill` (7 of seed 2).
+  ~10 h each at seeds-b's ~1.45 h a variant. Left after them: seed 2's distill_only, privileged, g2, vcrl, abnormal.
+  Note: in zsh an unquoted `$VAR` holding several KEY=value words stays one argument; the first push sent the
+  RESUME path inside DATA_FROM and Kaggle refused it as a model source.
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 

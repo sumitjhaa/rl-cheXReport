@@ -13,7 +13,7 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | --- | --- | --- |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | FORA and CheXpert Plus canaries, **job 293127** (290992 failed at launch), one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | FORA done 2026-12-23 00:27 (11.4 h, X40); CheXpert Plus running, ~12:30 | nothing: it runs |
-| Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 15 of 34 variants done (seeds-a, -b, -c); seeds-d, -e, -f from Saturday (`RESUME_FROM=chexreport-v2-seeds-c`) | ~2026-12-28: the other 19 (~27 GPU-hours) fit the next 30 h (from Sat 2026-12-26 05:30) in 3 sessions back to back, if I push each as the last ends | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
+| Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 15 of 34 variants done (seeds-a, -b, -c); `sumitjhaa/chexreport-v2-seeds-d` and `-e` run 14 more side by side on the second account from seeds-c's output uploaded as a dataset, ~2026-12-23 12:00; then the last 5 of seed 2 in one session | ~2026-12-24: the last 5 (~7 GPU-hours) on the second account once -d and -e end, from their merged outputs | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
 ## 1. Runs in progress (as each one ends)
