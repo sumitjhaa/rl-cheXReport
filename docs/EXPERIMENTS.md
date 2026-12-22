@@ -962,7 +962,9 @@ unigram reward. They check that every code path runs, not that anything learns.
   part4 alone (it holds sessions 1 and 2) plus `ext:` part3-ext's `ext_medgemma`: no row is labelled with a session
   now. `comparison_table.py`: `ext:<file>` takes only a file's `ext_` rows (test extended; it passes, run on its own:
   the full gate needs the project's environment). Report: `docs/reports/2026-12-22-full-part4.md`; local copy
-  `runs/kaggle-full-part4/`. R2GenCMN's test set pushed at 07:42 (version 3).
+  `runs/kaggle-full-part4/`. R2GenCMN's test set (version 3, pushed 07:42) COMPLETE at 07:45: 590 reports in 140 s
+  on the T4 (`external_r2gencmn.json`, the authors' code at df4aac9 and released IU X-Ray model, v2's test split;
+  local copy `runs/baselines-r2gencmn-t4-test/`); seeds-b scores it as `ext_r2gencmn` (X43).
 
 ### X43 · 2026-12-22 · Seeds 1 and 2 on Kaggle, from session 1's SFT
 
