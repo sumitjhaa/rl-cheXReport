@@ -13,7 +13,7 @@
 # catches. The notebook takes its settings from the environment (KEY=value overrides CFG). From ~/CheXReport on the
 # cluster, check on the login node first, then submit with the same settings:
 #   RUN=canary OUT=$PWD/runs/canary-iu IU_DIR=$HOME/data/iu python hpc_check.py pre --fix
-#   sbatch -J chex-canary-iu -t 06:00:00 --export=ALL,RUN=canary,OUT=runs/canary-iu,IU_DIR=$HOME/data/iu hpc_run.sbatch
+#   RUN=canary OUT=$PWD/runs/canary-iu IU_DIR=$HOME/data/iu bash hpc_submit.sh chex-canary-iu 06:00:00   # sbatch + a guard
 # Knobs: MIN_FREE_GB (20), TRIES (2), HANG_MIN (180), MAX_REQUEUE (3), NB (the notebook to run).
 # Several annotation CSVs one after another in one job (one wait in the queue, not one each): DATASETS="fora
 # chexpert_plus" OUT=$PWD/runs/canary runs each with ANNOTATION=~/data/annotations/<d>.csv and OUT=<OUT>-<d>.

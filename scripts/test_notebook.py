@@ -582,3 +582,41 @@ def test_medgemma_text_keeps_the_findings_section_only():
     assert plain("IMPRESSION: No acute process. FINDINGS: Clear lungs.") == "Clear lungs."
     assert plain("IMPRESSION: No acute process.") == "No acute process."      # never an empty report
     assert plain("No significant findings.") == "No significant findings."  # "findings" without a colon is a word
+
+
+def test_hpc_submit_guard_resubmits_only_a_launch_failure(tmp_path):
+    """The guard submits a job again only when SLURM failed it before it could run (job 290992: 0 s), at most 3
+    launches; a job that ran, was cancelled or cannot be looked up is left alone. sbatch, sacct and scontrol are stubs."""
+    import subprocess
+    stubs, repo, calls = tmp_path / "bin", tmp_path / "repo", tmp_path / "calls"
+    stubs.mkdir(); (repo / "runs").mkdir(parents=True)
+    for name, body in {"sbatch": 'echo "${SLURM_JOB_ID:-none}|$*" >> "$CALLS"; echo $(( $(wc -l < "$CALLS") + 100 ))',
+                       "sacct": 'printf "%s" "${SACCT:-}"', "scontrol": 'printf "%s" "${SCONTROL:-}"'}.items():
+        (stubs / name).write_text(f"#!/bin/bash\n{body}\n"); (stubs / name).chmod(0o755)
+
+    def run(*args, **env):
+        calls.write_text("")
+        p = subprocess.run(["bash", str(ROOT / "scripts" / "hpc_submit.sh"), "chex-x", "01:00:00", *map(str, args)],
+                           env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "REPO": str(repo),
+                                "CALLS": str(calls), **env}, capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+        return calls.read_text().splitlines(), p.stdout.strip().splitlines()[-1]
+
+    sent, out = run()   # a first submit: the job, then its guard
+    assert sent == ["none|--parsable -J chex-x -t 01:00:00 hpc_run.sbatch",
+                    "none|--parsable -p small -c 1 --mem=1G -t 00:05:00 -J chex-x-guard -o runs/slurm-%x-%j.out "
+                    "--dependency=afternotok:101 --kill-on-invalid-dep=yes --wrap bash hpc_submit.sh chex-x 01:00:00 1 101"]
+    assert out == "101"
+    sent, _ = run(1, 290992, SACCT="FAILED|0", SLURM_JOB_ID="7")   # failed at launch: again in 5 min, launch 2
+    assert sent[0] == "none|--parsable --begin=now+300 -J chex-x -t 01:00:00 hpc_run.sbatch"   # guard's job id unset
+    assert sent[1].endswith("--wrap bash hpc_submit.sh chex-x 01:00:00 2 101")
+    sent, _ = run(1, 290992, SCONTROL="JobId=290992 JobState=FAILED Reason=x RunTime=00:00:00 TimeLimit=1")
+    assert len(sent) == 2   # the controller's record first: sacct is empty for a while after a job ends
+    for args, env, said in [((1, 5), {"SACCT": "FAILED|3600"}, "so it ran: left for me"),
+                            ((1, 5), {"SACCT": "CANCELLED by 12|0"}, "ended CANCELLED: nothing to do"),
+                            ((3, 5), {"SACCT": "FAILED|0"}, "launch 3 of 3: no more"),
+                            ((1, 5), {"SCONTROL": "JobState=FAILED RunTime=1-02:03:08"}, "after 93788 s, so it ran: left for me"),
+                            ((1, 5), {}, "ended unknown: nothing to do")]:
+        sent, out = run(*args, **env)
+        assert sent == [] and out.endswith(said), (env, out)
+    assert "job 101 submitted, launch 2 (job 290992 failed at launch)" in (repo / "runs" / "hpc_guard.log").read_text()

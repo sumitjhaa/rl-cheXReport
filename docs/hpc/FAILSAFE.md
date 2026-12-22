@@ -15,7 +15,8 @@ The pieces: `scripts/hpc_requirements.txt` (every package, pinned), `scripts/hpc
 
 1. **Login node, before `sbatch`**: `hpc_check.py pre --fix` with the run's settings. It installs what is missing,
    fetches models, and fails in minutes on anything it cannot fix (data, space, an `OUT` holding another run's rows),
-   while no queue place is at stake.
+   while no queue place is at stake. Then `hpc_submit.sh` submits the job with a guard job: one that SLURM fails at
+   launch, before step 2 can run, goes in again 5 minutes later (at most 3 launches).
 2. **Job start**: no other job using the same `OUT`; free quota of at least 20 GB; Hugging Face reachable (otherwise models from the cache only); the same
    `pre --fix` again; the GPU must work and be one this torch build supports.
 3. **During**: a watchdog for hangs; every result and checkpoint written whole or not at all; finished rows kept.
@@ -77,6 +78,9 @@ The pieces: `scripts/hpc_requirements.txt` (every package, pinned), `scripts/hpc
 | A failure that would repeat (a bug, an assert, fp16 overflow, out of memory) | no | not retried; the reason is in the log | `hpc_run.sbatch` |
 | A crashed run's kernel still holding GPU memory | no | the process tree and anything left on the job's GPU are killed before a retry | `hpc_run.sbatch` |
 | The time limit | no | requeue 10 min before it, same job id, ≤ 3 times; the log appends | `hpc_run.sbatch` |
+| A node takes the job before it is ready: SLURM fails it in 0 s, before `hpc_run.sbatch` runs, so neither `--requeue` nor the job's own guards see it | yes (290992: gpu02, 3 s after its reboot) | `hpc_submit.sh` adds a 1-core guard job (`afternotok`): a FAILED job that ran ≤ 5 s goes in again 5 min later, ≤ 3 launches; a longer failure is left for me; the guard of a job that ends well is cancelled by SLURM. Tested on the cluster with stub jobs (2026-12-22) | `hpc_submit.sh`, `runs/hpc_guard.log` |
+| A job held after a failed launch ("launch failed requeued held") waits for ever | no | the watcher says why a job waits, so a hold reaches me | `hpc_watch.sh` |
+| A compute node's `/tmp` full, so bash here-strings fail | yes (cn02, the guard test) | the guard writes no temp files; `hpc_run.sbatch` and `hpc_check.py` write none | `hpc_submit.sh` |
 | Two jobs writing one `OUT` (a resubmit while a requeued job waits) | no | `OUT/.job` names the job using it; a second job refuses while that one is queued or running | `hpc_run.sbatch` |
 
 ### Training (the notebook)

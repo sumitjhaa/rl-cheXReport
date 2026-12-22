@@ -6,13 +6,13 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-22 10:15 IST (cluster GPUs down since 2026-12-21 20:08; seeds-a done, seed 1's first 7 variants, table rebuilt; seeds-b running, X43). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-22 13:15 IST (cluster GPUs back 12:13; canaries running as 293127, X40; launch guard, X44; seeds-b running, X43). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | **failed at launch** 2026-12-22 12:11 on gpu02, 3 s after the node rebooted (LOG); results ~10-16 h after a resubmit starts (on a V100, my guess) | the user's go-ahead to resubmit (the GPU nodes were idle at 12:23) |
+| FORA and CheXpert Plus canaries, **job 293127** (290992 failed at launch), one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | running since 2026-12-22 13:01 on gpu03; results ~2026-12-23 00:00-05:00 (10-16 h on a V100, my guess) | nothing: it runs |
 | Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 7 of 34 variants done (seeds-a); `sumitjha57/chexreport-v2-seeds-b` runs 6 more, ends ~19:15 today; then -c, -d ... | ~2027-01-02: after seeds-b ~3.5 h of this week's GPU hours are left, and the next 30 h (from Sat 2026-12-26 05:30) fit ~18 of the other 21 | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 

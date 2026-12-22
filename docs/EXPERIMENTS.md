@@ -906,7 +906,8 @@ unigram reward. They check that every code path runs, not that anything learns.
   10,001 studies there, none broken), and the two-dataset mode on the login node (W1, W2 in `docs/hpc/LOG.md`).
 - **Result:** no result: 290992 failed at launch 2026-12-22 12:11:43 on gpu02 (ExitCode 0:53, no output: the script
   never started), 3 s after the node's slurmd came back from the reboot that ended the 20:08 outage (LOG 2026-12-22).
-  Resubmit waits for the user's go-ahead.
+  Resubmitted with the user's go-ahead at 13:01, after a 77-s test job passed on gpu03 (LOG): job **293127**, RUNNING
+  on gpu03 (V100); FORA's notebook started 13:01:53.
 
 ### X41 · 2026-12-21 · Seed 0 complete: session 3, and the comparison table
 
@@ -991,6 +992,21 @@ unigram reward. They check that every code path runs, not that anything learns.
   EXTERNAL_FROM=baselines-r2gencmn HOURS=9`. HOURS=9: part4 (7.5 h) and seeds-a (9.8 h) leave ~12.6 h of the first
   account's ~30 this week; at seed 0's speeds (training minutes + ~13 min scoring a row) 9 h fits 6 variants
   (clipcov to distill_only), and 10 h no more. Running.
+
+### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
+
+- **Why:** 290992 waited 19 h and then failed in 0 s on a node that had just rebooted (X40), before `hpc_run.sbatch`
+  ran, so none of its guards could act; the user asked for a stronger pipeline.
+- **Setup:** `scripts/hpc_submit.sh` submits the job and a 1-core guard job on `small` (`--dependency=afternotok`,
+  `--kill-on-invalid-dep=yes`). The guard resubmits a FAILED job that ran ≤ 5 s, after `RETRY_DELAY` (300 s), at most
+  `LAUNCH_TRIES` (3) launches, and logs to `runs/hpc_guard.log`; a job that ran longer is left for me. The watcher now
+  says why a job waits and adds the guard's lines to its END report. Unit test with stub SLURM commands
+  (`test_hpc_submit_guard_resubmits_only_a_launch_failure`); then stub jobs on the cluster.
+- **Result:** the first cluster test caught two faults: cn02's `/tmp` is full, so bash here-strings failed, and `sacct`
+  is empty for a while after a job ends; the guard logged "ended unknown" and did nothing. Fixed: `scontrol` first,
+  bash regex, no temp files. Second test passed: a failing job was resubmitted once and then stopped at the launch
+  limit; the guard of a job that ended well was cancelled by SLURM. 293127 was submitted before the guard existed
+  and is past its launch, so it has none.
 
 ## 3. Bugs and traps caught by checks
 
