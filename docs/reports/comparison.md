@@ -1,6 +1,6 @@
 # Comparison table (E51)
 
-Measured: `runs/full/v2/results.json`, `runs/full-part2/v2/results.json`, `runs/kaggle-full-part3/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). Rows marked [folder] come from a fresh session: they start from that session's own SFT model, its `sft [folder]` row.
+Measured: `runs/kaggle-full-part4/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
 
 ## Measured on v2's test split, one scorer; abnormal: the 171 studies whose reference has any of the 12 pathologies
 
@@ -28,13 +28,12 @@ Measured: `runs/full/v2/results.json`, `runs/full-part2/v2/results.json`, `runs/
 | ext_v1 | 0.387 | 0.113 | 0.177 | 0.321 | 0.222 | 0.309 | 0.042 | 0.011 | 0.385 |
 | ext_v1_rl_no_attention | 0.284 | 0.086 | 0.169 | 0.280 | 0.085 | 0.466 | 0.140 | 0.060 | 0.382 |
 | ext_chexagent | 0.315 | 0.086 | 0.127 | 0.233 | 0.203 | 0.593 | 0.378 | 0.332 | 0.283 |
-| sft [kaggle-full-part3] | 0.155 | 0.048 | 0.092 | 0.229 | 0.318 | 0.578 | 0.322 | 0.118 | 0.263 |
-| teacher_sft [kaggle-full-part3] | 0.166 | 0.051 | 0.096 | 0.234 | 0.321 | 0.588 | 0.379 | 0.141 | 0.268 |
-| distill_only_s0 [kaggle-full-part3] | 0.148 | 0.046 | 0.091 | 0.228 | 0.318 | 0.583 | 0.321 | 0.123 | 0.263 |
-| privileged_s0 [kaggle-full-part3] | 0.188 | 0.048 | 0.118 | 0.269 | 0.251 | 0.540 | 0.000 | 0.000 | 0.353 |
-| g2_s0 [kaggle-full-part3] | 0.200 | 0.062 | 0.112 | 0.250 | 0.313 | 0.580 | 0.300 | 0.107 | 0.314 |
-| vcrl_s0 [kaggle-full-part3] | 0.159 | 0.041 | 0.113 | 0.262 | 0.239 | 0.579 | 0.314 | 0.117 | 0.354 |
-| abnormal_s0 [kaggle-full-part3] | 0.267 | 0.083 | 0.129 | 0.302 | 0.358 | 0.583 | 0.314 | 0.117 | 0.367 |
+| distill_only_s0 | 0.164 | 0.051 | 0.094 | 0.231 | 0.323 | 0.535 | 0.000 | 0.002 | 0.272 |
+| privileged_s0 | 0.136 | 0.036 | 0.109 | 0.260 | 0.223 | 0.540 | 0.000 | 0.000 | 0.359 |
+| g2_s0 | 0.362 | 0.098 | 0.169 | 0.273 | 0.296 | 0.569 | 0.229 | 0.063 | 0.340 |
+| vcrl_s0 | 0.137 | 0.036 | 0.109 | 0.260 | 0.223 | 0.545 | 0.046 | 0.008 | 0.359 |
+| abnormal_s0 | 0.226 | 0.063 | 0.130 | 0.247 | 0.243 | 0.579 | 0.314 | 0.117 | 0.335 |
+| ext_medgemma | 0.342 | 0.084 | 0.156 | 0.276 | 0.253 | 0.582 | 0.269 | 0.102 | 0.371 |
 
 ## Quoted, R2Gen's 7:1:2 split
 

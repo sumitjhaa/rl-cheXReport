@@ -954,7 +954,15 @@ unigram reward. They check that every code path runs, not that anything learns.
   CheXbert-F1-micro-14 0.582 (0.542-0.623), CheXbert example F1 0.566, RadGraph-F1-partial 0.371 (0.361-0.381), BLEU-4
   0.084, 31.5 words, 117 distinct reports (our variants: 2-25). The tokenizer warned twice of a sequence of 605 > 512
   tokens, so a few long reports may be cut for scoring (unchecked). Report: `docs/reports/2026-12-22-medgemma-scored.md`;
-  local copy `runs/kaggle-full-part3-ext/`. part4 running.
+  local copy `runs/kaggle-full-part3-ext/`.
+  part4 COMPLETE at 07:40 IST (all rows done in 7.43 h; SFT and teacher not retrained: its `sft` row is session 1's,
+  CheXbert-F1-micro-14 0.176). Test rows, CheXbert-F1-micro-14 / RadGraph-F1-partial / words: distill_only 0.536 /
+  0.272 / 14.7, privileged 0.540 / 0.359 / 12.0, g2 0.569 / 0.340 / 27.3, vcrl 0.546 / 0.359 / 12.0, abnormal 0.579 /
+  0.335 / 18.5. So all 17 variants of seed 0 share session 1's SFT, and `docs/reports/comparison.md` is rebuilt from
+  part4 alone (it holds sessions 1 and 2) plus `ext:` part3-ext's `ext_medgemma`: no row is labelled with a session
+  now. `comparison_table.py`: `ext:<file>` takes only a file's `ext_` rows (test extended; it passes, run on its own:
+  the full gate needs the project's environment). Report: `docs/reports/2026-12-22-full-part4.md`; local copy
+  `runs/kaggle-full-part4/`. R2GenCMN's test set pushed at 07:42 (version 3).
 
 ### X43 · 2026-12-22 · Seeds 1 and 2 on Kaggle, from session 1's SFT
 

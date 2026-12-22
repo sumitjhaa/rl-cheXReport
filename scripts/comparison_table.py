@@ -46,10 +46,14 @@ def tables(R, quoted):
 def merge(paths):
     """One run's sessions as one results dict. Later files add their rows; rows equal to ones already there are
     dropped. A fresh session (it re-made a row already there with other numbers: its own SFT) has every row it adds
-    labelled '<row> [<its folder>]', so no row hides which SFT model it started from."""
+    labelled '<row> [<its folder>]', so no row hides which SFT model it started from. 'ext:<file>' takes only its ext_
+    rows: other models' reports, scored alike in every session, so they do not depend on that session's SFT."""
     R = {}
-    for p in paths:
+    for p in map(str, paths):
+        only_ext, p = p.startswith("ext:"), p.removeprefix("ext:")
         S = json.loads(Path(p).read_text())
+        if only_ext:
+            S = {k: v for k, v in S.items() if k.startswith("ext_") or k == "strata"}   # strata: still checked
         if R.get("strata") and S.get("strata") and S["strata"] != R["strata"]:   # per-study scores would mix studies
             raise ValueError(f"{p}: other test studies, or another order, than the files before it")
         rows = {k: v for k, v in S.items() if isinstance(v, dict) and "metrics" in v}
@@ -70,7 +74,8 @@ def main(*paths):
     parts = [f"# Comparison table (E51)\n\nMeasured: {', '.join(f'`{r}`' for r in results)}. Quoted: "
              f"`data/quoted_iu_xray.json` ({quoted['checked']})."
              + (" Rows marked [folder] come from a fresh session: they start from that session's own SFT model, its"
-                " `sft [folder]` row." if any(" [" in k for k in R) else "")]
+                " `sft [folder]` row." if any(" [" in k for k in R) else "")
+             + (" `ext:` before a file: only its `ext_` rows." if any(str(r).startswith("ext:") for r in results) else "")]
     parts += [f"## {caption}\n\n{md_table(df)}" for caption, df in tables(R, quoted)]
     parts.append("## Not quoted\n\n" + "\n".join(f"- **{k}:** {v}" for k, v in quoted["not_quoted"].items()))
     Path(out).write_text("\n\n".join(parts) + "\n")

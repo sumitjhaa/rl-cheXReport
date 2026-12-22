@@ -546,7 +546,8 @@ def test_comparison_table_merges_sessions_and_labels_a_fresh_one(tmp_path):
     row = lambda b: {"metrics": {"BLEU-4": b}, "per_study": {"example_f1": [b]}}   # noqa: E731
     files = {"part2/v2": {"strata": {"abnormal": [True]}, "floor": row(0.1), "sft": row(0.2), "dapo_s0": row(0.3)},
              "part3/v2": {"strata": {"abnormal": [True]}, "floor": row(0.1), "sft": row(0.25), "g2_s0": row(0.4)},
-             "other/v2": {"strata": {"abnormal": [False]}, "vcrl_s0": row(0.5)}}
+             "other/v2": {"strata": {"abnormal": [False]}, "vcrl_s0": row(0.5)},
+             "ext/v2": {"strata": {"abnormal": [True]}, "sft": row(0.9), "ext_m": row(0.6)}}
     paths = []
     for name, R in files.items():
         (tmp_path / name).mkdir(parents=True)
@@ -557,6 +558,8 @@ def test_comparison_table_merges_sessions_and_labels_a_fresh_one(tmp_path):
     assert comparison_table.merge(paths[:1] + [paths[0]]) == files["part2/v2"]   # a resumed copy adds nothing
     with pytest.raises(ValueError, match="other test studies"):
         comparison_table.merge([paths[0], paths[2]])
+    R = comparison_table.merge([paths[0], f"ext:{paths[3]}"])   # only its ext_ rows: its own sft is left out
+    assert [k for k in R if k != "strata"] == ["floor", "sft", "dapo_s0", "ext_m"] and R["sft"] == row(0.2)
 
 
 def test_quoted_rows_name_their_source_and_setting():

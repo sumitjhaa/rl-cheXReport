@@ -6,13 +6,12 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-22 00:20 IST (cluster GPUs down since 2026-12-21 20:08; Kaggle runs X42, seeds 1 and 2 started, X43). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-22 07:50 IST (cluster GPUs down since 2026-12-21 20:08; part4 done and the table rebuilt, X42; seeds 1 and 2 running, X43). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
-| Seed 0's 5 variants again from session 1's SFT, `sumitjha57/chexreport-v2-full-part4` (X42) | 2026-12-22 ~08:00 | started 00:08; ~1.5 h a variant |
-| R2GenCMN's test set on a T4 (~8 min: 16 studies took 13 s, X42) | 2026-12-22 ~08:15 | a free GPU slot on the first account (2 at most): after part4 |
+| R2GenCMN's test set on a T4, `sumitjha57/baselines-r2gencmn` v3 (~8 min: 16 studies took 13 s, X42) | 2026-12-22 ~08:00 | pushed 07:42 |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | FORA and CheXpert Plus canaries, **job 290992**, one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | start: unknown, no GPU node has responded since 2026-12-21 20:08 (no maintenance announced; SLURM's estimate before that: 2026-12-23 01:43); results ~10-16 h after it starts (on a V100, my guess) | the admins bringing gpu01-06 back (gpu03 down since 12-08), then the GPU queue |
 | Seeds 1 and 2 on Kaggle from session 1's SFT (X43): `sumitjha57/chexreport-v2-seeds-a`, then -b, -c ... (~7 variants a session, ~54 T4-hours) | ~2026-12-28, or ~2027-01-02 if the weekly quota runs short | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
@@ -20,16 +19,14 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 
 ## 1. Runs in progress (as each one ends)
 
-- [ ] **R2GenCMN's test set on a T4** (X42: 16 studies in 13 s, so ~8 min), on the first account when part4 frees a GPU
-      slot (Kaggle allows 2): `KAGGLE_USER=sumitjha57 KAGGLE_API_TOKEN=~/.kaggle/access_token2057 python3
-      scripts/kaggle_push.py script reproduce/baselines.py baselines-r2gencmn SPLIT_JSON=@data/iu_r2gen_split.json
-      ONLY=r2gencmn`; seeds-b then scores it (`EXTERNAL_FROM=baselines-r2gencmn`).
+- [ ] **R2GenCMN's test set on a T4**: running (`sumitjha57/baselines-r2gencmn` v3, pushed 07:42, X42); seeds-b then
+      scores it (`EXTERNAL_FROM=baselines-r2gencmn`).
 - [ ] **Seeds 1 and 2** (X43): when a session ends, push the next on the first account: `full chexreport-v2-seeds-<next>
       RESUME_FROM=chexreport-v2-seeds-<last> SEEDS=1,2` (seeds-b also `EXTERNAL_FROM=baselines-r2gencmn`); `HOURS` no
       more than the week's GPU hours left.
-- [ ] **Rebuild `docs/reports/comparison.md`** when part4 ends: `runs/full`, `runs/full-part2` and part4, so seed 0's 17
-      variants share one SFT; add `ext_medgemma` (X42, part3-ext) and later `ext_r2gencmn` (seeds-b). An `ext_` row
-      does not depend on my SFT, so `comparison_table.py` should not label it with a session.
+- [ ] **Rebuild `docs/reports/comparison.md`** after each seeds session: `python scripts/comparison_table.py
+      runs/kaggle-full-part4/v2/results.json <seeds session>/v2/results.json ext:runs/kaggle-full-part3-ext/v2/results.json
+      docs/reports/comparison.md` (seeds-b adds `ext_r2gencmn`).
 
 ## 2. Needs me
 
