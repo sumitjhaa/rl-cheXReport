@@ -991,7 +991,20 @@ unigram reward. They check that every code path runs, not that anything learns.
   seeds-b pushed 10:09 IST from 309e3ce: `... full chexreport-v2-seeds-b RESUME_FROM=chexreport-v2-seeds-a SEEDS=1,2
   EXTERNAL_FROM=baselines-r2gencmn HOURS=9`. HOURS=9: part4 (7.5 h) and seeds-a (9.8 h) leave ~12.6 h of the first
   account's ~30 this week; at seed 0's speeds (training minutes + ~13 min scoring a row) 9 h fits 6 variants
-  (clipcov to distill_only), and 10 h no more. Running.
+  (clipcov to distill_only), and 10 h no more. seeds-b COMPLETE 18:55 IST (8.7 h): seed 1's next 6 variants and
+  R2GenCMN's 590 test reports (`ext_r2gencmn`); the time budget skipped privileged_s1 on. SFT not retrained (no SFT
+  lines in the log, `sft` row 0.176), and seeds-a's 39 rows came through unchanged. CheXbert-F1-micro-14, seed 1 /
+  seed 0: clipcov 0.559/0.545, random 0.498/0.182, rft 0.578/0.583, sft_more 0.568/0.500, distill 0.551/0.547,
+  distill_only 0.539/0.536. random moves 0.316 between seeds, and both seeds sit below the most-common-report floor
+  (0.540); sft_more moves 0.068, the other four 0.014 at most. 8 to 41 distinct reports of 590 (sft_more_s1: 41, the
+  most of any row trained here). ext_r2gencmn: CheXbert-F1-micro-14 0.543, just above that floor, and
+  CheXbert-F1-micro-5 0.061, but the highest BLEU-1 (0.395), BLEU-4 (0.138) and CIDEr (0.530) of all measured rows;
+  RadGraph-F1-partial 0.359, 24 distinct reports. Report `docs/reports/2026-12-22-seeds-b.md`; `comparison.md`
+  rebuilt from part4, seeds-b and `ext:` part3-ext. 13 of seed 1's 17 variants done; 21 left (privileged, g2, vcrl,
+  abnormal, all of seed 2).
+  seeds-c pushed 18:59 IST from b65f788 (the notebook as in 309e3ce): `... full chexreport-v2-seeds-c
+  RESUME_FROM=chexreport-v2-seeds-b SEEDS=1,2 HOURS=3.5`. ~3.8 h of the week's ~30 GPU-hours left; 3.5 h fits
+  privileged and g2 (~2.5 h), and vcrl would not start. Running.
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 

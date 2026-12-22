@@ -6,14 +6,14 @@ When an item is done, record the result where the pointer says and delete the it
 
 ## 0. ETA
 
-Updated 2026-12-22 13:15 IST (cluster GPUs back 12:13; canaries running as 293127, X40; launch guard, X44; seeds-b running, X43). Times in IST; estimates until the run named has finished. Kaggle gives
+Updated 2026-12-22 19:00 IST (seeds-b done, seeds-c running, X43; canaries running as 293127, X40). Times in IST; estimates until the run named has finished. Kaggle gives
 about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at once.
 
 | What | Expected | Depends on |
 | --- | --- | --- |
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
-| FORA and CheXpert Plus canaries, **job 293127** (290992 failed at launch), one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | running since 2026-12-22 13:01 on gpu03; results ~2026-12-23 00:00-05:00 (10-16 h on a V100, my guess) | nothing: it runs |
-| Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 7 of 34 variants done (seeds-a); `sumitjha57/chexreport-v2-seeds-b` runs 6 more, ends ~19:15 today; then -c, -d ... | ~2027-01-02: after seeds-b ~3.5 h of this week's GPU hours are left, and the next 30 h (from Sat 2026-12-26 05:30) fit ~18 of the other 21 | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
+| FORA and CheXpert Plus canaries, **job 293127** (290992 failed at launch), one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | running since 2026-12-22 13:01 on gpu03; FORA ~2026-12-23 00:30, CheXpert Plus ~12:00 (FORA's 7th of 17 variants done 18:41, ~34 min a variant) | nothing: it runs |
+| Seeds 1 and 2 on Kaggle from session 1's SFT (X43): 13 of 34 variants done (seeds-a, -b); `sumitjha57/chexreport-v2-seeds-c` runs 2 more (privileged, g2), ends ~21:30 today; then -d, -e, -f from Saturday | ~2026-12-28: the other 19 (~27 GPU-hours) fit the next 30 h (from Sat 2026-12-26 05:30) in 3 sessions back to back, if I push each as the last ends | the first account's GPU hours (~30 a week, reset Saturday 05:30): session 1's SFT is private to it |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
 ## 1. Runs in progress (as each one ends)
