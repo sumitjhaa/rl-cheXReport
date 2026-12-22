@@ -908,6 +908,14 @@ unigram reward. They check that every code path runs, not that anything learns.
   never started), 3 s after the node's slurmd came back from the reboot that ended the 20:08 outage (LOG 2026-12-22).
   Resubmitted with the user's go-ahead at 13:01, after a 77-s test job passed on gpu03 (LOG): job **293127**, RUNNING
   on gpu03 (V100); FORA's notebook started 13:01:53.
+  FORA done 2026-12-23 00:27 IST, notebook exit 0, 11.4 h on the V100 (local copy `runs/hpc-canary-fora/`: results,
+  report, curves). All 17 variants and 18 rows the config asks for. Timing: SFT ~52 min, teacher ~38 min, an RL row
+  ~7.4 min of training (sft_more 10.7) but ~34 min with scoring 2000 test studies; peak 7.5 GB. Reports ~56 words
+  (references' floor rows 60-68). CheXbert-F1-micro-14: most-common floor 0.362, nearest-neighbour 0.406, template
+  0.403, SFT 0.388; best rows vcrl 0.455, value 0.454, sft_more 0.441, distill_only 0.433; dapo/sum/dara/clipcov/g2
+  0.36-0.38, at or under SFT. Unlike IU X-Ray, 35-58 distinct reports of 2000 and 5 rows clear the floor by 0.07-0.09,
+  but RadGraph-F1-partial sits at 0.52-0.55 for every row, as nearest-neighbour's 0.539 (copied-train-report rate
+  ~0.6). CheXpert Plus started 00:27 in the same job; ~12 h at FORA's pace.
 
 ### X41 · 2026-12-21 · Seed 0 complete: session 3, and the comparison table
 

@@ -15,8 +15,8 @@ IITGN cluster (SLURM, V100/P100): IU canary job 290037 ran 2026-12-21 on a V100,
   (matplotlib), rows saved in `~/CheXReport/runs/canary-iu` (X38). Failsafe built and tested (X39, commit 6bd1427):
   `hpc_check.py pre --fix` on the login node before every `sbatch`; `docs/hpc/FAILSAFE.md`. FORA and CheXpert Plus
   data checked (X37, X39). FORA + CheXpert Plus canaries: 290992 failed at launch
-  after the GPU nodes' reboot; resubmitted as 293127, running since 12-22 13:01 on gpu03, FORA ~12-23 00:30,
-  CheXpert Plus ~12:00 (X40; watcher re-armed 12-22 21:45). Submit with `hpc_submit.sh` from now on (launch guard, X44). Seed 0 complete (3 sessions), table in docs/reports/comparison.md (X41): 2-25 distinct reports; SFT does
+  after the GPU nodes' reboot; resubmitted as 293127, running since 12-22 13:01 on gpu03, FORA done 12-23 00:27
+  (`runs/hpc-canary-fora/`), CheXpert Plus ~12:30 (X40; watcher re-armed 12-22 21:45). Submit with `hpc_submit.sh` from now on (launch guard, X44). Seed 0 complete (3 sessions), table in docs/reports/comparison.md (X41): 2-25 distinct reports; SFT does
   not reproduce across sessions. H3 waits for a talk with Yogesh sir (TODO §2).
   Plan, roadmap, log: `docs/hpc/`.
 GPU quota: 13.02 h left before session 2's ~12. Refresh 2026-12-19 00:00 UTC. Two GPU sessions at most at once.
