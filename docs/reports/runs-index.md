@@ -12,10 +12,11 @@ Rebuilt by `scripts/runs_index.py` after every `scripts/fetch_results.sh` (the w
 | `hpc-canary-chexpert_plus` | cluster | 2026-12-23 10:09 |  | canary | chexpert_plus ≤2000 | 23 (17) | 0.292 | `abnormal_s0` 0.333 |
 | `hpc-canary-fora` | cluster | 2026-12-22 07:32 |  | canary | fora ≤2000 | 23 (17) | 0.388 | `vcrl_s0` 0.455 |
 | `hpc-canary-iu` | cluster | 2026-12-21 05:17 |  | canary | iu ≤64 | 23 (17) | 0.534 | `value_s0` 0.554 |
-| `hpc-iu-clean1` | cluster | 2026-12-23 10:50 |  | full | iu clean | 0 (0) | – | – |
+| `hpc-iu-clean1` | cluster | 2026-12-23 10:50 |  | full | iu clean | 4 (0) | – | – |
 | `kaggle-full-part3/v2` | Kaggle | 2026-12-16 12:17 | 2024387 | full | iu | 11 (5) | 0.578 | `distill_only_s0` 0.583 |
 | `kaggle-full-part3-ext/v2` | Kaggle | 2026-12-21 18:43 | 03d9e82 | full | iu | 12 (5) | 0.578 | `distill_only_s0` 0.583 |
 | `kaggle-full-part4/v2` | Kaggle | 2026-12-21 18:43 | 03d9e82 | full | iu | 27 (17) | 0.176 | `sum_s0` 0.589 |
+| `kaggle-rl-acrgnet-r2gen` | Kaggle |  |  |  |  | 0 (0) | – | – |
 | `kaggle-rl-acrgnet-reproduction` | Kaggle |  |  |  |  | 0 (0) | – | – |
 | `kaggle-seeds-a/v2` | Kaggle | 2026-12-21 18:48 | 546a554 | full | iu | 29 (19) | 0.176 | `sum_s0` 0.589 |
 | `kaggle-seeds-b/v2` | Kaggle | 2026-12-22 04:40 | 309e3ce | full | iu | 36 (25) | 0.176 | `sum_s0` 0.589 |
@@ -23,5 +24,6 @@ Rebuilt by `scripts/runs_index.py` after every `scripts/fetch_results.sh` (the w
 | `kaggle-seeds-d/v2` | Kaggle | 2026-12-22 20:16 | 43a0ce6 | full | iu | 46 (35) | 0.176 | `value_s2` 0.590 |
 | `kaggle-seeds-e/v2` | Kaggle | 2026-12-22 20:15 | 43a0ce6 | full | iu | 45 (34) | 0.176 | `sum_s0` 0.589 |
 | `kaggle-smallrl-m0-spike` | Kaggle |  |  |  |  | 0 (0) | – | – |
+| `kaggle-smallrl-probe-t4` | Kaggle |  |  |  |  | 0 (0) | – | – |
 | `probe-t4` | Kaggle/local |  |  |  |  | 0 (0) | – | – |
 | `rl-acrgnet-r2gen` | Kaggle/local |  |  |  |  | 0 (0) | – | – |
