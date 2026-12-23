@@ -638,6 +638,35 @@ T4; "works" means a check confirmed what it should do.
 
 <br clear="right">
 
+### M32 · Masked IU sentences dropped from training · X45 · `CLEAN_XXXX`, `clean_xxxx`
+
+- **What:** sentences with IU-Xray's de-identification mask "XXXX" removed from train and val reports; test
+  references left as published.
+- **Why:** 43% of IU reports carry XXXX; "The heart and lungs have XXXX XXXX in the interval." reads to CheXbert as
+  cardiomegaly, and SFT wrote it for 59% of test studies (X45).
+- **How:** one switch, off by default; a report that would be empty is kept whole.
+
+### M33 · Found, missed, invented reward · E19 · `found_missed_invented`, variant `findings`
+
+- **What:** over the 13 findings, found / (found + missed + 0.5 invented); 1 when neither side names one.
+- **Why:** example F1 weighs a miss and an invention the same, so silence on an abnormal study costs little next
+  to the risk of inventing; here a miss costs twice.
+- **How:** the reward term `findings`; variant `findings` is dapo with `rewards=setdist+findings+radgraph`.
+
+### M34 · Positive advantage to rarer good samples · E80 · `ucpo_advantages`, variant `ucpo` (R730)
+
+- **What:** in each group, the samples above the group mean share the same total advantage, split by
+  softmax(-beta x mean token log-prob): the least likely good sample gets the most.
+- **Why:** entropy collapse (X47); UCPO shows GRPO lets one good answer take all the mass.
+- **How:** after the advantages, before credit and distillation; `UCPO_BETA` 1.0; vs `sum`. Acts only when 2+
+  samples of a group are above its mean (none in the smoke run, G=2).
+
+### M35 · Learn mostly from the worse samples · E81 · variant `nsr` (R177, R736)
+
+- **What:** positive advantages multiplied by 0.1 (W-REINFORCE), negatives kept.
+- **Why:** positive-advantage tokens drive entropy collapse (R736); NSR alone keeps pass@k (R177).
+- **How:** option `pos_scale`; vs `sum`.
+
 ## 3. Failed, dropped or rejected
 
 ### F1 · An n-gram reward (BLEU, METEOR, ROUGE-L) · v1 · dropped

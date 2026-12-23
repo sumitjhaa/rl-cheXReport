@@ -5496,3 +5496,34 @@ R726–R729: titles from search results only, kept so that they are read before 
   - **What:** Title only: LLM-based metrics of clinical significance for radiology reports.
   - **Result:** Not read.
   - **Watch:** Title only; read it before choosing E43's held-out judge.
+
+## Part 9. Added 2026-12-23: entropy collapse in group RL, and RL report writers of 2026
+
+R730–R736: from web search results only (titles, abstract snippets), 2026-12-23; no paper read in full. Read before
+relying on a number.
+
+- `R730` · **[UCPO](https://arxiv.org/abs/2605.00365)** · Lochab, Li, Zhang (Purdue), May 2026 · arXiv 2605.00365 · **in v2: E80**
+  - *Uniform-Correct Policy Optimization: Breaking RLVR's Indifference to Diversity*
+  - **What:** GRPO's objective is indifferent to how mass spreads over correct answers, so one answer takes over; UCPO
+    keeps GRPO's total advantage but moves it toward under-represented correct answers. Says global entropy bonuses
+    raise entropy only by putting mass on wrong tokens. Code: github.com/AnamikaLochab/UCPO.
+  - **Use:** `ucpo_advantages`, with "correct" read as "above the group mean" (our rewards are continuous).
+- `R731` · **[ModeBench, mode replay](https://arxiv.org/abs/2610.11064)** · Oct 2026 · arXiv 2610.11064
+  - *Measuring and Mitigating Solution Mode Collapse in RLVR*: one verified exemplar kept per mode and rehearsed
+    equally. Deferred: needs a notion of "mode" for reports (e.g. CheXbert label sets).
+- `R732` · **[ROAM-GRPO](https://arxiv.org/abs/2611.25926)** · Nov 2026 · arXiv 2611.25926: well-solved prompts routed to
+  off-mode self-distillation. Deferred (reasoning-level diversity).
+- `R733` · **[ProGRPO](https://arxiv.org/abs/2602.05281)** · Feb 2026 · arXiv 2602.05281: low-probability token length
+  normalisation and confidence-aware advantage reweighting against entropy collapse; close to R730, not built.
+- `R734` · **[Weak-model guidance](https://arxiv.org/abs/2608.27420)** · Aug 2026 · arXiv 2608.27420: weak-model prefixes keep
+  diversity in RLVR; pass@k gains grow with k. Not built.
+- `R735` · **[RadoGen](https://arxiv.org/abs/2612.32074)** · Dec 2026 · arXiv 2612.32074: negated RadCliQ-v1 as an SCST reward;
+  reports reward hacking (reward up while phrases repeat and a device is dropped; CheXbert and RadGraph fall).
+  A warning for single learned rewards; v2's guard and mixed rewards are its answer.
+- `R736` · Positive-advantage reweighting, [ACL Findings 2026](https://aclanthology.org/2026.findings-acl.1266.pdf): tokens with
+  positive advantages drive entropy collapse. With R177 (NSR) behind **E81**.
+
+Checked against v2's own logs (X47): no group is ever silent (`kept` 1.0 every step: rewards are continuous), so the
+fallbacks for all-equal groups (OraPO's oracle step, E29's refill, E31) would never fire; entropy falls 1.28 ->
+0.35-0.64 over 150 steps in every variant, which R730-R736 target.
+

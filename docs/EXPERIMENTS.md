@@ -1113,6 +1113,21 @@ unigram reward. They check that every code path runs, not that anything learns.
   (unconfirmed). Queued behind X45's two jobs (one GPU per user).
 - **Result:** pending.
 
+### X47 · 2026-12-23 · Newer methods against entropy collapse: from smoke to canary to IU to FORA
+
+- **Why:** the user asked for the latest methods, tried small first. Our logs (seeds-d, -e): `kept` 1.0 at every
+  step in every variant, so no group is ever silent and the all-equal-group fallbacks (OraPO, E29, E31) are dropped;
+  entropy 1.28 -> 0.35-0.64 over 150 steps (dapo 0.42, vcrl 0.35, value 0.64), with 1-41 distinct test reports.
+  Search of 2026 papers (LITERATURE Part 9): UCPO (R730) and positive-advantage collapse (R736, with NSR R177).
+- **Change (7d4da3c):** variants `ucpo` (E80, M34) and `nsr` (E81, M35), both vs `sum` (the best on abnormal
+  studies, X43), plus `findings` (E19, M33, X45). The scorer now loads what the chosen variants' rewards need.
+- **Ladder:** (1) self-checks + gate 69 passed; (2) CPU smoke, `RUN=smoke VARIANTS=sum,ucpo,nsr` (all cells run
+  with a no-jupyter runner): passed; nsr's advantage RMS 0.50 vs sum's 0.71, ucpo = sum as expected at G=2;
+  (3) IU canary on a T4, `sumitjha57/chexreport-v2-canary-new` (`VARIANTS=sum,findings,ucpo,nsr HOURS=1.2`,
+  from 7d4da3c): running; (4) IU full, 3 seeds, from session 1's SFT so the rows join `seeds-summary.md` (after the
+  Kaggle reset 12-26); (5) the winners into FORA (X46's next run).
+- **Result:** pending.
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.
