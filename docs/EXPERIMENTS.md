@@ -927,6 +927,9 @@ unigram reward. They check that every code path runs, not that anything learns.
   every row (floors 0.12-0.16). 129-275 distinct reports of 2000; copied-train-report rate 0 for every RL row but
   sft_more (0.17); 42-53% of reports repeat a 4-word phrase (the post check's WARNs). To finish: `abnormal_s0` alone,
   resuming this folder (~40 min on the V100), only with the user's go-ahead.
+  With the user's go-ahead: job 296452 (V100, `VARIANTS=abnormal`, same folder, "same settings: the run resumes"),
+  15:37-16:19, exit 0, post check 18 of 18. abnormal_s0: CheXbert-F1-micro-14 0.333 (the best RL row here, beside
+  ref 0.330), micro-5 0.267, RadGraph 0.163, 8.3 min of training, 46% of reports loop. CheXpert Plus canary complete.
 
 ### X41 · 2026-12-21 · Seed 0 complete: session 3, and the comparison table
 
