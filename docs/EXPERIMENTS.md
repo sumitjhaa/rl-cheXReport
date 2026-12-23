@@ -1057,6 +1057,10 @@ unigram reward. They check that every code path runs, not that anything learns.
   beat the always-normal floor by only +0.02-0.03 (CIs exclude 0) and dapo by +0.01; align_sentence and privileged
   are the floor exactly; random -0.25. Every row still writes 1-41 distinct reports for 590 studies. The CIs resample
   studies, not seeds.
+  On the 171 abnormal studies (a normal template scores 0 there; now the summary's headline column), example F1 is
+  low everywhere (0.00-0.13) but sum (+0.065 [+0.042, +0.091] vs dapo), rft (+0.060) and value_sentence (+0.056)
+  clear dapo: the plain reward sum beats the GDPO mix dapo uses. random scores 0.120 there by naming findings at
+  random (0.21 overall), so the abnormal column is read beside the overall one, never alone.
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 

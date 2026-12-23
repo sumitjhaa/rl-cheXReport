@@ -12,18 +12,22 @@ import sys
 
 import numpy as np
 
-META = {"provenance", "probe", "probe_ablation", "probe_test"}
+META = {"provenance", "probe", "probe_ablation", "probe_test", "strata"}
 VS = {"value": "sum", "value_sentence": "value"}          # the notebook's `vs` (VARIANTS, cell 3)
 
 
 def load(paths):
-    rows = {}
+    rows, ab = {}, None
     for p in paths:
-        for k, v in json.load(open(p)).items():
+        R = json.load(open(p))
+        a = R.get("strata", {}).get("abnormal")
+        assert ab is None or a is None or a == ab, f"another test set in {p}"
+        ab = ab or a
+        for k, v in R.items():
             if k in META:
                 continue
             assert rows.setdefault(k, v) == v, f"{k} differs in {p}"
-    return rows
+    return rows, np.array(ab, bool)
 
 
 def boot(d, n=10000, seed=0):
@@ -34,7 +38,7 @@ def boot(d, n=10000, seed=0):
 
 
 def main(out, paths):
-    R = load(paths)
+    R, ab = load(paths)
     seeds = {}
     for k in R:
         if k[-3:-1] == "_s" and k[-1].isdigit():
@@ -47,12 +51,14 @@ def main(out, paths):
          f"From {', '.join(f'`{p}`' for p in paths)}. All rows from session 1's SFT (the `sft` row is the same in "
          "every file). Test: 590 studies. CheXbert-F1-micro-14 is a corpus score, so only its spread over seeds is "
          "shown; the CIs are on the per-study CheXbert example F1, averaged over the variant's seeds, paired by study "
-         "(10,000 resamples; * = the CI excludes 0).", "",
+         "(10,000 resamples; * = the CI excludes 0). **Abnormal**: the same, on the "
+         f"{ab.sum()} studies whose reference names any of the 12 pathologies, where a normal template scores 0: the "
+         "headline, since it cannot be met by always writing a normal report.", "",
          f"Floors: always-normal CheXbert-F1-micro-14 {R['floor_most_common']['metrics']['CheXbert-F1-micro-14']:.3f}, "
          f"example F1 {floor.mean():.3f}; SFT {R['sft']['metrics']['CheXbert-F1-micro-14']:.3f} / "
          f"{ex('sft').mean():.3f}.", "",
-         "| Variant | seeds | F1-micro-14 mean ± sd (min-max) | distinct reports | RadGraph | example F1 | vs floor | vs dapo | vs own control |",
-         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+         "| Variant | seeds | example F1, abnormal | abnormal vs dapo | F1-micro-5 | F1-micro-14 mean ± sd (min-max) | distinct reports | RadGraph | example F1 | vs floor | vs dapo | vs own control |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     order = sorted(seeds, key=lambda v: -np.mean([R[k]["metrics"]["CheXbert-F1-micro-14"] for k in seeds[v]]))
     for v in order:
         ks = sorted(seeds[v])
@@ -60,7 +66,9 @@ def main(out, paths):
         dist = "/".join(str(R[k]["metrics"]["distinct_reports"]) for k in ks)
         rg = np.mean([R[k]["metrics"]["RadGraph-F1-partial"] for k in ks])
         own = fm(boot(avg[v] - avg[VS[v]])) + f" ({VS[v]})" if v in VS and VS[v] in avg else "–"
-        L.append(f"| `{v}` | {len(ks)} | {m.mean():.3f} ± {m.std(ddof=1) if len(m) > 1 else 0:.3f} ({m.min():.3f}-{m.max():.3f}) "
+        m5 = np.mean([R[k]["metrics"]["CheXbert-F1-micro-5"] for k in ks])
+        abn = f"{avg[v][ab].mean():.3f} | {'–' if v == 'dapo' else fm(boot(avg[v][ab] - avg['dapo'][ab]))} | {m5:.3f}"
+        L.append(f"| `{v}` | {len(ks)} | {abn} | {m.mean():.3f} ± {m.std(ddof=1) if len(m) > 1 else 0:.3f} ({m.min():.3f}-{m.max():.3f}) "
                  f"| {dist} | {rg:.3f} | {avg[v].mean():.3f} | {fm(boot(avg[v] - floor))} "
                  f"| {'–' if v == 'dapo' else fm(boot(avg[v] - avg['dapo']))} | {own} |")
     open(out, "w").write("\n".join(L) + "\n")
