@@ -1099,6 +1099,20 @@ unigram reward. They check that every code path runs, not that anything learns.
   (1 day). One GPU per user (QOSMaxGRESPerUser), so they run one after the other behind 296452.
 - **Result:** pending.
 
+### X46 · 2026-12-23 · FORA at 30,000 training studies (the first run past a canary)
+
+- **Why:** the canaries (X40) gave FORA's costs, and FORA at 2000 studies already cleared its floor by 0.07-0.09 with
+  35-58 distinct reports, against IU X-Ray's +0.02-0.03 (X43): more data is the likeliest lever.
+- **Change (this commit):** `MAX_EVAL` caps val and test apart from train, so the test set stays the canary's first
+  2000 studies (rows comparable with X40) while train grows 15x.
+- **Setup:** job 296462 (guard 296463), `RUN=full DATA=annotation ANNOTATION=~/data/annotations/fora.csv
+  MAX_STUDIES=30000 MAX_EVAL=2000 SFT_EPOCHS=4 VARIANTS=dapo,sum,value_sentence,rft,abnormal,findings,sft_more
+  SEEDS=0 HOURS=44`, OUT `runs/fora-30k`, limit 2 days, V100 or P100. Checked: `hpc_check.py pre --fix` passed;
+  all 34,823 images of the 33,001 studies exist (the pre check samples 2000 studies). Cost from the canary (V100):
+  features ~0.1 s a study, SFT 0.19 s a study an epoch (~1.6 h an epoch here), a report 0.17 s; estimate ~18 h
+  (unconfirmed). Queued behind X45's two jobs (one GPU per user).
+- **Result:** pending.
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.

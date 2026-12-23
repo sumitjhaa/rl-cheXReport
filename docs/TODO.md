@@ -14,6 +14,8 @@ about 30 GPU-hours a week, reset on Saturdays at 05:30 IST; two GPU sessions at 
 | Final code (the E54 numbers script, fixes from session 1) | 2026-12-20 | seed 0's results |
 | FORA and CheXpert Plus canaries, **job 293127** (290992 failed at launch), one job: FORA then CheXpert Plus (ROADMAP H2b, X40) | FORA done 2026-12-23 00:27 (11.4 h, X40); CheXpert Plus done 11:36 (11.1 h), 17 of 18 rows: `abnormal_s0` skipped by the time budget; ~40 min to finish it if I resubmit | nothing: it runs |
 | Seeds 1 and 2 on Kaggle from session 1's SFT (X43): seed 1 complete; seed 2 at 13 of 17 (seeds-d, -e done 12-23); `sumitjhaa/seeds-f` runs the last 4 (value_sentence, distill_only, privileged, g2) | ~2026-12-23 20:00 | the second account's GPU hours (~9 left this week) |
+| X45: IU X-Ray with and without IU's masked XXXX sentences, jobs 296457 then 296459 (P100, one GPU per user) | ~2026-12-24 08:00 (~7 h each, unconfirmed) | the cluster queue |
+| X46: FORA at 30,000 training studies, job 296462, after X45 | ~2026-12-25 03:00 (~18 h, unconfirmed) | X45's jobs ending |
 | 10 seeds for the final two rows, sensitivity sweeps (~34 GPU-hours) | ~2027-01-10 | my seed decision (§2) |
 
 ## 1. Runs in progress (as each one ends)
