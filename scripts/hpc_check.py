@@ -191,7 +191,8 @@ def data(ns):
         ok = (root / "indiana_projections.csv").exists() and pngs > 7000
         say("ok" if ok else "FAIL", "data: IU-Xray", f"{root}: {pngs} PNG images (7,470 in the set), projections "
             f"csv {'found' if (root / 'indiana_projections.csv').exists() else 'MISSING'}")
-        return sum(min(n, cap) if cap else n for n in (2069, 296, 590))   # the R2Gen split the notebook carries
+        ev = int(cfg.get("MAX_EVAL") or 0) or cap
+        return sum(min(n, c) if c else n for n, c in ((2069, cap), (296, ev), (590, ev)))   # the R2Gen split the notebook carries
     path, root = Path(cfg["ANNOTATION"]), Path(cfg["IMAGE_ROOT"])
     if not path.is_file():
         say("FAIL", "data: annotation", f"ANNOTATION={cfg['ANNOTATION'] or '(unset)'} is not a file")
@@ -207,10 +208,11 @@ def data(ns):
         s = alias.get(r["split"].lower(), r["split"].lower())
         if s in use and r["images"]:
             use[s].append(r)
-    use = {s: v[:cap] if cap else v for s, v in use.items()}
+    lim = lambda s: cfg.get("MAX_EVAL") if cfg.get("MAX_EVAL") and s != "train" else cap   # noqa: E731  (the notebook's MAX_EVAL)
+    use = {s: v[:lim(s)] if lim(s) else v for s, v in use.items()}
     studies = [r for v in use.values() for r in v]
     blank = sum(not r["report"].strip() for r in studies)        # pandas would read these as the report "nan"
-    pick = studies if len(studies) <= 10_000 else random.Random(0).sample(studies, 2_000)
+    pick = studies                                               # every image is looked up: one missing stops the feature pass
     paths = [root / p for r in pick for p in r["images"].split(";")[:2]]
     sample = random.Random(1).sample(paths, min(100, len(paths)))
 
@@ -274,6 +276,7 @@ def out_dir(cfg):
         return say("FAIL", "resume", f"{res} does not read: {type(e).__name__}: {e}")
     name = lambda k, v: Path(str(v)).name if k == "ANNOTATION" else str(v)   # noqa: E731  (the file, not where it sits)
     diff = [f"{k} {old[k]} -> {cfg[k]}" for k in cfg if k not in SESSION and k in old and name(k, old[k]) != name(k, cfg[k])]
+    diff += [f"{k} (new setting) -> {cfg[k]}" for k in cfg if k not in SESSION and k not in old and cfg[k] not in (0, "", None)]
     say("FAIL" if diff else "ok", "resume", (f"{out.name} holds rows made with other settings ({'; '.join(diff)}): "
         "they would be kept as this run's; use a new OUT") if diff else "results.json there, same settings: the run resumes")
 
