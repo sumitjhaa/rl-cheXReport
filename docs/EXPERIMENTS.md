@@ -1073,6 +1073,28 @@ unigram reward. They check that every code path runs, not that anything learns.
   limit; the guard of a job that ended well was cancelled by SLURM. 293127 was submitted before the guard existed
   and is past its launch, so it has none.
 
+### X45 · 2026-12-23 · Why SFT scores under the always-normal floor on IU X-Ray, and a clean-data test
+
+- **Why:** session 1's SFT scores CheXbert-F1-micro-14 0.176 against the always-normal floor's 0.540, and every RL
+  row starts from it; the three-seed summary (`docs/reports/seeds-summary.md`) puts the best RL rows only
+  +0.02-0.03 above the floor.
+- **Finding (checked 2026-12-23):** SFT writes one report for 348 of 590 test studies: "The heart and lungs have XXXX
+  XXXX in the interval. Both lungs are clear and expanded. Heart and mediastinum normal." CheXbert (the
+  cluster's copy, on the login node) labels that first sentence *cardiomegaly*, and also "... have not changed in the
+  interval": a scorer trap, so 65% of SFT's reports carry cardiomegaly. IU-Xray masks words as XXXX in 43% of its
+  3,337 findings (12% of 15,466 sentences, `indiana_reports.csv` on the cluster); this sentence is in 65 reports
+  (2%) yet SFT picks it for 59%: the decoder's single most likely opening. The notebook never cleaned XXXX.
+- **Change (5f8e45e):** `CLEAN_XXXX=1` drops sentences with XXXX from train and val reports (test references as
+  published, so scores stay comparable); E19 reward term `findings` (over the 13 findings: found / (found + missed
+  + 0.5 invented): a miss costs twice an invention) and the variant `findings` (dapo with
+  `rewards=setdist+findings+radgraph`; validation still on REWARDS); per-variant `rewards` option. Self-checks
+  added; gate 69 passed. Both off by default: earlier runs and resumes unchanged.
+- **Setup:** two cluster jobs, identical but for CLEAN_XXXX, both on the P100 partition (SFT does not reproduce
+  across runs, X41, so each arm trains its own): `RUN=full DATA=iu VARIANTS=dapo,sum,findings,abnormal SEEDS=0
+  HOURS=20`, OUT `runs/iu-clean1` (job 296457) and `runs/iu-clean0` (296459), submitted 15:55 with `hpc_submit.sh`
+  (1 day). One GPU per user (QOSMaxGRESPerUser), so they run one after the other behind 296452.
+- **Result:** pending.
+
 ## 3. Bugs and traps caught by checks
 
 Bugs that have a run entry are not repeated here.
