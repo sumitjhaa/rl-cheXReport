@@ -115,7 +115,7 @@ Package versions for Kaggle are pinned in the notebook's first code cell (why: i
    public. (v1's reviews and the authors' notebook were made public on 2026-12-15, by the user's decision.) Check `git status` before each
    commit. No history rewrite: all commits are by Sumit Jha.
 7. **Compute:** Kaggle T4s, 30 GPU-hours a week. MIMIC-CXR runs only on this Mac (DATASETS.md).
-8. **Local models** (LM Studio) may draft code and summaries. Claude checks their output against the spec and runs
+8. **Local models** (LM Studio) may draft code and summaries. Their output is checked against the spec and runs
    the checks. Unload the models after use.
 
 ## 6. Writing the paper

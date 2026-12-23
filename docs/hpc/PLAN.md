@@ -78,7 +78,7 @@ jupyter nbconvert --to notebook --execute smallrl/chexreport_v2.ipynb --output-d
 
 ## 5. Image data: download in parts, shrink, keep only the shrunk copy
 
-Decided 2026-12-17 (talk with Claude; the log has each step in `LOG.md`).
+Decided 2026-12-17 (the log has each step in `LOG.md`).
 
 - **Why in parts:** my account may use **200 GB** of the shared 50 TB `/iitgn` disk (`lfs quota -u $USER /iitgn`).
   The originals are ~1.4 TB, so they never sit there whole. Extra space: ISTF lists ₹50 per 250 GB a month, paid
