@@ -1051,6 +1051,12 @@ unigram reward. They check that every code path runs, not that anything learns.
   `KAGGLE_USER=sumitjhaa ... full seeds-f RESUME_FROM=chexreport-v2-seeds-d SEEDS=2
   VARIANTS=value_sentence,distill_only,privileged,g2 HOURS=7.5` (kernel `sumitjhaa/seeds-f`: the short name is my
   slip, harmless). ~6 h at ~1.45 h a variant, ~2026-12-23 20:00; then seed 2 is complete.
+  Three-seed summary (before seeds-f; 4 variants at 2 seeds): `python scripts/seed_summary.py
+  docs/reports/seeds-summary.md runs/kaggle-full-part4/v2/results.json runs/kaggle-seeds-{d,e}/v2/results.json`.
+  Per-study CheXbert example F1 over seeds, paired bootstrap: the best rows (sum, value_sentence, rft, abnormal, g2)
+  beat the always-normal floor by only +0.02-0.03 (CIs exclude 0) and dapo by +0.01; align_sentence and privileged
+  are the floor exactly; random -0.25. Every row still writes 1-41 distinct reports for 590 studies. The CIs resample
+  studies, not seeds.
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 
