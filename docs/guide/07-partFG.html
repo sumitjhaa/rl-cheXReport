@@ -1,0 +1,144 @@
+
+<!-- ============================== PART F ============================== -->
+<section class="partpage"><div class="pn">PART F</div><div class="pt">Results so far</div>
+<p>What the runs have shown up to 23 December 2026. These are research results in progress: the third seed on IU X-Ray and the full-scale runs are still to come.</p></section>
+
+<h1><span class="num">16</span>IU X-Ray: seeds 0 and 1</h1>
+<div class="box key"><div class="box-title">THE SHORT VERSION</div>
+<ul>
+<li>On IU X-Ray, <b>every variant collapses to very few distinct reports</b>: 1–41 different reports for 590 test studies.</li>
+<li>Their clinical score (CheXbert-F1-micro-14) sits mostly at <b>0.50–0.59</b>, around the "always write the normal report" floor of <b>0.540</b>.</li>
+<li>The same variant moves by up to ~0.04 between seeds, as much as most gaps between variants. So no variant can yet be called better than another.</li>
+<li>The random-reward control behaves as a control should on seed 0 (0.182, far below), but not on seed 1 (0.498), which shows how noisy single runs are here.</li>
+</ul></div>
+
+<figure><img src="figs/iu_seeds.svg" style="max-width:96%" alt="Dot plot of CheXbert-F1 per variant, seed 0 and seed 1.">
+<figcaption><b>Figure 16.1 · Clinical score per variant, two seeds.</b> Each row is one training recipe; blue is seed 0, orange seed 1;
+the grey bar joins the two seeds. The dashed line is the always-normal floor; the dotted line is the SFT writer the RL runs start from.
+<code>vcrl</code> and <code>abnormal</code> have no seed-1 point yet (running).</figcaption></figure>
+
+<figure><img src="figs/iu_distinct.svg" style="max-width:96%" alt="Distinct reports per variant.">
+<figcaption><b>Figure 16.2 · How many different reports each variant writes</b> for the 590 test studies (seed 0). A writer that truly
+read each image would write close to 590 different reports.</figcaption></figure>
+
+<h2>16.1 The numbers</h2>
+<p class="small">CheXbert-F1-14: 14-label micro F1 (the floor is 0.540). CheXbert-F1-5: five major findings (the constant normal report scores 0).
+Rows in italics are reference rows; <code>ext_</code> rows are other methods' reports scored by the same code on the same 590 studies
+(<code>ext_v1*</code>: our re-run of v1). Seed-1 cells are "–" where that run has not finished.</p>
+<!--IU_TABLE-->
+
+<div class="box expert"><div class="box-title">FOR RESEARCHERS · READING THE TABLE</div>
+<ul>
+<li><b>SFT starts low</b> (0.176): the shared SFT writer under-reports "No Finding". RL lifts every non-random row to around the floor,
+largely by converging on a few normal-sounding reports (1–25 distinct reports for seed 0). How they do it varies: some rows copy training reports verbatim (copied-train-report rate 0.84–1.0 for sum, value_sentence, ref, clipcov, distill, distill_only, privileged, vcrl), others repeat a handful of their own sentences (0.0–0.17 for dara, value, align_sentence, rft, g2, abnormal).</li>
+<li><b>Seed spread</b>: seed 1 vs seed 0, up to 0.039 for most variants; <code>sft_more</code> 0.068; <code>random</code> 0.316. At this
+spread, single-seed rankings are not meaningful; hence 3 seeds for all variants and 10 for the final two rows.</li>
+<li><b>RadGraph</b> rises from ~0.25 (SFT, floors) to 0.31–0.39 for most RL rows, the one place RL rows separate from the floors.</li>
+<li><b>R2GenCMN</b> has the best BLEU-4 (0.138) and CIDEr (0.530) of all rows but sits at the clinical floor: a clear example of why
+word-overlap scores alone mislead.</li>
+<li><b>SFT non-reproducibility</b> (X41) means rows trained from different SFT runs are not comparable; all rows here share session 1's SFT.</li>
+</ul></div>
+
+<h1><span class="num">17</span>FORA: the larger dataset</h1>
+<p>The first cluster canary ran all 17 variants (seed 0) on 2,000 FORA studies per split, on a V100, in 11.4 hours (finished 23 December 2026, 00:27).</p>
+<figure><img src="figs/fora.svg" style="max-width:96%" alt="FORA canary bars.">
+<figcaption><b>Figure 17.1 · FORA canary, clinical score per row.</b> Grey rows are references (floors, template, SFT, teacher); blue rows
+are RL variants. The dashed line is the always-most-common floor (0.362).</figcaption></figure>
+<div class="grid2">
+<div class="box plain"><div class="box-title">WHAT IS DIFFERENT ON FORA</div>
+<ul><li>Several variants clearly beat the floor (0.362) and SFT (0.388): <code>vcrl</code> 0.455, <code>value</code> 0.454, <code>sft_more</code> 0.441, <code>distill_only</code> 0.433.</li>
+<li>Reports are more varied: 35–58 distinct reports per 2,000 studies.</li>
+<li>Some variants (<code>dapo</code>, <code>sum</code>, <code>dara</code>, <code>clipcov</code>, <code>g2</code>) stay at or below SFT.</li></ul></div>
+<div class="box warn"><div class="box-title">CAUTION</div>
+<ul><li>RadGraph is flat (0.52–0.55) for every row, equal to the nearest-neighbour floor (0.539): it cannot tell these rows apart here.</li>
+<li>For most rows about 60% of reports copy a training report word for word (the teacher: 98%).</li>
+<li>One seed, 2,000 studies: a canary for sizing, not a final result.</li></ul></div>
+</div>
+<div class="box eng"><div class="box-title">FOR ENGINEERS · COST ON A V100</div>
+<p>SFT ~52 min; teacher ~38 min; each RL variant ~34 min, of which ~7.4 min is training and the rest is scoring 2,000 test studies;
+peak GPU memory 7.5 GB. The IU X-Ray canary on the same V100: an RL row trained in 1.0–1.3 min against 2.9–3.3 min on a T4 (~2.7×).
+These numbers size the full FORA and CheXpert Plus runs.</p></div>
+
+<h1><span class="num">18</span>What the results mean</h1>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>On the small IU X-Ray dataset, the writer mostly learns to say "normal" in a handful of ways. That earns a decent average score,
+because most patients are normal, but it is not real reading of the image. On the much larger FORA dataset, the same method does learn
+more: several training recipes clearly beat the simple baselines. Two lessons follow: the small dataset may be too small (or too
+uniformly normal) for this method, and repeated runs are essential because single runs vary a lot.</p></div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS · OPEN QUESTIONS</div>
+<ul>
+<li>Is IU X-Ray's collapse a data-size effect (FORA suggests so) or a reward-design effect (the 14-label F1 rewards "No Finding")?</li>
+<li>Do the FORA rankings (vcrl, value, sft_more, distill_only on top) hold with seeds and at full scale?</li>
+<li>Does the value head read the image (value AUC &gt; 0.5), and does value-guided search beat best-of-n at equal compute?</li>
+<li>Which clinical measure should be the headline where RadGraph saturates (RadSEM, GREEN or CRIMSON off the T4, E43)?</li>
+</ul></div>
+
+<!-- ============================== PART G ============================== -->
+<section class="partpage"><div class="pn">PART G</div><div class="pt">Failures, status and plan</div>
+<p>What did not work and what it taught, where the project stands today, and what comes next.</p></section>
+
+<h1><span class="num">19</span>What failed, and what it taught</h1>
+<p>Failures are recorded as carefully as successes (<code>docs/METHOD_LOG.md</code> §3). Each one changed the pipeline.</p>
+<table>
+<tr><th style="width:4%">#</th><th style="width:25%">What was tried</th><th style="width:36%">What happened</th><th>Lesson, now in the pipeline</th></tr>
+<tr><td>F1</td><td>Word-overlap reward (v1's BLEU/METEOR/ROUGE)</td><td>Our reproduction: BLEU-4 0.129 → 0.172 (paper: 0.276), CIDEr fell 0.289 → 0.236; the gain is not held out</td><td>Clinical rewards; word scores held out (the firewall)</td></tr>
+<tr><td>F2</td><td>Decision-aware RL with conformal guarantees</td><td>At most 372 of 3,851 IU X-Ray reports name a next step: too few for 8 classes</td><td>Check the data can carry the label before building the method</td></tr>
+<tr><td>F3</td><td>SmolLM2-360M as the writer</td><td>Activations reached 83,047, above fp16's 65,504: NaN</td><td>Measure activation headroom on the target GPU; Qwen3-0.6B peaks at 6,444</td></tr>
+<tr><td>F4</td><td>RadGraph-XL as the reward scorer</td><td>Did not fit beside the writer and CheXbert in 15 GB</td><td>Fit every scorer on the target GPU first; base RadGraph</td></tr>
+<tr><td>F5</td><td>METEOR inside the bootstrap</td><td>1,000 Java launches: nearly all of a 476-minute canary</td><td>Only BLEU inside the bootstrap loop</td></tr>
+<tr><td>F6</td><td>DARA as first coded</td><td>A later division cancelled its weights: DARA silently equalled GDPO</td><td>Test the quantity the gradient sees</td></tr>
+<tr><td>F7</td><td>Image embeddings started at N(0, 1)</td><td>Image vectors 8–33× word-vector size: fp16 overflow</td><td>View embeddings start at 0; image tokens RMS-scaled</td></tr>
+<tr><td>F8</td><td>Omission-aware probe as default</td><td>Lower AUROC on two canaries and the full split (0.708 vs 0.783)</td><td>Train both; validation chooses</td></tr>
+<tr><td>F9</td><td>An unseeded probe</td><td>Two runs on identical data gave different probes, hence different label words, SFT and RL rows</td><td>Seed every trained component (<code>seed_all(0)</code> before each probe fit)</td></tr>
+<tr><td>F10</td><td>DAPO's overlong filtering</td><td>Rejected: a cut-off report is usually a repetition loop, and dropping it from the loss would hide that failure</td><td>Keep cut-off samples; the guard penalises them and the log counts them (<code>truncated</code>)</td></tr>
+<tr><td>F11</td><td>PiSSA initialisation of LoRA</td><td>Rejected: it changes the base weights, so switching the adapter off would no longer give the SFT model used as the KL reference</td><td>Plain LoRA (rsLoRA, DoRA as switches)</td></tr>
+<tr><td>F12</td><td>2–4B writers, mixture-of-experts adapters</td><td>Dropped: do not train on a T4, and the study asks what a sub-1B writer can do on free hardware</td><td>Sub-1B writer; size curve as an option (E10)</td></tr>
+</table>
+<div class="box warn"><div class="box-title">INFRASTRUCTURE INCIDENTS</div>
+<ul><li>SFT not reproducible across Kaggle sessions (X41): all rows now share one saved SFT.</li>
+<li>Cluster job 290992 failed at launch, 3 s after its node's reboot, after waiting 19 hours (X40): the launch guard (X44).</li>
+<li>A cluster canary's last cell failed for a missing package (matplotlib; job 290037): pinned packages and <code>pre --fix</code>.</li></ul></div>
+
+<h1><span class="num">20</span>Status, ETA and roadmap</h1>
+<p class="small">Status at 09:38 IST on 23 December 2026. Times are estimates until the run named has finished.</p>
+<h2>20.1 Running now</h2>
+<table>
+<tr><th>Job</th><th>Where</th><th>What</th><th>Expected end</th></tr>
+<tr><td>CheXpert Plus canary (job 293127, after FORA)</td><td>Cluster, V100</td><td>all 17 variants on 2,000 studies per split; 12 done</td><td>23 Dec ~12:30</td></tr>
+<tr><td>seeds-d</td><td>Kaggle, 2nd account</td><td>seed 1's last 2 + seed 2's first 5</td><td>23 Dec ~12:00</td></tr>
+<tr><td>seeds-e</td><td>Kaggle, 2nd account</td><td>7 more of seed 2</td><td>23 Dec ~12:00</td></tr>
+</table>
+<h2>20.2 ETA</h2>
+<table>
+<tr><th>Item</th><th>Status</th><th>ETA</th></tr>
+<tr><td>Seed 0, IU X-Ray</td><td>17 / 17</td><td>done</td></tr>
+<tr><td>Seed 1, IU X-Ray</td><td>15 / 17</td><td>23 Dec ~12:00</td></tr>
+<tr><td>Seed 2, IU X-Ray</td><td>12 running, then the last 5 (~7 h)</td><td>23 Dec ~20:00 (26 Dec midday if the 2nd account's weekly hours run out)</td></tr>
+<tr><td>IU X-Ray table with 3 seeds</td><td>after seed 2</td><td>~24–26 Dec</td></tr>
+<tr><td>CheXpert Plus canary</td><td>12 / 17</td><td>23 Dec ~12:30</td></tr>
+<tr><td>10 seeds for the final two rows, sensitivity sweeps</td><td>after the choice of rows</td><td>~1–2 days of compute (~17 V100-hours)</td></tr>
+<tr><td>Full FORA and CheXpert Plus runs</td><td>after the scale is set from the canaries</td><td>cluster, after that</td></tr>
+<tr><td>MIMIC-CXR</td><td>after PhysioNet credentialing</td><td>January 2027 at the earliest; ~63 V100-hours (minimum) to ~150 (full)</td></tr>
+</table>
+<h2>20.3 What remains</h2>
+<ul>
+<li><b>Code (must):</b> E54, the script that fills every number in the paper's text from the run records; the optional refill of groups skipped for equal rewards (E29).</li>
+<li><b>Code (should):</b> v1's LSTM writer on RAD-DINO features (E8); an image–report agreement reward (E16); DPO and KTO rivals (E33); RadSEM as the headline clinical metric (E43).</li>
+<li><b>Checks before writing:</b> a wide novelty search for value-guided decoding; re-read the ReXrank rows; leakage checks (the language model's perplexity on test vs training reports).</li>
+<li><b>Paper:</b> drop v1's Grad-CAM region tags (E56); the introduction from task to v1's limits to v2 (E57); compare clinical F1 only with papers that define it the same way.</li>
+</ul>
+
+<figure class="wide"><svg viewBox="0 0 720 190" font-family="Helvetica, Arial, sans-serif">
+<text x="10" y="18" font-size="11" font-weight="bold" fill="#111827">Timeline (December 2026 – January 2027)</text>
+<g font-size="9" fill="#6b7280"><line x1="130" y1="30" x2="710" y2="30" stroke="#d1d5db"/>
+<text x="130" y="26">7 Dec</text><text x="250" y="26">14 Dec</text><text x="370" y="26">21 Dec</text><text x="490" y="26">28 Dec</text><text x="610" y="26">4 Jan</text></g>
+<line x1="403" y1="30" x2="403" y2="180" stroke="#b91c1c" stroke-dasharray="3 3"/><text x="406" y="182" font-size="9" fill="#b91c1c">today</text>
+<g font-size="9.5">
+<text x="10" y="50" fill="#374151">Plan, literature</text><rect x="130" y="41" width="137" height="12" rx="3" fill="#c7d2fe"/>
+<text x="10" y="70" fill="#374151">Notebook, tests</text><rect x="147" y="61" width="120" height="12" rx="3" fill="#93c5fd"/>
+<text x="10" y="90" fill="#374151">Seed 0 (Kaggle)</text><rect x="250" y="81" width="120" height="12" rx="3" fill="#60a5fa"/>
+<text x="10" y="110" fill="#374151">Seeds 1–2 (Kaggle)</text><rect x="386" y="101" width="40" height="12" rx="3" fill="#2563eb"/><rect x="426" y="101" width="34" height="12" rx="3" fill="#bfdbfe"/>
+<text x="10" y="130" fill="#374151">Cluster setup, canaries</text><rect x="284" y="121" width="125" height="12" rx="3" fill="#86efac"/>
+<text x="10" y="150" fill="#374151">Full FORA / CheXpert+</text><rect x="420" y="141" width="120" height="12" rx="3" fill="#dcfce7" stroke="#15803d" stroke-dasharray="3 2"/>
+<text x="10" y="170" fill="#374151">MIMIC-CXR</text><rect x="600" y="161" width="110" height="12" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-dasharray="3 2"/>
+</g></svg><figcaption><b>Figure 20.1 · Project timeline.</b> Solid bars are done or running; dashed bars are planned and depend on decisions and access.</figcaption></figure>

@@ -1,0 +1,157 @@
+
+<!-- ============================== PART C ============================== -->
+<section class="partpage"><div class="pn">PART C</div><div class="pt">The experiment design</div>
+<p>Why there are 17 versions of the training step, how each one isolates one idea, and the controls that decide whether a gain is real.</p></section>
+
+<h1><span class="num">8</span>The 17 variants: one change each</h1>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>Many recent papers propose a trick to make reinforcement learning work better. We do not know which tricks help a
+<b>small</b> writer on <b>medical</b> reports. So we run the same training 17 times, each time changing <b>one thing</b>, and
+compare each run with the run it differs from by exactly that one thing (its <b>matched control</b>). Like a fair
+cooking test: change one ingredient at a time, or you cannot tell which change made the difference.</p></div>
+
+<table>
+<tr><th style="width:15%">Variant</th><th style="width:46%">What it changes</th><th style="width:13%">Compared with</th><th>Idea from · method</th></tr>
+<tr><td><code>dapo</code></td><td>The reference recipe: group RL with DAPO's loss, reward terms mixed by GDPO</td><td>SFT</td><td>DAPO [12], GDPO [13] · M8, M9</td></tr>
+<tr><td><code>sum</code></td><td>Reward terms simply added (no per-group z-scoring)</td><td>dapo</td><td>control for <code>value</code> · M8</td></tr>
+<tr><td><code>dara</code></td><td>Rare reward terms weighted up (density-aware)</td><td>dapo</td><td>DARA [14] · M8</td></tr>
+<tr><td><code>value</code></td><td>Value-head baseline instead of the group mean</td><td>sum</td><td>PAC [15] · M10 · <b>core claim</b></td></tr>
+<tr><td><code>value_sentence</code></td><td>Value head + one advantage per sentence (GAE, λ = 0.9)</td><td>value</td><td>FiR-rad, SD-GRPO · M11, M23</td></tr>
+<tr><td><code>align_sentence</code></td><td>Per-sentence credit from matching each sentence to the reference, no critic</td><td>dapo</td><td>SD-GRPO · M11</td></tr>
+<tr><td><code>ref</code></td><td>The radiologist's report added to each group as a 5th member</td><td>dapo</td><td>LUFFY [16] · M12</td></tr>
+<tr><td><code>clipcov</code></td><td>Stops the gradient of the 2% of tokens that drive entropy collapse</td><td>dapo</td><td>Clip-Cov [17] · M13</td></tr>
+<tr><td><code>random</code></td><td>Reward replaced by noise: the placebo</td><td>dapo</td><td>Spurious Rewards [23] · M16</td></tr>
+<tr><td><code>rft</code></td><td>Rejection-sampling fine-tuning: keep the best samples and copy them (no RL)</td><td>dapo</td><td>cheap rival · E33</td></tr>
+<tr><td><code>sft_more</code></td><td>No RL: SFT trained 4 epochs more (about one RL run's GPU time), chosen by the same validation reward</td><td>dapo</td><td>EditGRPO, SFT-or-RL [24, 25] · M22</td></tr>
+<tr><td><code>distill</code></td><td>Task reward + a 1.7B teacher scoring every token of the student's own drafts (weight 0.5)</td><td>dapo</td><td>GKD, KDRL [18, 19] · M14</td></tr>
+<tr><td><code>distill_only</code></td><td>Teacher signal alone, no task reward</td><td>dapo</td><td>on-policy distillation · M14</td></tr>
+<tr><td><code>privileged</code></td><td>The writer shown the true labels sizes each token's step; the reward keeps the direction</td><td>dapo</td><td>RLSD [20] · M19</td></tr>
+<tr><td><code>g2</code></td><td>2 drafts per study instead of 4 (half the cost)</td><td>dapo</td><td>2-GRPO [21] · M21</td></tr>
+<tr><td><code>vcrl</code></td><td>Draws the studies whose rewards varied most (most to learn from)</td><td>dapo</td><td>VCRL [26] · M21</td></tr>
+<tr><td><code>abnormal</code></td><td>Draws abnormal studies twice as often</td><td>dapo</td><td>E4 · M21</td></tr>
+</table>
+<p class="small">Also implemented but not in the default 17: <code>value_mc</code> (λ = 1), <code>labeldrop</code> (a random quarter of the 14 labels hidden from the reward each step, M24), and the objectives GRPO, Dr. GRPO, GSPO, CISPO, RLOO, SCST.</p>
+
+<div class="grid2">
+<figure style="margin:0"><img src="../../figures/m12-reference-in-group.svg" style="max-width:100%" alt=""><figcaption><b>ref</b>: the reference report joins the group (M12).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m13-clip-cov.svg" style="max-width:100%" alt=""><figcaption><b>clipcov</b>: entropy control (M13).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m14-distill.svg" style="max-width:100%" alt=""><figcaption><b>distill</b>: a teacher scores each token (M14).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m19-privileged.svg" style="max-width:100%" alt=""><figcaption><b>privileged</b>: the answer sizes each step (M19).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m21-sampling.svg" style="max-width:100%" alt=""><figcaption><b>abnormal, vcrl, g2</b>: which studies a step sees (M21).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m22-sft-more.svg" style="max-width:100%" alt=""><figcaption><b>sft_more</b>: the rival that only trains longer (M22).</figcaption></figure>
+</div>
+
+<div class="box eng"><div class="box-title">FOR ENGINEERS · HOW A VARIANT IS DEFINED</div>
+<pre>VARIANTS = {
+  "dapo":  dict(algo="dapo", mix="gdpo"),
+  "value": dict(algo="dapo", mix="sum", critic=True, vs="sum"),
+  "g2":    dict(algo="dapo", mix="gdpo", G=2),
+  ... }
+def control(name):   # E77: the run a variant differs from in one thing
+    return VARIANTS[name].get("vs", "sft" if name == "dapo" else "dapo")</pre>
+<p>Each option name is checked against an allowed set (<code>OPTIONS</code>, <code>CHOICES</code>), so a typo fails at once.
+<code>VARIANTS</code> and <code>SEEDS</code> in CONFIG choose what runs; the loop builds
+<code>[(name, seed) for seed in SEEDS for name in VARIANTS if f"{name}_s{seed}" not in R]</code>, so finished rows are
+skipped on resume. A row is named <code>&lt;variant&gt;_s&lt;seed&gt;</code>, e.g. <code>value_sentence_s1</code>.</p></div>
+
+<h1><span class="num">9</span>Controls: how we know a gain is real</h1>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>A number going up proves little by itself. It could be luck, or the model could have found a way to please the grader
+without getting better, or it could simply be that it trained longer. Each of these explanations has a dedicated test.</p></div>
+<table>
+<tr><th style="width:32%">Doubt</th><th>The control that answers it</th></tr>
+<tr><td>"It's just luck."</td><td>Several seeds per variant (3 on IU X-Ray, 10 for the final two rows); 95% bootstrap confidence intervals; paired bootstrap tests, Holm-adjusted for multiple comparisons (M29).</td></tr>
+<tr><td>"Any reward would do; RL itself changes the style."</td><td>The <code>random</code> variant: same procedure, noise reward. It must not beat SFT.</td></tr>
+<tr><td>"It only trained longer."</td><td><code>sft_more</code>: SFT for the same GPU time, its checkpoint chosen by the same validation reward.</td></tr>
+<tr><td>"A simple trick would do as well."</td><td>Floors: the most common report; the nearest training study's report; another patient's report; the classifier + template row.</td></tr>
+<tr><td>"It doesn't actually look at the image."</td><td>Seeing checks: another study's image, a blank image, swapped label words (M25).</td></tr>
+<tr><td>"It games the grader."</td><td>Firewall (rewarded scores ≠ headline scores), the guard, the KL curve, the metric check (Chapter 11).</td></tr>
+<tr><td>"It helps normal studies but hurts sick ones."</td><td>Strata: abnormal vs normal, and reference seen in training vs not (M26).</td></tr>
+<tr><td>"The results were picked after the fact."</td><td>The analysis plan is committed in the notebook before the full run: primary measure, comparisons, checkpoint rule, seeds and exclusions (M29).</td></tr>
+</table>
+<figure><img src="../../figures/m29-plan.svg" style="max-width:62%" alt="Analysis plan timeline."><figcaption><b>Figure 9.1 · The analysis plan and provenance</b> (M29).</figcaption></figure>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS · WHAT V2 CAN CLAIM, AND WHAT EACH CLAIM NEEDS</div>
+<table>
+<tr><th>Claim</th><th>Control</th></tr>
+<tr><td>A value head is a better RL baseline than the group mean for a small writer</td><td>same compute; 10 seeds; random-reward control</td></tr>
+<tr><td>The same head makes v1's lookahead work: value-guided beam beats best-of-N at equal compute</td><td>equal forward passes; calibration plot</td></tr>
+<tr><td>Per-sentence credit also helps a small writer</td><td>only the advantage shape changes</td></tr>
+<tr><td>The gains are visual, not stylistic</td><td>swapped and blank images; image-dependence scores</td></tr>
+<tr><td>RL does more than train longer</td><td>continued SFT at the same GPU time, same selection rule</td></tr>
+<tr><td>The gains hold where they matter</td><td>abnormal studies and unseen reports shown apart</td></tr>
+</table></div>
+
+<!-- ============================== PART D ============================== -->
+<section class="partpage"><div class="pn">PART D</div><div class="pt">Measuring a report</div>
+<p>How a written report is graded, why word overlap is not enough, and how the project checks that its own measures are right.</p></section>
+
+<h1><span class="num">10</span>Grading reports: text and clinical scores</h1>
+<figure><img src="../../figures/m18-evaluation.svg" style="max-width:66%" alt="Evaluation tiles."><figcaption><b>Figure 10.1 · What evaluation reports</b> (M18).</figcaption></figure>
+
+<h2>10.1 Two families of scores</h2>
+<div class="grid2">
+<div class="box plain"><div class="box-title">WORD-OVERLAP SCORES</div>
+<p>Count how many words and word sequences the generated report shares with the real one. <b>BLEU-1…4</b> (shared 1- to
+4-word sequences), <b>METEOR</b> (also matches stems and synonyms), <b>ROUGE-L</b> (longest shared sequence), <b>CIDEr</b>
+(rewards rare shared phrases). Fast and standard, but blind to meaning: <i>"no effusion"</i> and <i>"effusion"</i> share most words.</p></div>
+<div class="box plain"><div class="box-title">CLINICAL SCORES</div>
+<p>Check medical content. <b>CheXbert F1</b>: a labeller reads 14 findings from each report and compares the two lists.
+<b>RadGraph F1</b>: compares extracted entities and relations ("opacity — located at — left lower lobe").
+These ask "did it say the right things?" rather than "did it use the same words?".</p></div>
+</div>
+
+<h2>10.2 Reading the main clinical number</h2>
+<div class="box key"><div class="box-title">IMPORTANT · WHY 0.540 IS THE NUMBER TO BEAT ON IU X-RAY</div>
+<p>The headline column is <b>CheXbert-F1-micro-14</b>: F1 over all 14 findings, pooled across studies. It counts "No Finding"
+as one of the 14 labels. On IU X-Ray most studies are normal, so a writer that outputs the same normal report for everyone
+already scores <b>0.540</b>. That is the <b>floor</b>. A real model must clearly beat it. The 5-label F1 (five major
+findings, no "No Finding") and the F1 on abnormal studies are printed beside it, because there the constant normal report
+scores 0.</p></div>
+
+<h2>10.3 F1, precision and recall, simply</h2>
+<p>For one finding, say "effusion", across many reports: <b>precision</b> is the share of the model's "effusion" mentions that
+were correct; <b>recall</b> is the share of real effusions the model mentioned. <b>F1</b> combines them
+(2·P·R / (P + R)); it is high only if both are high. <b>Micro</b> pools all findings before computing; <b>macro</b> averages
+per finding, so rare findings count as much as common ones.</p>
+
+<h2>10.4 The full set of columns</h2>
+<table>
+<tr><th style="width:26%">Column</th><th>Meaning</th></tr>
+<tr><td>BLEU-1, BLEU-4, METEOR, ROUGE-L, CIDEr</td><td>word overlap (official pycocoevalcap METEOR); reported, never rewarded</td></tr>
+<tr><td>CheXbert-F1-micro-14 / -macro-14 / -micro-5</td><td>clinical label agreement over 14 or 5 findings</td></tr>
+<tr><td>CheXbert-example-F1 (-abnormal)</td><td>F1 per study, averaged (on the 171 abnormal test studies)</td></tr>
+<tr><td>RadGraph-F1-partial</td><td>entity-and-relation agreement</td></tr>
+<tr><td>setdist</td><td>sentence-meaning similarity</td></tr>
+<tr><td>mean_words, distinct_reports</td><td>report length; how many different reports were written for the test set (the collapse detector)</td></tr>
+<tr><td>copied_train_report_rate</td><td>share of reports that are a training report word for word</td></tr>
+<tr><td>repeat_4gram_rate, hedge_rate</td><td>loops ("…the lungs are clear the lungs are clear…"), and hedging words</td></tr>
+<tr><td>minutes, peak GB, seconds per report</td><td>cost: training time, GPU memory, speed</td></tr>
+</table>
+
+<h2>10.5 Intervals and tests</h2>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS</div>
+<p>95% bootstrap intervals (<code>N_BOOT=1000</code> resamples of the test set); paired bootstrap of each row against SFT and
+against its matched control, Holm-adjusted within each measure. Only BLEU runs inside the bootstrap loop: METEOR's Java process
+re-launched 1,000 times once consumed nearly all of a 476-minute canary (F5). External methods' reports (R2Gen, R2GenCMN,
+CheXagent, MedGemma) are scored by the same code on the same 590 studies as <code>ext_</code> rows (M31); rows quoted from
+papers are kept apart and labelled by setting.</p></div>
+
+<h1><span class="num">11</span>Checking the checks</h1>
+<p>A grader can have blind spots, and a model trained on a grader will find them. So the project tests its own measures.</p>
+<div class="grid2">
+<figure style="margin:0"><img src="../../figures/m27-ruler.svg" style="max-width:100%" alt=""><figcaption><b>Figure 11.1 · Is the ruler right?</b> Planted errors (M27).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m25-route.svg" style="max-width:100%" alt=""><figcaption><b>Figure 11.2 · Does it look, and by which route?</b> (M25).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m26-strata.svg" style="max-width:100%" alt=""><figcaption><b>Figure 11.3 · Where a mean hides things</b> (M26).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m28-ceilings.svg" style="max-width:100%" alt=""><figcaption><b>Figure 11.4 · Ceilings and deferral</b> (M28).</figcaption></figure>
+</div>
+<ul>
+<li><b>Metric check</b> (E70): each reward term and BLEU are run on real reports with one planted error: left/right swapped, a
+negation removed, a sentence dropped, a pneumothorax invented, or only the sentence order changed. Found (X16): <b>no term notices a
+left-right swap</b>; only CheXbert notices removed negations and an invented pneumothorax; reordering moves only BLEU-4. The run
+report lists these blind spots automatically.</li>
+<li><b>Wrong-patient floor</b> (E64): each test study given another test study's report: what a fluent report about the wrong patient scores.</li>
+<li><b>Seeing by route</b> (E68, E69): own image with another study's label words, and the reverse; and whether the value head prefers a true report after its own image.</li>
+<li><b>Strata</b> (E67): normal vs abnormal, reference seen in training vs not. A mean can rise while abnormal studies get worse.</li>
+<li><b>Best-of-k ceiling</b> (E74) and <b>deferral</b> (E66): does RL narrow what the writer can produce? Can the writer tell when it is unsure, and hand those studies to a radiologist?</li>
+<li><b>Ruler agreement</b> (E73): Kendall τ between the rankings of the rows under each measure. If two measures disagree, the conclusion depends on the ruler.</li>
+</ul>

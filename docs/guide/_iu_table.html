@@ -1,0 +1,31 @@
+<table><tr><th>Row</th><th>CheXbert-F1-14<br>seed 0 / seed 1</th><th>CheXbert-F1-5<br>seed 0 / 1</th><th>RadGraph-F1<br>seed 0 / 1</th><th>BLEU-4<br>seed 0</th><th>CIDEr<br>seed 0</th><th>Distinct reports<br>seed 0 / 1</th></tr>
+<tr><td><i>floor_most_common</i></td><td>0.540</td><td>0.000</td><td>0.269</td><td>0.047</td><td>0.318</td><td>1</td></tr>
+<tr><td><i>floor_nearest</i></td><td>0.364</td><td>0.129</td><td>0.283</td><td>0.092</td><td>0.359</td><td>385</td></tr>
+<tr><td><i>floor_wrong_patient</i></td><td>0.341</td><td>0.089</td><td>0.264</td><td>0.070</td><td>0.255</td><td>398</td></tr>
+<tr><td><i>template</i></td><td>0.402</td><td>0.318</td><td>0.255</td><td>0.066</td><td>0.271</td><td>20</td></tr>
+<tr><td><i>sft</i></td><td>0.176</td><td>0.138</td><td>0.248</td><td>0.064</td><td>0.317</td><td>14</td></tr>
+<tr><td><i>teacher_sft</i></td><td>0.565</td><td>0.352</td><td>0.267</td><td>0.051</td><td>0.322</td><td>22</td></tr>
+<tr><td><code>dapo</code></td><td>0.574 / 0.540</td><td>0.277 / 0.000</td><td>0.354 / 0.369</td><td>0.049</td><td>0.312</td><td>7 / 2</td></tr>
+<tr><td><code>sum</code></td><td>0.589 / 0.579</td><td>0.312 / 0.314</td><td>0.336 / 0.351</td><td>0.053</td><td>0.200</td><td>12 / 13</td></tr>
+<tr><td><code>dara</code></td><td>0.547 / 0.568</td><td>0.061 / 0.219</td><td>0.357 / 0.359</td><td>0.052</td><td>0.338</td><td>3 / 5</td></tr>
+<tr><td><code>value</code></td><td>0.540 / 0.579</td><td>0.000 / 0.314</td><td>0.364 / 0.346</td><td>0.106</td><td>0.417</td><td>7 / 12</td></tr>
+<tr><td><code>value_sentence</code></td><td>0.579 / 0.584</td><td>0.309 / 0.314</td><td>0.351 / 0.344</td><td>0.091</td><td>0.352</td><td>9 / 17</td></tr>
+<tr><td><code>align_sentence</code></td><td>0.540 / 0.540</td><td>0.000 / 0.000</td><td>0.386 / 0.386</td><td>0.052</td><td>0.219</td><td>2 / 1</td></tr>
+<tr><td><code>ref</code></td><td>0.578 / 0.543</td><td>0.117 / 0.045</td><td>0.276 / 0.270</td><td>0.055</td><td>0.329</td><td>15 / 9</td></tr>
+<tr><td><code>clipcov</code></td><td>0.545 / 0.559</td><td>0.046 / 0.166</td><td>0.339 / 0.343</td><td>0.080</td><td>0.365</td><td>9 / 16</td></tr>
+<tr><td><code>random</code></td><td>0.182 / 0.498</td><td>0.135 / 0.013</td><td>0.250 / 0.270</td><td>0.064</td><td>0.317</td><td>12 / 9</td></tr>
+<tr><td><code>rft</code></td><td>0.583 / 0.578</td><td>0.321 / 0.137</td><td>0.335 / 0.281</td><td>0.103</td><td>0.286</td><td>21 / 14</td></tr>
+<tr><td><code>sft_more</code></td><td>0.500 / 0.568</td><td>0.016 / 0.126</td><td>0.316 / 0.314</td><td>0.076</td><td>0.315</td><td>25 / 41</td></tr>
+<tr><td><code>distill</code></td><td>0.547 / 0.551</td><td>0.016 / 0.000</td><td>0.271 / 0.272</td><td>0.049</td><td>0.320</td><td>11 / 8</td></tr>
+<tr><td><code>distill_only</code></td><td>0.535 / 0.539</td><td>0.000 / 0.016</td><td>0.272 / 0.274</td><td>0.051</td><td>0.323</td><td>11 / 14</td></tr>
+<tr><td><code>privileged</code></td><td>0.540 / 0.540</td><td>0.000 / 0.000</td><td>0.359 / 0.380</td><td>0.036</td><td>0.223</td><td>1 / 2</td></tr>
+<tr><td><code>g2</code></td><td>0.569 / 0.582</td><td>0.229 / 0.314</td><td>0.340 / 0.350</td><td>0.098</td><td>0.296</td><td>12 / 13</td></tr>
+<tr><td><code>vcrl</code></td><td>0.545 / –</td><td>0.046 / –</td><td>0.359 / –</td><td>0.036</td><td>0.223</td><td>2 / –</td></tr>
+<tr><td><code>abnormal</code></td><td>0.579 / –</td><td>0.314 / –</td><td>0.335 / –</td><td>0.063</td><td>0.243</td><td>17 / –</td></tr>
+<tr><td><b>ext_medgemma</b></td><td>0.582</td><td>0.269</td><td>0.371</td><td>0.084</td><td>0.253</td><td>117</td></tr>
+<tr><td><b>ext_v1_base</b></td><td>0.529</td><td>0.000</td><td>0.300</td><td>0.076</td><td>0.409</td><td>28</td></tr>
+<tr><td><b>ext_v1</b></td><td>0.309</td><td>0.042</td><td>0.385</td><td>0.113</td><td>0.222</td><td>125</td></tr>
+<tr><td><b>ext_v1_rl_no_attention</b></td><td>0.466</td><td>0.140</td><td>0.382</td><td>0.086</td><td>0.085</td><td>34</td></tr>
+<tr><td><b>ext_chexagent</b></td><td>0.593</td><td>0.378</td><td>0.283</td><td>0.086</td><td>0.203</td><td>343</td></tr>
+<tr><td><b>ext_r2gencmn</b></td><td>0.543</td><td>0.061</td><td>0.359</td><td>0.138</td><td>0.530</td><td>24</td></tr>
+</table>

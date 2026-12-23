@@ -1,0 +1,98 @@
+
+<!-- ============================== PART H ============================== -->
+<section class="partpage"><div class="pn">PART H</div><div class="pt">Reference</div>
+<p>The glossary, every setting, where each file lives, and the papers behind the methods.</p></section>
+
+<h1>Glossary</h1>
+<p>Every term is given a plain meaning and a picture to keep in mind. Sections follow the project's own glossary
+(<code>docs/GLOSSARY.md</code>), with the project-specific terms last. Some entries mention <b>P1–P3</b>: the three earlier papers the project studied first (P1 MultiFusionNet, P2 CNN-O-ELMNet, P3 RL-ACRGNet, which is v1).</p>
+<!--GLOSSARY-->
+
+<h1>Settings reference</h1>
+<p>Every setting lives in the notebook's CONFIG cell and can be overridden with <code>KEY=value</code> in the environment. Defaults are for <code>RUN=full</code>.</p>
+<table>
+<tr><th style="width:22%">Setting</th><th style="width:20%">Default</th><th>Meaning</th></tr>
+<tr><td><code>RUN</code></td><td>canary</td><td>smoke (tiny model, synthetic images, CPU) · canary (64 studies per split, 4 RL steps) · full</td></tr>
+<tr><td><code>DATA</code>, <code>ANNOTATION</code>, <code>IMAGE_ROOT</code>, <code>IU_DIR</code></td><td>iu</td><td>IU X-Ray, or any annotation file (JSON/CSV) for other datasets</td></tr>
+<tr><td><code>MAX_STUDIES</code></td><td>0 (all)</td><td>cap per split (2,000 for the cluster canaries)</td></tr>
+<tr><td><code>DECODER</code></td><td>Qwen/Qwen3-0.6B-Base</td><td>the writer</td></tr>
+<tr><td><code>TEACHER</code></td><td>Qwen/Qwen3-1.7B-Base</td><td>distillation teacher (same tokenizer)</td></tr>
+<tr><td><code>POOL</code></td><td>12</td><td>patch grid per view (12 × 12 = 144 vectors)</td></tr>
+<tr><td><code>LORA</code>, <code>LORA_R</code></td><td>lora, 16</td><td>adapter type (lora, rslora, dora) and rank</td></tr>
+<tr><td><code>PRECISION</code></td><td>fp16</td><td>fp16 or fp32 for the writer on CUDA</td></tr>
+<tr><td><code>FINDINGS</code></td><td>1</td><td>the label probe's answers as words before "Findings:"</td></tr>
+<tr><td><code>MAX_NEW</code></td><td>96</td><td>maximum new tokens per report</td></tr>
+<tr><td><code>SFT_EPOCHS</code>, <code>PATIENCE</code>, <code>BATCH_SFT</code>, <code>LR_SFT</code></td><td>8, 2, 4, 2e-4</td><td>supervised fine-tuning</td></tr>
+<tr><td><code>TEACHER_EPOCHS</code></td><td>4</td><td>the teacher's SFT</td></tr>
+<tr><td><code>REWARDS</code>, <code>GUARD</code></td><td>setdist+chexbert+radgraph, 1.6</td><td>reward terms; the length ratio where the guard starts</td></tr>
+<tr><td><code>RL_STEPS</code>, <code>B</code>, <code>G</code>, <code>LR_RL</code></td><td>150, 8, 4, 1e-5</td><td>RL steps; studies per step; samples per study; learning rate</td></tr>
+<tr><td><code>MINIBATCHES</code>, <code>MICRO</code>, <code>EVAL_EVERY</code></td><td>2, 8, 30</td><td>updates per step; micro-batch size; validation interval</td></tr>
+<tr><td><code>VALUE_WARMUP</code>, <code>VALUE_BETA</code>, <code>GAE_LAMBDA</code></td><td>10, 3.0, 0.9</td><td>value-head warm-up steps; PAC's soft-target β; GAE λ</td></tr>
+<tr><td><code>SENT_ALPHA</code>, <code>DISTILL_CLIP</code></td><td>0.5, 3.0</td><td>sentence/report advantage blend; distillation log-ratio clip</td></tr>
+<tr><td><code>ABNORMAL_W</code>, <code>VCRL_EPS</code></td><td>2.0, 0.05</td><td>abnormal sampler weight; VCRL floor</td></tr>
+<tr><td><code>PRIV_BETA</code>, <code>PRIV_CLIP</code></td><td>1.0, 2.0</td><td>privileged self-distillation strength and clip</td></tr>
+<tr><td><code>SFT_MORE_EPOCHS</code>, <code>LABEL_DROP</code>, <code>PASS_K</code></td><td>4, 0.25, 8</td><td>continued SFT; label dropout share; best-of-k samples</td></tr>
+<tr><td><code>DIAL</code></td><td>-1,0,1</td><td>probe threshold shifts for the precision/recall dial</td></tr>
+<tr><td><code>VARIANTS</code>, <code>SEEDS</code></td><td>the 17, 0</td><td>what to train</td></tr>
+<tr><td><code>N_BOOT</code>, <code>SEARCH_N</code></td><td>1000, 100</td><td>bootstrap resamples; test studies for test-time search</td></tr>
+<tr><td><code>RESUME</code>, <code>EXTERNAL</code></td><td>""</td><td>an earlier run's folder to continue; folders of other methods' reports to score</td></tr>
+<tr><td><code>HOURS</code></td><td>11.5</td><td>time budget: no row starts that would end past it</td></tr>
+<tr><td><code>GIT_COMMIT</code>, <code>OUT</code></td><td>set by the push script</td><td>provenance; output folder</td></tr>
+</table>
+
+<h1>File map</h1>
+<table>
+<tr><th style="width:34%">Path</th><th>What it is</th></tr>
+<tr><td><code>smallrl/chexreport_v2.ipynb</code></td><td>the whole pipeline (38 cells)</td></tr>
+<tr><td><code>data/iu_r2gen_split.json</code></td><td>IU X-Ray's R2Gen split (also embedded in the notebook)</td></tr>
+<tr><td><code>data/quoted_iu_xray.json</code>, <code>data/refs.bib</code></td><td>rows quoted from papers, with their sources; the bibliography (179 entries)</td></tr>
+<tr><td><code>reproduce/</code></td><td>v1 re-implementation (<code>rl_acrgnet.py</code>) and baselines (<code>baselines.py</code>: R2Gen, R2GenCMN, CheXagent, MedGemma)</td></tr>
+<tr><td><code>scripts/kaggle_push.py</code>, <code>kaggle_watch.sh</code>, <code>kaggle_inputs_probe.py</code></td><td>Kaggle: push, watch, check mounts</td></tr>
+<tr><td><code>scripts/hpc_check.py</code>, <code>hpc_submit.sh</code>, <code>hpc_run.sbatch</code>, <code>hpc_watch.sh</code>, <code>hpc_setup.sh</code></td><td>cluster: pre-flight check, submit with launch guard, job script, watcher, setup</td></tr>
+<tr><td><code>scripts/hpc_dl/</code>, <code>make_annotations.py</code></td><td>stream-and-shrink downloads; annotation CSVs split by patient</td></tr>
+<tr><td><code>scripts/run_report.py</code>, <code>comparison_table.py</code></td><td>a past run's report; the comparison table</td></tr>
+<tr><td><code>scripts/test_notebook.py</code>, <code>gate.sh</code></td><td>the tests and the gate that runs them</td></tr>
+<tr><td><code>scripts/method_figures.py</code>, <code>figures/</code></td><td>draws the method figures (m00–m31) used in this guide</td></tr>
+<tr><td><code>docs/</code></td><td>objective, method log, maths, experiments, literature, datasets, glossary, TODO, cluster docs, reports</td></tr>
+<tr><td><code>runs/</code></td><td>downloaded outputs of each run (not in git)</td></tr>
+</table>
+
+<h1>References</h1>
+<p class="small">Numbers in square brackets in the text refer to this list. Codes like R091 refer to the project's paper cards in
+<code>docs/LITERATURE.md</code> (R001–R724), and E## to the enhancement list in <code>docs/OBJECTIVE.md</code> §4.</p>
+<ol class="refs">
+<li>RL-ACRGNet (v1), the authors' group. arXiv 2606.02035, 2026.</li>
+<li>A. E. W. Johnson et al. MIMIC-CXR, a de-identified publicly available database of chest radiographs with free-text reports. <i>Scientific Data</i>, 2019.</li>
+<li>D. Demner-Fushman et al. Preparing a collection of radiology examinations for distribution and retrieval (IU X-Ray / Open-i). <i>JAMIA</i>, 2016.</li>
+<li>X. Zhang et al. ReXrank: a public leaderboard for AI-powered radiology report generation. arXiv 2411.15122, 2024.</li>
+<li>Z. Chen et al. Generating radiology reports via memory-driven Transformer (R2Gen). EMNLP 2020; arXiv 2010.16056.</li>
+<li>F. Pérez-García et al. Exploring scalable medical image encoders beyond text supervision (RAD-DINO). <i>Nature Machine Intelligence</i>, 2025; arXiv 2401.10815.</li>
+<li>Qwen Team. Qwen3 technical report. arXiv 2505.09388, 2025.</li>
+<li>E. J. Hu et al. LoRA: low-rank adaptation of large language models. arXiv 2106.09685, 2021.</li>
+<li>A. Smit et al. CheXbert: combining automatic labelers and expert annotations for accurate radiology report labeling using BERT. arXiv 2004.09167, 2020.</li>
+<li>S. Jain et al. RadGraph: extracting clinical entities and relations from radiology reports. arXiv 2106.14463, 2021.</li>
+<li>Z. Shao et al. DeepSeekMath: pushing the limits of mathematical reasoning (GRPO). arXiv 2402.03300, 2024.</li>
+<li>Q. Yu et al. DAPO: an open-source LLM reinforcement learning system at scale. NeurIPS 2025; arXiv 2503.14476.</li>
+<li>Liu et al. (NVIDIA). GDPO. Technical report, arXiv 2601.05242, 2026.</li>
+<li>DARA (density-aware reward weighting). arXiv 2610.00574, 2026.</li>
+<li>Shan et al. PAC (Proximal Actor-Critic). arXiv 2612.10857, 2026.</li>
+<li>J. Yan et al. LUFFY: learning to reason under off-policy guidance. arXiv 2504.14945, 2025.</li>
+<li>G. Cui et al. The entropy mechanism of reinforcement learning for reasoning language models (Clip-Cov). arXiv 2505.22617, 2025.</li>
+<li>R. Agarwal et al. On-policy distillation of language models (GKD). arXiv 2306.13649, 2023; Thinking Machines, "On-policy distillation", 2025.</li>
+<li>Xu et al. KDRL (knowledge distillation combined with RL in one update). arXiv 2506.02208, 2025.</li>
+<li>Yang et al. RLSD (self-distillation sizes each token's step; the reward sets its direction). arXiv 2604.03128, 2026.</li>
+<li>Wu et al. 2-GRPO (GRPO with two rollouts per group). arXiv 2510.00977, 2025.</li>
+<li>P. Chambon et al. CheXpert Plus: augmenting a large chest X-ray dataset with text radiology reports. arXiv 2405.19538, 2024.</li>
+<li>Spurious Rewards. arXiv 2506.10947, 2025.</li>
+<li>Zhang et al. EditGRPO. AACL 2025; arXiv 2509.22812.</li>
+<li>Laskar et al. A comparison of SFT and RL on small models. REALM workshop at EMNLP 2026; arXiv 2609.17848.</li>
+<li>Jiang et al. VCRL (a curriculum that draws the samples whose group rewards vary most). arXiv 2509.19803, 2025.</li>
+<li>J. Schulman et al. Proximal policy optimization algorithms. arXiv 1707.06347, 2017.</li>
+<li>S. J. Rennie et al. Self-critical sequence training for image captioning (SCST). arXiv 1612.00563, 2016.</li>
+<li>Z. Chen et al. Cross-modal memory networks for radiology report generation (R2GenCMN). ACL 2021.</li>
+<li>Z. Chen et al. A vision-language foundation model to enhance efficiency of chest X-ray interpretation (CheXagent). arXiv 2401.12208, 2024.</li>
+<li>Google. MedGemma technical report, 2025.</li>
+</ol>
+<p class="small" style="margin-top:14pt">The full literature map (724 paper cards, with what each contributes to v2) is in <code>docs/LITERATURE.md</code>;
+the maths of every method in <code>docs/METHODS.md</code>.</p>
+</body></html>

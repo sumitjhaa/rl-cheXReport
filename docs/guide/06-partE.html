@@ -1,0 +1,213 @@
+
+<!-- ============================== PART E ============================== -->
+<section class="partpage"><div class="pn">PART E</div><div class="pt">Infrastructure and engineering</div>
+<p>Where the computation happens, how runs survive interruptions, and how every number stays traceable to the code and settings that produced it.</p></section>
+
+<h1><span class="num">12</span>One notebook, many machines</h1>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>Training needs a <b>GPU</b> (a graphics card, very fast at the arithmetic neural networks need). The project uses three places:
+a <b>Mac</b> where the code is written and tested, <b>Kaggle</b> (a website that lends free GPUs a few hours a week), and the
+<b>IITGN cluster</b> (the institute's shared computers with stronger GPUs). The same notebook runs unchanged on all of them; only
+its settings differ.</p></div>
+
+<figure class="wide"><svg viewBox="0 0 720 400" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="aE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<!-- Mac -->
+<rect x="250" y="10" width="220" height="120" rx="10" fill="#f9fafb" stroke="#374151" stroke-width="1.4"/>
+<text x="360" y="32" text-anchor="middle" font-size="13" font-weight="bold" fill="#111827">Mac (development)</text>
+<g font-size="9.5" fill="#374151"><text x="264" y="52">• git repo: notebook, docs, scripts</text><text x="264" y="67">• gate.sh: 68 tests before each change</text>
+<text x="264" y="82">• kaggle_push.py, kaggle_watch.sh</text><text x="264" y="97">• hpc_watch.sh (ssh to the cluster)</text>
+<text x="264" y="112">• reports, tables, this guide</text></g>
+<!-- Kaggle -->
+<rect x="10" y="190" width="300" height="195" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="160" y="212" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">Kaggle (2 accounts)</text>
+<g font-size="9.5" fill="#374151"><text x="24" y="232">• Tesla T4, 15 GB · ~30 GPU-h / week / account</text>
+<text x="24" y="247">• 12 h per session · 2 GPU sessions at once</text><text x="24" y="262">• weekly reset Saturday 05:30 IST</text>
+<text x="24" y="277">• IU X-Ray (public): all variants and seeds</text><text x="24" y="292">• a session's output feeds the next (RESUME)</text></g>
+<g font-size="9" fill="#1e3a8a">
+<rect x="24" y="304" width="62" height="26" rx="4" fill="white" stroke="#93c5fd"/><text x="55" y="321" text-anchor="middle">session</text>
+<line x1="86" y1="317" x2="100" y2="317" stroke="#374151" marker-end="url(#aE)"/>
+<rect x="102" y="304" width="62" height="26" rx="4" fill="white" stroke="#93c5fd"/><text x="133" y="321" text-anchor="middle">output</text>
+<line x1="164" y1="317" x2="178" y2="317" stroke="#374151" marker-end="url(#aE)"/>
+<rect x="180" y="304" width="62" height="26" rx="4" fill="white" stroke="#93c5fd"/><text x="211" y="321" text-anchor="middle">session</text>
+<line x1="242" y1="317" x2="256" y2="317" stroke="#374151" marker-end="url(#aE)"/><text x="262" y="321">…</text>
+<text x="24" y="352" fill="#374151">rows already done are kept; only missing</text><text x="24" y="366" fill="#374151">(variant, seed) pairs are trained</text></g>
+<!-- Cluster -->
+<rect x="410" y="190" width="300" height="195" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.4"/>
+<text x="560" y="212" text-anchor="middle" font-size="13" font-weight="bold" fill="#15803d">IITGN cluster (SLURM)</text>
+<g font-size="9.5" fill="#374151"><text x="424" y="232">• V100 32 GB / P100 · 1 GPU for me · ~2.7× a T4</text>
+<text x="424" y="247">• login node: hpc_check.py pre --fix</text><text x="424" y="262">• hpc_submit.sh: job + a launch guard job</text>
+<text x="424" y="277">• hpc_run.sbatch: watchdog, retries, requeue</text><text x="424" y="292">• FORA, CheXpert Plus; later MIMIC-CXR</text>
+<text x="424" y="307">• data streamed and shrunk to 1024 px JPEG;</text><text x="424" y="322">  the shrunk copy never leaves the cluster</text>
+<text x="424" y="337">• 200 GB quota; 34 TB free on the file system</text><text x="424" y="352">• reachable only from campus (ssh)</text></g>
+<line x1="300" y1="132" x2="190" y2="186" stroke="#374151" stroke-width="1.6" marker-end="url(#aE)"/>
+<text x="196" y="158" font-size="9.5" fill="#374151">push notebook + settings</text>
+<line x1="420" y1="132" x2="530" y2="186" stroke="#374151" stroke-width="1.6" marker-end="url(#aE)"/>
+<text x="478" y="158" font-size="9.5" fill="#374151">copy code, sbatch via ssh</text>
+<path d="M150,188 C150,150 250,140 262,132" fill="none" stroke="#6b7280" stroke-dasharray="4 3" marker-end="url(#aE)"/>
+<path d="M590,188 C590,150 470,140 458,132" fill="none" stroke="#6b7280" stroke-dasharray="4 3" marker-end="url(#aE)"/>
+<text x="360" y="176" text-anchor="middle" font-size="9" fill="#6b7280">results and logs come back (dashed)</text>
+</svg><figcaption><b>Figure 12.1 · The three places the project runs.</b> Patient data with strict licences (FORA, CheXpert Plus,
+later MIMIC-CXR) stays on institutional hardware; only public IU X-Ray goes to Kaggle.</figcaption></figure>
+
+<div class="box eng"><div class="box-title">FOR ENGINEERS · DESIGN RULES</div>
+<ul><li><b>One file holds the pipeline.</b> Everything (data, models, RL, evaluation, reports) is in the notebook, so a run is
+reproducible from one commit. Library code sits above "## Run everything"; tests import it from there
+(<code>notebook_namespace</code>) without running the pipeline.</li>
+<li><b>Settings from the environment.</b> <code>CFG.update({k: type(v)(os.environ[k]) ...})</code>: Kaggle and SLURM pass
+<code>KEY=value</code>; nothing is edited by hand per machine.</li>
+<li><b>Resumable by construction.</b> <code>results.json</code> is written atomically after every row; a new session copies
+<code>RESUME</code>'s folder and skips rows already present.</li>
+<li><b>A time budget.</b> A variant starts only if the slowest variant so far would still finish before <code>HOURS</code>
+(11.5 on Kaggle, which stops at 12).</li>
+<li><b>Self-checks first.</b> A cell of assertions (seconds, no model) proves the RL maths claims before anything trains, e.g.
+that DARA keeps a rare term (printed as "self-checks passed").</li></ul></div>
+
+<h1><span class="num">13</span>Kaggle: free GPUs with a weekly limit</h1>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>Kaggle lends each account about 30 GPU-hours a week, at most 12 hours at a time. One seed of all 17 variants takes about
+28 hours, so a seed needs three sessions back to back, each picking up where the last stopped. Two accounts double the hours.</p></div>
+<div class="box eng"><div class="box-title">FOR ENGINEERS · PUSH, WATCH, RESUME</div>
+<pre># push the notebook as a private kernel on a T4, with settings
+python scripts/kaggle_push.py full chexreport-v2-seeds-b RESUME_FROM=chexreport-v2-seeds-a SEEDS=1,2 HOURS=9
+# watch until it stops (prints only status changes)
+scripts/kaggle_watch.sh sumitjha57/chexreport-v2-seeds-b 720
+# fetch its output
+kaggle kernels output sumitjha57/chexreport-v2-seeds-b -p runs/kaggle-seeds-b
+# write the dated report and rebuild the comparison table
+python scripts/run_report.py runs/kaggle-seeds-b/v2/results.json docs/reports/2026-12-22-seeds-b.md runs/kaggle-seeds-b/*.log
+python scripts/comparison_table.py runs/kaggle-full-part4/v2/results.json runs/kaggle-seeds-b/v2/results.json \
+       ext:runs/kaggle-full-part3-ext/v2/results.json docs/reports/comparison.md</pre>
+<ul>
+<li><code>kaggle_push.py</code> copies the notebook with <code>RUN</code> set, writes <code>kernel-metadata.json</code> (private,
+T4 accelerator, the IU X-Ray dataset attached) and sets <code>GIT_COMMIT</code> so <code>results.json</code> records which code ran.</li>
+<li><code>RESUME_FROM=&lt;slug&gt;</code> attaches an earlier kernel's output and sets <code>RESUME</code>;
+<code>EXTERNAL_FROM</code> attaches other kernels' report files; <code>DATA_FROM=owner/slug</code> attaches datasets;
+<code>MODEL_FROM</code> attaches Kaggle models; <code>GPU=0</code> runs on a CPU (no GPU quota).</li>
+<li>Kaggle mounts an attached kernel at <code>/kaggle/input/notebooks/&lt;owner&gt;/&lt;slug&gt;</code> or <code>/kaggle/input/&lt;slug&gt;</code>;
+<code>mounted()</code> takes whichever exists (X31). A one-minute CPU probe (<code>scripts/kaggle_inputs_probe.py</code>) checks
+mounts before a long session.</li>
+<li>One account's kernel outputs are private to it. To let the second account continue from the same SFT, a session's output was
+uploaded as a <b>private dataset</b> on the second account and attached with <code>DATA_FROM</code> + <code>RESUME</code> (X43).</li>
+</ul></div>
+
+<figure class="wide"><svg viewBox="0 0 720 200" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="aK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<text x="10" y="18" font-size="11" font-weight="bold" fill="#111827">How the IU X-Ray seeds were chained across Kaggle sessions (all from session 1's SFT)</text>
+<g font-size="9">
+<rect x="10" y="40" width="88" height="44" rx="5" fill="#dbeafe" stroke="#1d4ed8"/><text x="54" y="58" text-anchor="middle" font-weight="bold">session 1</text><text x="54" y="73" text-anchor="middle">SFT + 5 variants</text>
+<line x1="98" y1="62" x2="112" y2="62" stroke="#374151" marker-end="url(#aK)"/>
+<rect x="114" y="40" width="88" height="44" rx="5" fill="#dbeafe" stroke="#1d4ed8"/><text x="158" y="58" text-anchor="middle" font-weight="bold">part2, part4</text><text x="158" y="73" text-anchor="middle">seed 0: 17/17</text>
+<line x1="202" y1="62" x2="216" y2="62" stroke="#374151" marker-end="url(#aK)"/>
+<rect x="218" y="40" width="88" height="44" rx="5" fill="#dbeafe" stroke="#1d4ed8"/><text x="262" y="58" text-anchor="middle" font-weight="bold">seeds-a</text><text x="262" y="73" text-anchor="middle">seed 1: 7</text>
+<line x1="306" y1="62" x2="320" y2="62" stroke="#374151" marker-end="url(#aK)"/>
+<rect x="322" y="40" width="88" height="44" rx="5" fill="#dbeafe" stroke="#1d4ed8"/><text x="366" y="58" text-anchor="middle" font-weight="bold">seeds-b</text><text x="366" y="73" text-anchor="middle">seed 1: +6</text>
+<line x1="410" y1="62" x2="424" y2="62" stroke="#374151" marker-end="url(#aK)"/>
+<rect x="426" y="40" width="88" height="44" rx="5" fill="#dbeafe" stroke="#1d4ed8"/><text x="470" y="58" text-anchor="middle" font-weight="bold">seeds-c</text><text x="470" y="73" text-anchor="middle">seed 1: +2 (15/17)</text>
+<line x1="514" y1="62" x2="540" y2="62" stroke="#374151" marker-end="url(#aK)"/>
+<rect x="542" y="34" width="168" height="56" rx="5" fill="#fef3c7" stroke="#b45309"/><text x="626" y="52" text-anchor="middle" font-weight="bold">uploaded as a private</text><text x="626" y="66" text-anchor="middle" font-weight="bold">dataset, 2nd account</text><text x="626" y="81" text-anchor="middle">2.6 GB: SFT, teacher, 48 rows</text>
+<line x1="600" y1="90" x2="520" y2="128" stroke="#374151" marker-end="url(#aK)"/>
+<line x1="652" y1="90" x2="652" y2="128" stroke="#374151" marker-end="url(#aK)"/>
+<rect x="420" y="130" width="140" height="50" rx="5" fill="#dcfce7" stroke="#15803d"/><text x="490" y="149" text-anchor="middle" font-weight="bold">seeds-d (running)</text><text x="490" y="164" text-anchor="middle">seed 1's last 2 + seed 2's 5</text>
+<rect x="580" y="130" width="130" height="50" rx="5" fill="#dcfce7" stroke="#15803d"/><text x="645" y="149" text-anchor="middle" font-weight="bold">seeds-e (running)</text><text x="645" y="164" text-anchor="middle">seed 2: 7 more</text>
+<text x="10" y="120" fill="#374151" font-size="9.5">First account (blue): one session after another,</text>
+<text x="10" y="134" fill="#374151" font-size="9.5">each resuming from the last one's output.</text>
+<text x="10" y="156" fill="#374151" font-size="9.5">Second account (green): two sessions side by side,</text>
+<text x="10" y="170" fill="#374151" font-size="9.5">both resuming from the uploaded dataset. Then seed 2's last 5.</text>
+</g></svg><figcaption><b>Figure 13.1 · The Kaggle session chain.</b> Session 3 originally trained its own SFT on the second account and
+gave very different results; its 5 variants were re-run from session 1's SFT (part4, X42), so all rows share one SFT.</figcaption></figure>
+
+<h1><span class="num">14</span>The IITGN cluster: SLURM, failsafes, watchers</h1>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>A cluster is many computers shared by many people. You do not run a program directly: you hand a <b>job</b> to a queue
+manager (<b>SLURM</b>), which starts it when a GPU is free. Jobs can wait for hours and can fail for reasons that have nothing to do
+with your code (a node rebooting, a full disk). So every job is wrapped in layers of checks and automatic retries, and a small
+program on the Mac watches it and reports anything worth acting on.</p></div>
+
+<figure class="wide"><svg viewBox="0 0 720 175" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="aH" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<g font-size="9.3">
+<rect x="5" y="30" width="125" height="80" rx="7" fill="#f9fafb" stroke="#6b7280"/><text x="67" y="48" text-anchor="middle" font-weight="bold" font-size="10.5">1 · Check</text>
+<text x="67" y="64" text-anchor="middle">hpc_check.py pre --fix</text><text x="67" y="78" text-anchor="middle">packages, images, models,</text><text x="67" y="92" text-anchor="middle">disk, kernel (login node)</text>
+<line x1="130" y1="70" x2="146" y2="70" stroke="#374151" marker-end="url(#aH)"/>
+<rect x="148" y="30" width="135" height="80" rx="7" fill="#f9fafb" stroke="#6b7280"/><text x="215" y="48" text-anchor="middle" font-weight="bold" font-size="10.5">2 · Submit</text>
+<text x="215" y="64" text-anchor="middle">hpc_submit.sh: the job +</text><text x="215" y="78" text-anchor="middle">a 1-core guard job that</text><text x="215" y="92" text-anchor="middle">resubmits a launch failure</text>
+<line x1="283" y1="70" x2="299" y2="70" stroke="#374151" marker-end="url(#aH)"/>
+<rect x="301" y="30" width="135" height="80" rx="7" fill="#f9fafb" stroke="#6b7280"/><text x="368" y="48" text-anchor="middle" font-weight="bold" font-size="10.5">3 · Queue</text>
+<text x="368" y="64" text-anchor="middle">SLURM waits for a</text><text x="368" y="78" text-anchor="middle">V100 or P100; requeues</text><text x="368" y="92" text-anchor="middle">on preemption (≤ 3)</text>
+<line x1="436" y1="70" x2="452" y2="70" stroke="#374151" marker-end="url(#aH)"/>
+<rect x="454" y="30" width="135" height="80" rx="7" fill="#f0fdf4" stroke="#15803d"/><text x="521" y="48" text-anchor="middle" font-weight="bold" font-size="10.5">4 · Run</text>
+<text x="521" y="64" text-anchor="middle">hpc_run.sbatch runs the</text><text x="521" y="78" text-anchor="middle">notebook: watchdog, 2 tries,</text><text x="521" y="92" text-anchor="middle">GPU and disk asserted</text>
+<line x1="589" y1="70" x2="605" y2="70" stroke="#374151" marker-end="url(#aH)"/>
+<rect x="607" y="30" width="108" height="80" rx="7" fill="#eff6ff" stroke="#1d4ed8"/><text x="661" y="48" text-anchor="middle" font-weight="bold" font-size="10.5">5 · Watch</text>
+<text x="661" y="64" text-anchor="middle">hpc_watch.sh on</text><text x="661" y="78" text-anchor="middle">the Mac, every 5</text><text x="661" y="92" text-anchor="middle">min, over ssh</text>
+<text x="360" y="140" text-anchor="middle" font-size="10" fill="#374151">Every step is logged in docs/hpc/LOG.md; every run in docs/EXPERIMENTS.md (X##).</text>
+<text x="360" y="158" text-anchor="middle" font-size="10" fill="#374151">Several datasets can run in one job (DATASETS="fora chexpert_plus"): one wait in the queue, not two.</text>
+</g></svg><figcaption><b>Figure 14.1 · The life of a cluster job.</b></figcaption></figure>
+
+<div class="box eng"><div class="box-title">FOR ENGINEERS · THE JOB SCRIPT AND ITS KNOBS</div>
+<pre>#SBATCH -p v100gpu,p100gpu   --gres=gpu:1   -c 8   --mem=48G   -t 3-00:00:00
+#SBATCH --requeue   --signal=B:USR1@600   --open-mode=append
+# knobs: MIN_FREE_GB (20), TRIES (2), HANG_MIN (180), MAX_REQUEUE (3), NB (the notebook)
+RUN=canary OUT=$PWD/runs/canary-iu IU_DIR=$HOME/data/iu python hpc_check.py pre --fix
+RUN=canary OUT=$PWD/runs/canary-iu IU_DIR=$HOME/data/iu bash hpc_submit.sh chex-canary-iu 06:00:00</pre>
+<p>The launch guard (X44) exists because job 290992 waited 19 hours and then failed in 0 seconds on a node that had just rebooted,
+before the job script could run any of its own guards. The guard job (<code>--dependency=afternotok</code>) resubmits a FAILED job
+that ran ≤ 5 s, after 300 s, at most 3 launches, logging to <code>runs/hpc_guard.log</code>. It was tested with a stub SLURM and on the
+real cluster.</p></div>
+
+<h3>What can fail, and the guard for each (from <code>docs/hpc/FAILSAFE.md</code>)</h3>
+<table>
+<tr><th style="width:38%">What can fail</th><th style="width:10%">Seen?</th><th>Guard</th></tr>
+<tr><td>A download cut by the network</td><td>yes</td><td>range reads retried ~34 min with backoff; download jobs resubmit themselves (≤ 4 rounds); <code>.done</code> markers skip finished archives</td></tr>
+<tr><td>Originals (~1.4 TB) do not fit the 200 GB quota</td><td>yes</td><td>streamed and shrunk in memory; only 1024 px JPEGs written</td></tr>
+<tr><td>Images of one study carry different reports (CheXpert Plus, 1,699 folders)</td><td>yes</td><td>a study keeps only the images written up in its first report</td></tr>
+<tr><td>A patient in two splits</td><td>no</td><td>splits by patient; asserted</td></tr>
+<tr><td>An image missing or undecodable</td><td>no</td><td><code>pre</code> checks every image of the run's studies and decodes 100; the notebook checks 20 a split</td></tr>
+<tr><td>A package missing or at another version</td><td>yes (matplotlib)</td><td>22 pins; <code>pre --fix</code> reinstalls what differs; fails if the notebook imports an unpinned package</td></tr>
+<tr><td>The kernel takes minutes to start on the slow disk</td><td>yes</td><td>startup timeout 30 min</td></tr>
+<tr><td>No Java, so no METEOR</td><td>yes</td><td>the openjdk module; the notebook records <code>METEOR_error</code> and goes on</td></tr>
+<tr><td>A model not cached, or Hugging Face down on the node</td><td>no</td><td>all 7 model repos in the shared cache (6 GB); cache-only mode if the site does not answer</td></tr>
+<tr><td>A notebook that hangs</td><td>—</td><td>watchdog kills it after <code>HANG_MIN</code> minutes without output; one retry</td></tr>
+<tr><td>Disk fills during a run</td><td>—</td><td><code>MIN_FREE_GB</code> checked; the watcher reports free quota under 20 GB</td></tr>
+<tr><td>A job SLURM fails at launch (node just rebooted)</td><td>yes (290992)</td><td>the launch guard job (above)</td></tr>
+</table>
+
+<div class="box eng"><div class="box-title">FOR ENGINEERS · THE WATCHER</div>
+<p><code>bash scripts/hpc_watch.sh &lt;job&gt; &lt;log&gt;</code> runs on the Mac in the background. Every 5 minutes it asks the cluster over
+ssh for the job's state (and why it waits), the guard's log lines, new log lines matching a pattern (notebook start/exit, FAIL,
+Traceback, CUDA, out of memory, watchdog, time limit), free quota and which GPU nodes are up. It is silent unless there is something
+to act on, then exits with a short report; a state file remembers what was reported, so re-arming it never repeats itself. Off campus
+the cluster is unreachable: it keeps trying and catches up later.</p></div>
+
+<h1><span class="num">15</span>Records, tests, reproducibility</h1>
+<figure><img src="../../figures/m30-run-reports.svg" style="max-width:62%" alt="Run reports."><figcaption><b>Figure 15.1 · Run reports</b> (M30).</figcaption></figure>
+<div class="grid2">
+<div class="box eng"><div class="box-title">EVERY RUN LEAVES</div>
+<ul><li><code>results.json</code>: every row's scores and cost, plus one <b>provenance</b> record per session (commit, settings, GPU, package versions).</li>
+<li><code>results.csv</code>, <code>tables/*.tex</code> (LaTeX), <code>rl_curves.png/pdf</code>.</li>
+<li><code>report_&lt;run&gt;_&lt;UTC&gt;.md</code>: when, where, settings, every row, rule-based observations, every table. A copy goes to <code>docs/reports/</code>.</li>
+<li>An <b>X##</b> entry in <code>docs/EXPERIMENTS.md</code>: why, setup, result.</li></ul></div>
+<div class="box eng"><div class="box-title">TESTS AND THE GATE</div>
+<ul><li><code>gate.sh</code> runs <code>pytest scripts/</code>: 68 tests of the notebook's maths, loaders, reports and helper scripts, with Hugging Face offline.</li>
+<li>Examples: DARA keeps a rare term; external report files must cover the test set; measured and quoted rows stay apart; both Kaggle mount layouts work.</li>
+<li>A <code>smoke</code> run (tiny model, synthetic images, CPU) runs the whole pipeline in minutes.</li></ul></div>
+</div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS · TRACEABILITY</div>
+<p>Every number in the paper is to be filled by a script from the run records (E54; tables already written as LaTeX by the
+notebook; the in-text numbers script is the main code item left). The run report's observations are fixed rules, not judgement:
+rows at the most-common floor, rows with 5-label F1 of 0, loops or hedging in ≥ 20% of reports, reward terms blind to a planted
+error, the slowest row, peak memory, rows not done.</p></div>
+
+<h3>How the documents fit together</h3>
+<table>
+<tr><th style="width:30%">File</th><th>Answers</th></tr>
+<tr><td><code>docs/OBJECTIVE.md</code></td><td>What v2 must achieve; the reviewers' concerns; the 79 enhancements; claims, risks, decisions</td></tr>
+<tr><td><code>docs/METHOD_LOG.md</code></td><td>Every method (M0–M31): what, why, how, who, when, check; failures F1–F12</td></tr>
+<tr><td><code>docs/METHODS.md</code></td><td>The maths of each method</td></tr>
+<tr><td><code>docs/EXPERIMENTS.md</code></td><td>Every run and check, X01–X44</td></tr>
+<tr><td><code>docs/LITERATURE.md</code></td><td>Paper cards R001–R724 behind every item</td></tr>
+<tr><td><code>docs/DATASETS.md</code>, <code>docs/hpc/</code></td><td>Data, licences, where each may run; the cluster plan, roadmap, failsafes, step log</td></tr>
+<tr><td><code>docs/TODO.md</code>, <code>PROGRESS.md</code></td><td>What is left and the current state, with ETAs</td></tr>
+<tr><td><code>docs/reports/</code></td><td>Dated run reports and the comparison table</td></tr>
+</table>

@@ -1,0 +1,153 @@
+
+<h1><span class="num">7</span>Stage 6: reinforcement learning</h1>
+<p class="lead">The heart of the project. After SFT the writer can copy the style; reinforcement learning tries to make it
+<b>medically correct</b> by letting it practise and rewarding good drafts.</p>
+
+<h2>7.1 One RL step, in plain words</h2>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<ol>
+<li>Pick 8 studies from the training pile.</li>
+<li>For each study, the writer writes <b>4 different drafts</b> (it samples, so each draft differs a little).</li>
+<li>A grader scores each draft against the radiologist's real report, on <b>medical content</b>: right findings? right places? same meaning?</li>
+<li>Within each study's group of 4, drafts better than the group average are "good" and worse ones are "bad". This difference is the <b>advantage</b>.</li>
+<li>The writer is nudged a tiny bit to make good drafts more likely and bad drafts less likely.</li>
+<li>A leash (the <b>KL term</b>) stops it wandering too far from the SFT writer, so it cannot "cheat" the grader with strange text.</li>
+<li>Repeat 150 times. Every 30 steps, check on the validation pile and keep the best version.</li>
+</ol></div>
+
+<figure class="wide"><svg viewBox="0 0 720 250" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="aR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<rect x="10" y="80" width="110" height="70" rx="8" fill="#f9fafb" stroke="#6b7280"/>
+<text x="65" y="108" text-anchor="middle" font-size="11" font-weight="bold" fill="#111827">8 studies</text>
+<text x="65" y="126" text-anchor="middle" font-size="9.5" fill="#6b7280">B = 8</text>
+<line x1="122" y1="115" x2="146" y2="115" stroke="#374151" stroke-width="1.8" marker-end="url(#aR)"/>
+<rect x="150" y="60" width="120" height="110" rx="8" fill="#f0fdf4" stroke="#15803d"/>
+<text x="210" y="84" text-anchor="middle" font-size="11" font-weight="bold" fill="#15803d">writer samples</text>
+<text x="210" y="100" text-anchor="middle" font-size="9.5" fill="#374151">4 drafts per study</text>
+<g font-size="8.5" fill="#374151"><rect x="162" y="110" width="96" height="11" fill="white" stroke="#bbf7d0"/><text x="166" y="119">draft 1 …</text>
+<rect x="162" y="124" width="96" height="11" fill="white" stroke="#bbf7d0"/><text x="166" y="133">draft 2 …</text>
+<rect x="162" y="138" width="96" height="11" fill="white" stroke="#bbf7d0"/><text x="166" y="147">draft 3 …</text>
+<rect x="162" y="152" width="96" height="11" fill="white" stroke="#bbf7d0"/><text x="166" y="161">draft 4 …</text></g>
+<line x1="272" y1="115" x2="296" y2="115" stroke="#374151" stroke-width="1.8" marker-end="url(#aR)"/>
+<rect x="300" y="60" width="130" height="110" rx="8" fill="#fff7ed" stroke="#b45309"/>
+<text x="365" y="84" text-anchor="middle" font-size="11" font-weight="bold" fill="#b45309">grader (reward)</text>
+<text x="365" y="102" text-anchor="middle" font-size="9.5" fill="#374151">CheXbert findings</text>
+<text x="365" y="116" text-anchor="middle" font-size="9.5" fill="#374151">RadGraph entities</text>
+<text x="365" y="130" text-anchor="middle" font-size="9.5" fill="#374151">meaning similarity</text>
+<text x="365" y="144" text-anchor="middle" font-size="9.5" fill="#374151">− length/repeat guard</text>
+<text x="365" y="162" text-anchor="middle" font-size="9" fill="#6b7280">0.2 · 0.6 · 0.4 · 0.8</text>
+<line x1="432" y1="115" x2="456" y2="115" stroke="#374151" stroke-width="1.8" marker-end="url(#aR)"/>
+<rect x="460" y="60" width="120" height="110" rx="8" fill="#eff6ff" stroke="#1d4ed8"/>
+<text x="520" y="84" text-anchor="middle" font-size="11" font-weight="bold" fill="#1d4ed8">advantage</text>
+<text x="520" y="102" text-anchor="middle" font-size="9.5" fill="#374151">reward − baseline</text>
+<text x="520" y="118" text-anchor="middle" font-size="9.5" fill="#374151">(group mean 0.5,</text>
+<text x="520" y="132" text-anchor="middle" font-size="9.5" fill="#374151">or the value head)</text>
+<text x="520" y="152" text-anchor="middle" font-size="9" fill="#6b7280">−0.3 · +0.1 · −0.1 · +0.3</text>
+<line x1="582" y1="115" x2="606" y2="115" stroke="#374151" stroke-width="1.8" marker-end="url(#aR)"/>
+<rect x="610" y="60" width="100" height="110" rx="8" fill="#f5f3ff" stroke="#6d28d9"/>
+<text x="660" y="84" text-anchor="middle" font-size="11" font-weight="bold" fill="#6d28d9">update</text>
+<text x="660" y="102" text-anchor="middle" font-size="9.5" fill="#374151">LoRA only,</text>
+<text x="660" y="116" text-anchor="middle" font-size="9.5" fill="#374151">clipped step,</text>
+<text x="660" y="130" text-anchor="middle" font-size="9.5" fill="#374151">KL leash</text>
+<text x="660" y="144" text-anchor="middle" font-size="9.5" fill="#374151">to SFT</text>
+<path d="M660,172 C660,225 65,225 65,152" fill="none" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#aR)"/>
+<text x="362" y="240" text-anchor="middle" font-size="10" fill="#374151">repeat 150 steps · validate every 30 · keep the best checkpoint · test once at the end</text>
+<text x="362" y="30" text-anchor="middle" font-size="12" font-weight="bold" fill="#111827">One RL step (example numbers)</text>
+</svg><figcaption><b>Figure 7.1 · The reinforcement-learning loop.</b> The reward numbers and advantages are an example; in the real run each
+reward has several terms (M6) mixed as in §7.3.</figcaption></figure>
+
+<h2>7.2 The reward: what the grader checks</h2>
+<figure><img src="../../figures/m06-rewards.svg" style="max-width:62%" alt="Reward terms and the firewall.">
+<figcaption><b>Figure 7.2 · The reward terms and the firewall</b> (M6). Word-overlap scores are kept out of the reward and used only for testing.</figcaption></figure>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>The grader has three parts. <b>CheXbert</b> reads both reports and lists which of 14 findings each one mentions (enlarged
+heart, fluid, collapsed lung…); the more the lists agree, the higher the score. <b>RadGraph</b> extracts the medical
+"facts" (such as <i>effusion — located at — right</i>) and compares them. <b>Set similarity</b> checks that each sentence
+means roughly the same as some sentence in the real report, whatever the wording or order. A <b>guard</b> subtracts points
+for reports much longer than the real one or that repeat themselves, so the writer cannot win by listing everything.</p>
+<p>The <b>firewall</b>: the scores that only count shared words (BLEU, METEOR, ROUGE, CIDEr) are never part of the reward.
+v1 trained on them and was then graded on them, which is like letting a student see the exam.</p></div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS · THE REWARD TERMS</div>
+<ul>
+<li><b>CheXbert example-F1</b> [9]: F1 between the 14-label sets of sample and reference (uncertain counted as present).</li>
+<li><b>RadGraph partial F1</b> [10]: overlap of extracted entities and relations (base model, so it fits beside the writer; RadGraph-XL did not fit a T4, F4).</li>
+<li><b>Set similarity</b> (SDR, R214): each sentence's best cosine match on the other side (MiniLM sentence vectors), averaged both ways; order-free and paraphrase-tolerant.</li>
+<li><b>Guard</b> (M7): 0 until a report has 1.6× its reference's words, falling linearly to −1 at 2.6×; repeated sentences cost 0.5× their share; never below −1. Added as its own term, so the mixing weighs it like the others.</li>
+</ul>
+<p><code>REWARDS="setdist+chexbert+radgraph"</code>, <code>GUARD=1.6</code>. Reference labels and graphs are cached by study id.</p></div>
+<figure><img src="../../figures/m07-guard.svg" style="max-width:52%" alt="Guard penalty curve.">
+<figcaption><b>Figure 7.3 · The stuffing guard</b> (M7): a penalty for padding and repetition.</figcaption></figure>
+
+<h2>7.3 Mixing several reward terms</h2>
+<figure><img src="../../figures/m08-mix.svg" style="max-width:62%" alt="GDPO and DARA mixing."><figcaption><b>Figure 7.4 · GDPO and DARA</b> (M8, example numbers).</figcaption></figure>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>Adding three scores naively lets the noisiest one dominate. So each score is first compared only within its own group
+of 4 drafts ("how much better than its siblings on this score?") and then added. One variant (DARA) also gives extra weight
+to scores that rarely change, so a rare but important finding is not drowned out.</p></div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS</div>
+<p><b>GDPO</b> [13] z-scores each term within its group before summing. <b>DARA</b> [14] weights term <i>k</i> by
+w<sub>k</sub> = min(5, √(π<sub>max</sub>/π<sub>k</sub>)), π<sub>k</sub> the share of groups in which term <i>k</i> varies.
+The mix is normalised <b>once over the batch</b>. Dividing again by each group's spread afterwards cancelled DARA's weights
+exactly (w·z/w = z), so DARA silently equalled GDPO; found and fixed on 2026-12-14 (F6), with a self-check that now proves
+DARA keeps a rare term.</p></div>
+
+<h2>7.4 The advantage: compare with siblings, or with a prediction</h2>
+<div class="grid2">
+<figure style="margin:0"><img src="../../figures/m09-group-rl.svg" style="max-width:100%" alt="Group-relative advantage."><figcaption><b>Figure 7.5 · Group baseline</b> (M9).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m10-value-head.svg" style="max-width:100%" alt="Value head."><figcaption><b>Figure 7.6 · Value-head baseline</b> (M10).</figcaption></figure>
+</div>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>To know whether a draft was good, you need something to compare it with. <b>Option 1</b>: its 3 siblings (the group average).
+Cheap, but with only 4 drafts the average is shaky. <b>Option 2</b>: a tiny add-on to the writer, the <b>value head</b>, that
+learns to <i>predict</i> what score a draft will get. A draft that beats the prediction is good. The value head can also
+predict mid-report, which lets us judge each <b>sentence</b> separately and steer the writer while it writes (§7.6).</p></div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS · OBJECTIVES AND THE VALUE HEAD</div>
+<p><b>Group RL</b> (M9): advantage A<sub>i</sub> = r<sub>i</sub> − mean(r<sub>group</sub>) (optionally / std). The default loss
+is <b>DAPO</b> [12]: asymmetric clipping of the importance ratio (0.2 / 0.28, "clip-higher") and a loss averaged over tokens.
+Also implemented (<code>ALGOS</code>): GRPO [11] (clipped ratio, k3 KL penalty β = 0.04), Dr. GRPO, GSPO, CISPO, RLOO and SCST.
+Each step: B = 8 studies × G = 4 samples, two minibatch updates, gradient clipping at 1, LR 1e-5.</p>
+<p><b>Value head</b> (M10): reads layer 19 of 36 (detached, so it never changes the writer) and predicts each clinical term,
+trained with PAC's soft targets [15]: binary cross-entropy toward (β·v<sub>old</sub> + r)/(1 + β), β = 3, i.e. a quarter of the
+way per update. Trained on states at every sentence start and at the end, from this batch and the previous three; 10 warm-up
+steps use the group baseline; advantages normalised over the batch (REINFORCE++). Calibration is logged before each fit;
+<code>v_corr_end</code> must rise above 0.</p></div>
+
+<h2>7.5 Credit per sentence</h2>
+<div class="grid2">
+<figure style="margin:0"><img src="../../figures/m11-sentence-credit.svg" style="max-width:100%" alt="Sentence credit."><figcaption><b>Figure 7.7 · One advantage per sentence</b> (M11).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m23-gae.svg" style="max-width:100%" alt="GAE over sentences."><figcaption><b>Figure 7.8 · GAE with λ = 0.9</b> (M23).</figcaption></figure>
+</div>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>If a report has three correct sentences and one wrong one, punishing the whole report also punishes the three good
+sentences. Sentence credit marks each sentence on its own, like marking each answer on an exam instead of only the total.</p></div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS</div>
+<p><b>value_sentence</b>: GAE over sentence starts. Sentence <i>k</i>'s advantage is Σ<sub>j≥k</sub> λ<sup>j−k</sup> δ<sub>j</sub>,
+δ<sub>j</sub> the change in the value estimate across sentence <i>j</i> (the reward enters at the end). λ = 1 gives
+r − V(start of k); the default λ = 0.9 (PAC's) stops a right sentence before a wrong one from paying for it; λ = 1 is kept as
+<code>value_mc</code>. <b>align_sentence</b>: each sentence's best cosine match to any reference sentence, z-scored in its group,
+blended 50/50 with the report's advantage (SD-GRPO, FiR-rad). Sentence starts are tokens ending in ".", "!" or "?"
+(so "2.5 cm" also splits: a known limit).</p></div>
+
+<h2>7.6 Staying honest during training</h2>
+<div class="grid2">
+<figure style="margin:0"><img src="../../figures/m15-kl.svg" style="max-width:100%" alt="KL to SFT."><figcaption><b>Figure 7.9 · KL to the SFT model</b> (M15).</figcaption></figure>
+<figure style="margin:0"><img src="../../figures/m16-random-control.svg" style="max-width:100%" alt="Random control."><figcaption><b>Figure 7.10 · Random reward and validation</b> (M16).</figcaption></figure>
+</div>
+<ul>
+<li><b>KL leash</b> (M15): every run logs how far the RL writer's word probabilities have moved from SFT's (k1 estimate). A sudden rise with flat validation is the signature of <b>reward hacking</b>. The SFT model is the same network with the adapter off, so this costs no memory.</li>
+<li><b>Choose on validation</b> (M16): every <code>EVAL_EVERY=30</code> steps, the validation reward is measured and the best checkpoint is kept. The test set is used once.</li>
+<li><b>Monitoring</b> (E22): per step, the reward and each term, the guard, KL, entropy, words, advantage size, the share of abnormal studies drawn and kept, and cut-off reports.</li>
+</ul>
+
+<h2>7.7 Stage 7: thinking harder at test time</h2>
+<figure><img src="../../figures/m17-search.svg" style="max-width:88%" alt="Best-of-n and value-guided beam."><figcaption><b>Figure 7.11 · Best-of-n and value-guided beam search</b> (M17).</figcaption></figure>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>Instead of writing one report, write 8 and pick the best one, either the one the value head likes most or the one most
+like the others (consensus). Or grow the report one sentence at a time, trying 4 next sentences for each of the 2 best
+drafts so far and keeping the best 2. This is v1's "lookahead" idea, done in a way that can be measured fairly.</p></div>
+<div class="box expert"><div class="box-title">FOR RESEARCHERS</div>
+<p><code>search</code> and <code>value_beam</code> run after each value-head variant on the first <code>SEARCH_N=100</code> test
+studies, reporting tokens per study so beam and best-of-n compare at equal compute. Value-guided decoding for report
+generation is one of v2's two novelty claims (no prior report-generation paper found doing it; to be re-checked before
+submission). Risk: a poorly calibrated head picks confidently wrong reports; hence the calibration logs and the
+"does the value head read the image?" check (M25).</p></div>

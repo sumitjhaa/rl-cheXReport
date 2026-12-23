@@ -1,0 +1,166 @@
+
+<!-- ============================== PART A ============================== -->
+<section class="partpage"><div class="pn">PART A</div><div class="pt">The big picture</div>
+<p>What problem the project solves, what it builds, and the handful of ideas you need to follow the rest. No background is assumed.</p></section>
+
+<h1><span class="num">1</span>The problem: X-rays, reports, and why automate</h1>
+
+<h2>1.1 What a chest X-ray is</h2>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>A chest X-ray is a shadow picture of the chest. A small dose of X-rays passes through the body onto a detector.
+Dense things such as bone, the heart and fluid block more of the rays and show up <b>white</b>; air lets the rays
+through and shows up <b>black</b>. Healthy lungs are full of air, so they look dark. When something fills them (fluid,
+infection, a tumour) it casts a white shadow where there should be darkness.</p>
+<p>Usually two pictures are taken in one visit: a <b>frontal</b> view (from the back or front) and a <b>lateral</b> view
+(from the side). One visit, with its pictures and its report, is called a <b>study</b>.</p></div>
+
+<figure class="half"><img src="../../figures/cxr-anatomy.svg" alt="A frontal chest X-ray diagram with the landmarks that reports mention.">
+<figcaption><b>Figure 1.1 · The landmarks a report talks about.</b> The heart's shadow (cardiac silhouette), the middle of the
+chest (mediastinum), the lungs, the dome-shaped muscle under them (hemidiaphragms), and the sharp lower corners where fluid
+collects first (costophrenic angles).</figcaption></figure>
+
+<h2>1.2 What a radiology report is</h2>
+<p>After looking at the images, a radiologist (a doctor trained to read medical images) writes a <b>report</b>. It has two main parts:</p>
+<ul>
+<li><b>Findings</b>: what is seen, described plainly. <i>"The heart is normal in size. The lungs are clear. No pleural effusion or pneumothorax."</i></li>
+<li><b>Impression</b>: the conclusion. <i>"No acute cardiopulmonary disease."</i></li>
+</ul>
+<p>This project writes the <b>findings</b> section, which is what most research in this area does, so results can be compared.</p>
+
+<h2>1.3 Why try to automate it</h2>
+<div class="grid2">
+<div class="box plain"><div class="box-title">THE NEED</div>
+<ul><li>Chest X-rays are the most common imaging test in the world.</li>
+<li>Many hospitals have too few radiologists; reports can take hours or days.</li>
+<li>A good first draft could save a radiologist time, and flag urgent cases sooner.</li></ul></div>
+<div class="box warn"><div class="box-title">THE DANGER</div>
+<ul><li>A fluent report can be <b>wrong</b>: it can miss a finding or invent one.</li>
+<li>A model can learn to write the <b>most common report</b> ("normal") for everyone and still look good on average.</li>
+<li>So the real challenge is not writing well, but writing <b>correctly</b>, and proving it.</li></ul></div>
+</div>
+
+<div class="box key"><div class="box-title">THE ONE THING TO REMEMBER</div>
+<p>Most chest X-rays in public datasets are normal. A computer that always writes "normal" is right most of the time and
+useless in practice. A large part of this project is about <b>detecting and preventing exactly that</b>, and about
+measuring reports by their medical content rather than their wording.</p></div>
+
+<h1><span class="num">2</span>The project in one page</h1>
+
+<h2>2.1 Where it comes from</h2>
+<p>The project started from a published design called <b>RL-ACRGNet</b> ("v1"): a report writer trained with
+reinforcement learning. A journal rejected the v1 paper. Its reviewers gave twelve reasons (C1–C12 in
+<code>docs/OBJECTIVE.md</code>). The main ones:</p>
+<ul>
+<li>it was graded with the same word-matching scores it was trained to raise, so its test proved little;</li>
+<li>it reported no medical (clinical) accuracy, no confidence intervals and no cost;</li>
+<li>its parts (an ImageNet image network, two LSTM text networks, an untrained "critic") were old;</li>
+<li>it compared itself only with methods from 2023 or earlier.</li>
+</ul>
+<p><b>CheXReport v2</b> ("v2") rebuilds the system with methods from 2025–26 and answers every one of those points.</p>
+
+<figure class="wide"><svg viewBox="0 0 720 300" font-family="Helvetica, Arial, sans-serif">
+<rect x="0" y="0" width="720" height="300" fill="white"/>
+<text x="180" y="22" text-anchor="middle" font-size="14" font-weight="bold" fill="#b91c1c">v1 (rejected)</text>
+<text x="540" y="22" text-anchor="middle" font-size="14" font-weight="bold" fill="#15803d">v2 (this project)</text>
+<line x1="360" y1="10" x2="360" y2="290" stroke="#e5e7eb" stroke-width="2"/>
+<g font-size="11" fill="#374151">
+<text x="20" y="56" font-weight="bold" fill="#111827">Eyes</text><text x="90" y="56">ImageNet CNN, one summary vector</text>
+<text x="380" y="56" font-weight="bold" fill="#111827">Eyes</text><text x="450" y="56">RAD-DINO (chest X-rays), 288 patches</text>
+<text x="20" y="96" font-weight="bold" fill="#111827">Writer</text><text x="90" y="96">two LSTM networks (2015-era)</text>
+<text x="380" y="96" font-weight="bold" fill="#111827">Writer</text><text x="450" y="96">Qwen3 0.6B language model + LoRA adapters</text>
+<text x="20" y="136" font-weight="bold" fill="#111827">Reward</text><text x="90" y="136">BLEU / METEOR / ROUGE (word overlap)</text>
+<text x="380" y="136" font-weight="bold" fill="#111827">Reward</text><text x="450" y="136">clinical: CheXbert, RadGraph, meaning</text>
+<text x="20" y="176" font-weight="bold" fill="#111827">Critic</text><text x="90" y="176">a separate, never-validated network</text>
+<text x="380" y="176" font-weight="bold" fill="#111827">Critic</text><text x="450" y="176">group mean, or a value head on the writer</text>
+<text x="20" y="216" font-weight="bold" fill="#111827">Grading</text><text x="90" y="216">the same scores it was trained on</text>
+<text x="380" y="216" font-weight="bold" fill="#111827">Grading</text><text x="450" y="216">clinical scores, floors, CIs, seeds</text>
+<text x="20" y="256" font-weight="bold" fill="#111827">Rivals</text><text x="90" y="256">up to 2023</text>
+<text x="380" y="256" font-weight="bold" fill="#111827">Rivals</text><text x="450" y="256">R2GenCMN, MedGemma, CheXagent, 2024–26</text>
+</g>
+<g fill="#b91c1c" font-size="16"><text x="345" y="57">✕</text><text x="345" y="97">✕</text><text x="345" y="137">✕</text><text x="345" y="177">✕</text><text x="345" y="217">✕</text><text x="345" y="257">✕</text></g>
+<g fill="#15803d" font-size="16"><text x="700" y="57">✓</text><text x="700" y="97">✓</text><text x="700" y="137">✓</text><text x="700" y="177">✓</text><text x="700" y="217">✓</text><text x="700" y="257">✓</text></g>
+</svg><figcaption><b>Figure 2.1 · v1 against v2, part by part.</b> Every part of v1 the reviewers criticised is replaced in v2
+by a current method, and every claim gets a control (Chapter 9).</figcaption></figure>
+
+<h2>2.2 What v2 does, in one paragraph</h2>
+<div class="box plain"><div class="box-title">IN PLAIN WORDS</div>
+<p>Think of training a junior doctor. First they study: they read thousands of past X-rays with the reports senior
+doctors wrote, and learn to copy that style (this is <b>supervised fine-tuning</b>). Then they practise: for each X-ray
+they write several draft reports, a grader marks each draft on its <b>medical</b> correctness, and they learn to
+write more like their best drafts and less like their worst (this is <b>reinforcement learning</b>). Finally they sit
+an exam on X-rays they have never seen, graded by several independent examiners (<b>evaluation</b>). v2 is this, done by
+a computer, with 17 different ways of practising compared side by side to find out which ones really help.</p></div>
+
+<figure class="wide"><svg viewBox="0 0 720 210" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="aA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#374151"/></marker></defs>
+<g>
+<rect x="10" y="30" width="210" height="130" rx="10" fill="#eff6ff" stroke="#1d4ed8"/>
+<text x="115" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#1d4ed8">1 · Study</text>
+<text x="115" y="74" text-anchor="middle" font-size="10" fill="#374151">read past X-rays with their</text>
+<text x="115" y="88" text-anchor="middle" font-size="10" fill="#374151">real reports; learn to copy</text>
+<rect x="45" y="100" width="140" height="44" rx="4" fill="white" stroke="#93c5fd"/>
+<text x="115" y="118" text-anchor="middle" font-size="9.5" fill="#1f2937">supervised fine-tuning</text>
+<text x="115" y="132" text-anchor="middle" font-size="9.5" fill="#6b7280">(SFT): 2,069 studies</text>
+<line x1="222" y1="95" x2="252" y2="95" stroke="#374151" stroke-width="2" marker-end="url(#aA)"/>
+<rect x="255" y="30" width="210" height="130" rx="10" fill="#f0fdf4" stroke="#15803d"/>
+<text x="360" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#15803d">2 · Practise</text>
+<text x="360" y="74" text-anchor="middle" font-size="10" fill="#374151">write 4 drafts, a grader marks</text>
+<text x="360" y="88" text-anchor="middle" font-size="10" fill="#374151">them; prefer the better drafts</text>
+<rect x="290" y="100" width="140" height="44" rx="4" fill="white" stroke="#86efac"/>
+<text x="360" y="118" text-anchor="middle" font-size="9.5" fill="#1f2937">reinforcement learning</text>
+<text x="360" y="132" text-anchor="middle" font-size="9.5" fill="#6b7280">(RL): 150 steps, 17 variants</text>
+<line x1="467" y1="95" x2="497" y2="95" stroke="#374151" stroke-width="2" marker-end="url(#aA)"/>
+<rect x="500" y="30" width="210" height="130" rx="10" fill="#f5f3ff" stroke="#6d28d9"/>
+<text x="605" y="54" text-anchor="middle" font-size="13" font-weight="bold" fill="#6d28d9">3 · Exam</text>
+<text x="605" y="74" text-anchor="middle" font-size="10" fill="#374151">unseen X-rays, many examiners,</text>
+<text x="605" y="88" text-anchor="middle" font-size="10" fill="#374151">compared with simple baselines</text>
+<rect x="535" y="100" width="140" height="44" rx="4" fill="white" stroke="#c4b5fd"/>
+<text x="605" y="118" text-anchor="middle" font-size="9.5" fill="#1f2937">evaluation: 590 test</text>
+<text x="605" y="132" text-anchor="middle" font-size="9.5" fill="#6b7280">studies, used once</text>
+</g>
+<text x="360" y="192" text-anchor="middle" font-size="10.5" fill="#374151">The numbers are IU X-Ray's (Chapter 5). The test studies are never used for training or for choosing settings.</text>
+</svg><figcaption><b>Figure 2.2 · The project as training a junior doctor.</b> Study (SFT), practise with a grader (RL), sit an exam (evaluation).</figcaption></figure>
+
+<h2>2.3 The project at a glance</h2>
+<div class="kpi">
+<div><b>17</b><span>RL variants compared, each changing one thing</span></div>
+<div><b>3</b><span>seeds per variant on IU X-Ray (0, 1, 2)</span></div>
+<div><b>3</b><span>datasets so far: IU X-Ray, FORA, CheXpert Plus</span></div>
+<div><b>0.6 B</b><span>parameters in the writer: fits one free GPU</span></div>
+<div><b>79</b><span>listed enhancements (31 must, 21 should, 27 could)</span></div>
+<div><b>32</b><span>methods documented (M0–M31), 12 failures (F1–F12)</span></div>
+<div><b>44</b><span>logged experiments (X01–X44)</span></div>
+<div><b>68</b><span>automated tests run before every change</span></div>
+</div>
+
+<h2>2.4 What counts as "done"</h2>
+<p>From <code>docs/OBJECTIVE.md</code> §1, the project is done when:</p>
+<ol>
+<li>every reviewer concern (C1–C12) is answered by a table, a figure or a section;</li>
+<li>v2 and v1 are compared on the same data split with clinical metrics, 95% confidence intervals and several seeds, and the result is reported whichever way it goes;</li>
+<li>the comparison table includes the 2024–26 methods the reviewers named, plus cheap rivals;</li>
+<li>the planned sequence of runs (the "run ladder") is complete;</li>
+<li>every "must" enhancement is done.</li>
+</ol>
+
+<h1><span class="num">3</span>The ideas you need, in plain words</h1>
+<p>Ten ideas carry the whole project. Each has a picture to keep in mind. The glossary (Part H) has many more.</p>
+
+<table>
+<tr><th style="width:18%">Idea</th><th style="width:47%">What it is</th><th>Picture to keep in mind</th></tr>
+<tr><td><b>Machine learning</b></td><td>Instead of writing rules by hand, show a computer many examples with answers and let it adjust itself until its answers match.</td><td>Learning to cook by tasting, not by reading a recipe.</td></tr>
+<tr><td><b>Neural network</b></td><td>A large function made of millions of adjustable numbers (<i>parameters</i> or <i>weights</i>). Training changes those numbers a tiny bit at a time to reduce mistakes.</td><td>A mixing desk with millions of knobs, turned slowly until the sound is right.</td></tr>
+<tr><td><b>Training, validation, test</b></td><td>Three separate piles of data. Learn from the first, choose settings with the second, and measure once, at the end, on the third.</td><td>Homework, mock exam, final exam. Seeing the final exam early ruins it.</td></tr>
+<tr><td><b>Language model</b></td><td>A network that predicts the next word of a text, again and again. Large ones write fluent paragraphs. Ours is small (0.6 billion parameters).</td><td>A very well-read autocomplete.</td></tr>
+<tr><td><b>Image encoder</b></td><td>A network that turns a picture into a list of numbers describing what is in it. Ours (RAD-DINO) was trained only on chest X-rays.</td><td>An eye that turns a picture into a description in numbers.</td></tr>
+<tr><td><b>Supervised fine-tuning (SFT)</b></td><td>Training a model to copy correct answers, word by word.</td><td>Copying the radiologist's report until you can write like them.</td></tr>
+<tr><td><b>Reinforcement learning (RL)</b></td><td>Learning by trial and error from a score (the <i>reward</i>), not from a correct answer to copy.</td><td>Practising free throws: nobody moves your arm, you just see whether the ball went in.</td></tr>
+<tr><td><b>Reward</b></td><td>The score the grader gives each attempt. In v2 it measures medical agreement with the radiologist's report.</td><td>The examiner's mark on each draft.</td></tr>
+<tr><td><b>Baseline / floor</b></td><td>A deliberately simple method that any real method must beat, such as "always write the most common report".</td><td>The score for answering "C" to every multiple-choice question.</td></tr>
+<tr><td><b>Seed</b></td><td>The starting number for the computer's random choices. Running with several seeds shows how much a result is luck.</td><td>Re-running a race on different days to see who is really faster.</td></tr>
+</table>
+
+<div class="box plain"><div class="box-title">WHY "SMALL"?</div>
+<p>The writer has 0.6 billion parameters. Famous chatbots have hundreds of billions. A small model can be trained on one
+free graphics card (a Kaggle T4 with 15 GB of memory), costs almost nothing, and could run inside a hospital without
+sending patient data anywhere. Part of the research question is whether reinforcement learning still helps a model this small.</p></div>
