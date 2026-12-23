@@ -24,7 +24,6 @@ h2, table { break-inside: avoid; }
 <li>On IU X-Ray every variant writes only 2–41 distinct reports for 590 test studies. Most score close to the "always write the most common report" floor (CheXbert-F1-micro-14 0.540).</li>
 <li>Seed-to-seed spread (up to ~0.04) is as large as most gaps between variants, so more seeds are needed before ranking variants.</li>
 <li>On the IITGN cluster, the FORA canary (2,000 studies per split) is done. There the method learns clearly more: the best variants reach 0.455 against a floor of 0.362. CheXpert Plus finishes today, about 12:30.</li>
-<li>I need your decisions on six points (section 6) to plan the full runs and MIMIC-CXR.</li>
 </ul>
 
 <h2>2. Pipeline and process</h2>
@@ -70,19 +69,10 @@ h2, table { break-inside: avoid; }
 <tr><td>IU X-Ray table with 3 seeds</td><td>after seed 2</td><td>~Dec 24–26</td></tr>
 <tr><td>CheXpert Plus canary</td><td>12 / 17</td><td>today ~12:30</td></tr>
 <tr><td>10 seeds for the final two rows, sensitivity sweeps</td><td>needs the choice of rows</td><td>~1–2 days of compute after it (~17 V100-hours)</td></tr>
-<tr><td>Full FORA and CheXpert Plus runs</td><td>needs the scale decision</td><td>after our discussion</td></tr>
+<tr><td>Full FORA and CheXpert Plus runs</td><td>needs the scale decision</td><td>once I set the scale from the canaries</td></tr>
 <tr><td>MIMIC-CXR</td><td>needs PhysioNet access</td><td>January 2027 at the earliest; ~63 V100-hours (minimum plan) to ~150 (full)</td></tr>
 </table>
 <p class="note">All times are estimates until the run named has finished.</p>
 
-<h2>6. Decisions I need from you</h2>
-<ol>
-<li>Is starting all seeds from one saved SFT the right choice (the seeds then measure RL's spread, not SFT's)?</li>
-<li>Which two variants get 10 seeds?</li>
-<li>The full scale for FORA and CheXpert Plus: number of studies, the RL subset, the test sets.</li>
-<li>Could you be my PhysioNet reference for MIMIC-CXR? Does the lab already have MIMIC at IITGN, and may I store it on the cluster?</li>
-<li>The target journal.</li>
-<li>The external test: ReXrank or CheXpert Plus.</li>
-</ol>
 <p>Sumit Jha</p>
 </body></html>
