@@ -9,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 META = {"provenance", "probe", "probe_ablation", "probe_test", "strata"}
+# history was rewritten 2026-12-23 (commit messages only); runs saved before it carry the old IDs
+NEW_ID = dict(l.split() for l in (ROOT / "scripts/commit_map.txt").read_text().splitlines())
 
 
 def score(r, k):
@@ -44,7 +46,7 @@ def main(out):
             data += " clean"
         sft = score(rows.get("sft"), "CheXbert-F1-micro-14")
         b = f"`{best}` {score(trained[best], 'CheXbert-F1-micro-14'):.3f}" if best else "–"
-        lines.append(f"| `{folder}` | {where} | {prov.get('started', '')[:16]} | {prov.get('commit') or cfg.get('GIT_COMMIT', '')} "
+        lines.append(f"| `{folder}` | {where} | {prov.get('started', '')[:16]} | {(lambda c: NEW_ID.get(c[:7], c))(prov.get('commit') or cfg.get('GIT_COMMIT', ''))} "
                      f"| {prov.get('run', '')} | {data} | {len(rows)} ({len(trained)}) | {'–' if sft is None else f'{sft:.3f}'} | {b} |")
     Path(out).write_text("\n".join(lines) + "\n")
     print("wrote", out, len(lines) - 6, "runs")

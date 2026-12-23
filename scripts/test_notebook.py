@@ -2,7 +2,7 @@
 
 The cells before "## Run everything" only define functions (and run the notebook's own self-checks), so the
 fixture executes them and the tests call the RL maths with hand-computed answers. Ported from the first engine's
-tests (git show a1e7c6a:smallrl/tests/test_rl_objectives.py), whose derivations are in git history.
+tests (git show 8b87097:smallrl/tests/test_rl_objectives.py), whose derivations are in git history.
 """
 import base64
 import itertools

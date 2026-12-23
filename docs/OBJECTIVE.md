@@ -133,7 +133,7 @@ Each enhancement is something to add or change in v2, with the papers behind it 
 | E27 | Weight each token by how much it depends on the image | rewards seeing over wording | 2604.01840, 2602.11455, 2612.11646, 2601.07408 | new | C |
 | E28 | Weight clinically important tokens | boilerplate dilutes the signal | 2603.04022 | new | C |
 | E29 | Skip groups whose rewards are all equal (no signal); optionally refill them | wasted rollouts | DAPO, 2602.14338, 2612.14065 | skip exists: notebook `informative`, for every objective; refill not done | M |
-| E30 | Shrinkage baseline beside the group mean | lower variance at small G | 2511.03710 | dropped from the notebook 2026-12-15 (the simplified version is in commit a1e7c6a) | C |
+| E30 | Shrinkage baseline beside the group mean | lower variance at small G | 2511.03710 | dropped from the notebook 2026-12-15 (the simplified version is in commit 8b87097) | C |
 | E31 | When a whole group scores zero, a small DPO step toward the reference report | rare findings still teach | 2509.18600 | new | C |
 | E32 | KL penalty toward the supervised model | stops drift | standard; 2601.10201 | exists: notebook (k1 logged in every run; k3 penalty in GRPO) | M |
 | E33 | Simple rivals: rejection-sampling fine-tuning (RFT), DPO/KTO | C4, C5: RL must beat cheaper methods | 2610.25812, 2410.07025, 2612.00364 | RFT exists: notebook `train_rft` (variant `rft`); DPO/KTO new | S |
@@ -258,7 +258,7 @@ The searches were narrow: re-check before submission.
 - 2026-12-14: the review of the authors' notebook is not sent to them.
 - 2026-12-15: **one notebook.** "just make one ipynb file": the whole pipeline is `smallrl/chexreport_v2.ipynb`.
   The user then asked for only that file in `smallrl/`, so the old engine (C01–C19) was removed the same day; it
-  stays in git history (commit a1e7c6a).
+  stays in git history (commit 8b87097).
 - 2026-12-15: **folders by kind.** Documents in `docs/`, helpers in `scripts/` (Kaggle push and watch, the tests of the
   notebook's RL maths), small data files in `data/` (the split, the BibTeX). `smallrl/` holds only the notebook.
 

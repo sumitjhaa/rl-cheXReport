@@ -5299,7 +5299,7 @@ abstract only; no paper was read in full.
   - **What:** Shows that GRPO divides each reward by the spread inside its training instance before every update, so every sample gets one vote whatever its size. Made exact in the Almgren-Chriss execution model, where cost, gradient and variance are available in closed form.
   - **Result:** In a noise-free benchmark where one schedule model serves every order, the exact GRPO limit costs the desk 5.0% more than its optimum.
   - **Watch:** A finance setting, not report writing. The lesson is the per-group reward normalisation, which was the open point in the old `rewards.mix`.
-  - **Use:** Applied in commit a1e7c6a (the notebook's `mix`): batch-normalise, then skip the group-std division after a multi-term mix.
+  - **Use:** Applied in commit 8b87097 (the notebook's `mix`): batch-normalise, then skip the group-std division after a multi-term mix.
   - *Round 18: from the arXiv abstract on 2026-12-14; the paper was not read in full.*
 - `R705` · **[Gradient Eligibility Is Not Learning Utility](https://arxiv.org/abs/2612.09666)** · arXiv 2612.09666 (Dec 2026)
   - **What:** With group-relative advantages and binary rewards, only mixed groups carry a signal. Dynamic sampling then gives those queries more updates, so the task mix that trains the model drifts even when the data mix is fixed. Proposes "response demand", the median thinking length from a fixed probe model, to predict which queries persist.

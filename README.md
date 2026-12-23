@@ -53,7 +53,7 @@ METHOD_LOG and its maths in [METHODS.md](docs/METHODS.md). How to run it: WORKFL
 
 | No. | File | Job |
 |---|---|---|
-| C01–C19 | *(removed 2026-12-15)* | The first engine: `smallrl/smallrl.py`, the `smallrl/v2/` package, the Kaggle helpers, the T4 probes, the tests and the split file. The code was folded into C28; the watch script and the split came back as C30 and C32, and the tests as C31. Git history keeps the rest (last in commit a1e7c6a). The numbers are not reused |
+| C01–C19 | *(removed 2026-12-15)* | The first engine: `smallrl/smallrl.py`, the `smallrl/v2/` package, the Kaggle helpers, the T4 probes, the tests and the split file. The code was folded into C28; the watch script and the split came back as C30 and C32, and the tests as C31. Git history keeps the rest (last in commit 8b87097). The numbers are not reused |
 | **C20** | `reproduce/multifusionnet.py` | Paper 1 rebuilt (Keras) |
 | **C21** | `reproduce/cnn_o_elmnet.py` | Paper 2 rebuilt: frozen CNN features, ELM, ICA search |
 | **C22** | `reproduce/rl_acrgnet.py` | Paper 3 rebuilt; v2's baseline (ladder rung L0). With `SPLIT_JSON`, on v2's split, writing `external.json` for C28 to score (E51) |

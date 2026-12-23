@@ -100,7 +100,7 @@ because of it. Write the paper's implementation details, negative results and li
 
 ### X04 · 2026-12-08 · M0 spike: does the v1 pipeline run on a T4?
 - **Tried:** RAD-DINO features, then SFT and RL of a SmolLM2-360M writer, timed on a T4.
-- **Setup:** `smallrl/m0_spike.py` (in git at a1e7c6a), kernel `smallrl-m0-spike`.
+- **Setup:** `smallrl/m0_spike.py` (in git at 8b87097), kernel `smallrl-m0-spike`.
 - **Result:**
   - SFT ran in 35.9 s and the encoder in 85.4 s *(session)*.
   - RL sampling then hit a CUDA device-side assert ("probability tensor contains either inf, nan or element < 0").
@@ -163,7 +163,7 @@ because of it. Write the paper's implementation details, negative results and li
 
   For each, the probe recorded peak activations on text, after the image prefix, on a run of EOS tokens and on a
   padded batch.
-- **Setup:** `smallrl/fp16_probe.py` (git a1e7c6a), kernel `smallrl-probe-t4`.
+- **Setup:** `smallrl/fp16_probe.py` (git 8b87097), kernel `smallrl-probe-t4`.
 - **Result:**
   - **Qwen3-0.6B-Base in fp16:** peaks of 6,444 on text, 513–514 after the image prefix, 768–770 on EOS runs and 520
     on a padded batch. No inf or NaN, with or without fp16 reductions.
@@ -211,7 +211,7 @@ because of it. Write the paper's implementation details, negative results and li
   - **Scores** on 32 studies mean nothing: CheXbert micro-F1 is 0.70 for the RL writer, and 0.0 and 0.375 for the
     two floors.
 - **Verdict:** works, but the evaluation was unusable.
-- **Changed:** the bootstrap interval is computed for BLEU-4 alone (a1e7c6a).
+- **Changed:** the bootstrap interval is computed for BLEU-4 alone (8b87097).
 - **Evidence:** `runs/v1-canary/canary.json` and its log.
 
 ### X11 · 2026-12-14 · DARA was GDPO in disguise
@@ -224,7 +224,7 @@ because of it. Write the paper's implementation details, negative results and li
 - **Changed:**
   - The mix is normalised over the batch, with DARA's paper weights.
   - There is no group-std division after a mix of several terms.
-  - The check now tests the final advantages (a1e7c6a).
+  - The check now tests the final advantages (8b87097).
 - **Lesson:** a check must test the quantity the gradient sees, not an intermediate.
 
 ### X12 · 2026-12-14 to 2026-12-15 · Local smoke runs of the one notebook
@@ -246,11 +246,11 @@ unigram reward. They check that every code path runs, not that anything learns.
   - peft warned about several adapters (fixed by deleting `peft_config` after the merge);
   - `float(loss)` warned about gradients (fixed with `.item()`).
 - Smoke run #3 was not recorded.
-- **Evidence:** *(session)*; c7b1372, c4a91c3, f8f7d08.
+- **Evidence:** *(session)*; cc0d923, ff87755, 1106ac3.
 
 ### X13 · 2026-12-15 · Canary 1: every v2 row on a T4
 - **Setup:**
-  - Kernel `chexreport-v2-canary`, the one-notebook code of eb71773, before the research extensions.
+  - Kernel `chexreport-v2-canary`, the one-notebook code of c44ef26, before the research extensions.
   - 64 studies per split, 1 SFT epoch and 4 RL steps at the full run's B = 8 and G = 4.
   - All 12 variants of the table then, plus SFT, the teacher, two floors and the template.
 - **Result:**
@@ -267,7 +267,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:**
   - Cost: 1.5 h per variant, so about 28 GPU-hours per seed of the 17 default variants. That is three 12-h sessions
     with `RESUME_FROM`, not the "about 8 h" first estimated.
-  - The facts cell was updated (ffab5f1).
+  - The facts cell was updated (9caef4e).
 - **Evidence:** `runs/canary/` (`v2/results.json`, log); report [2026-12-14-canary1.md](reports/2026-12-14-canary1.md).
 
 ### X14 · 2026-12-15 · The literature checked against the code
@@ -281,7 +281,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Changed:**
   - **Added** E67–E77: strata, seeing by route, the value head's image AUC, the metric check on perturbed
     references, loops and hedges, Kendall τ, best-of-k, λ 0.9 (with `value_mc` at λ 1), label dropout, continued
-    SFT and the analysis plan (c4a91c3).
+    SFT and the analysis plan (ff87755).
   - **Deferred, with reasons:**
     - RaTEScore (a new dependency);
     - the planted-marker audit (needs the full run's outputs);
@@ -289,12 +289,12 @@ unigram reward. They check that every code path runs, not that anything learns.
     - 14 smaller items.
   - **Rejected:** DAPO's overlong filtering. Here a cut-off report is usually a repetition loop, which the guard
     must still penalise.
-  - **Recorded:** the cards to read in full before submission, and three gaps (LITERATURE §B, 007e2e1).
-- **Evidence:** c4a91c3; METHOD_LOG M19–M29.
+  - **Recorded:** the cards to read in full before submission, and three gaps (LITERATURE §B, e2ba58e).
+- **Evidence:** ff87755; METHOD_LOG M19–M29.
 
 ### X15 · 2026-12-15 · Canary 2: the research-extension variants
 - **Setup:**
-  - Kernel `chexreport-v2-canary2`, code of c7b1372, sizes as in canary 1.
+  - Kernel `chexreport-v2-canary2`, code of cc0d923, sizes as in canary 1.
   - Rows `dapo`, `value`, `privileged`, `g2`, `vcrl` and `abnormal`, plus the floors, the template and SFT.
 - **Result:**
   - **Time and memory:** 32 min in all, no traceback; 2.6–2.8 min per RL row; peak 4.73–4.77 GB.
@@ -311,17 +311,17 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Verdict:** works for the mechanics; failed for E3 at 64 studies.
 - **Changed:**
   - The probe is trained both ways, and the writer gets the one with the higher validation AUROC.
-  - The analysis plan records the amendment, dated before the full run (f8f7d08).
+  - The analysis plan records the amendment, dated before the full run (1106ac3).
 - **Evidence:** `runs/canary2/` (`v2/results.json`, log); report [2026-12-15-canary2.md](reports/2026-12-15-canary2.md).
 
 ### X16 · 2026-12-15 · Canary 3: the methods from the literature check
 - **Setup:**
-  - Kernel `chexreport-v2-canary3`, code of c4a91c3, sizes as in canary 1.
+  - Kernel `chexreport-v2-canary3`, code of ff87755, sizes as in canary 1.
   - Rows `dapo`, `value_sentence`, `value_mc`, `sft_more`, `labeldrop` and `distill`, plus the floors, the
     template, SFT and the teacher.
 - **Result:**
   - **Mechanics:** 46 min in all, no traceback; the only warnings were library deprecation notices.
-    - The provenance record holds commit c4a91c3, the Tesla T4, Python 3.13.16, torch 2.11.0, transformers 4.57.6,
+    - The provenance record holds commit ff87755, the Tesla T4, Python 3.13.16, torch 2.11.0, transformers 4.57.6,
       peft 0.18.1, f1chexbert 0.0.2 and radgraph 0.1.18.
     - All 16 LaTeX tables and `rl_curves.pdf` were written.
   - **Cost:**
@@ -409,7 +409,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 ### X19 · 2026-12-15 · Full run, seed 0, session 1 of 3
 - **Tried:** the full run: all of IU-Xray on the R2Gen split, the 17 default variants, seed 0.
 - **Setup:**
-  - Kernel `chexreport-v2-full`, code of 8fc5332, `RUN=full`. SFT runs up to 8 epochs (patience 2) and the
+  - Kernel `chexreport-v2-full`, code of 09ea8e4, `RUN=full`. SFT runs up to 8 epochs (patience 2) and the
     teacher's SFT 4. Each variant gets 150 RL steps at B = 8 and G = 4, with validation every 30 steps.
   - A variant starts only if it can end before 11.5 h. Sessions 2 and 3 continue with `RESUME_FROM`.
 - **Result:**
@@ -465,7 +465,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 ### X21 · 2026-12-15 · v1 reproduced on v2's split (E51)
 - **Tried:** v1 (our re-implementation, X01) on the R2Gen split with findings only, so that v2 and v1 share a
   split (Done-means criterion 2).
-- **Setup:** kernel `rl-acrgnet-r2gen`, code of 08dd189, `SPLIT_JSON` from `data/iu_r2gen_split.json`. It runs on a
+- **Setup:** kernel `rl-acrgnet-r2gen`, code of 3de57cb, `SPLIT_JSON` from `data/iu_r2gen_split.json`. It runs on a
   T4 beside the full run's first session: Kaggle ran both at once.
 - **Result:** 83 minutes on the T4, 2,955 studies (2,069 / 296 / 590). The script's own scorer, on the 590 test
   studies:
@@ -484,10 +484,10 @@ unigram reward. They check that every code path runs, not that anything learns.
 
 ### X22 · 2026-12-15 · Released baselines, attempt 1: both failed
 - **Tried:** R2Gen and R2GenCMN from the authors' code and released IU X-Ray models on v2's test split (E51,
-  `reproduce/baselines.py` at 1dd244e).
+  `reproduce/baselines.py` at 9a0d6d6).
 - **Setup:** kernel `baselines-r2gen`, on a CPU session (`GPU=0`). Kaggle runs two GPU sessions at once, and the full
   run (X19) and v1 (X21) held both. The first push printed "Maximum batch GPU session count of 2 reached" but exited
-  0, so `kaggle_push` reported a push that never happened (fixed in f7c80c1).
+  0, so `kaggle_push` reported a push that never happened (fixed in 9424edd).
 - **Result:**
   - R2Gen passed their parser, tokenizer, data loader and checkpoint (read by torch's safe loader). It then stopped in
     beam search: `AssertionError: Torch not compiled with CUDA enabled` at `it.cuda()`
@@ -495,7 +495,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   - R2GenCMN: `StopIteration`. Its checkpoint is a torch zip, which the wrapper took for an archive with a .pth inside.
   - The clones and checkpoints were saved as the kernel's output: 1.5 GB to download.
 - **Verdict:** failed, through the wrapper and a GPU-only code path, not the models.
-- **Changed:** 953c452.
+- **Changed:** 302d31f.
   - Without a GPU, `.cuda()` returns the tensor itself.
   - Only a zip that holds a .pth is unpacked.
   - Code and downloads go to a temporary folder.
@@ -504,7 +504,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   log among them, were deleted, since they held the third-party checkpoints.
 
 ### X23 · 2026-12-15 · Released baselines, attempt 2, on a CPU
-- **Tried:** X22 again with its fixes: `ONLY=r2gen,r2gencmn GPU=0`, code of 953c452.
+- **Tried:** X22 again with its fixes: `ONLY=r2gen,r2gencmn GPU=0`, code of 302d31f.
 - **Result:**
   - R2Gen wrote its 590 reports in 88 min (`r2gen ok: 590 reports`) and `external_r2gen.json`: all 590 test studies,
     21 distinct reports, 28.9 words on average.
@@ -514,7 +514,7 @@ unigram reward. They check that every code path runs, not that anything learns.
     12 h (the probe of X33; seen once). So session 2 started without R2Gen.
 - **Verdict:** R2Gen works on a CPU. R2GenCMN: slow or stuck, not known, since the runner printed nothing per batch
   (X34: slow, about 37 times R2Gen's time per batch).
-- **Changed:** 5ac8e28. The runner prints its progress after each batch, `LIMIT` reaches the R2Gen models, and the
+- **Changed:** a85ead5. The runner prints its progress after each batch, `LIMIT` reaches the R2Gen models, and the
   watcher stops on `CANCEL_ACKNOWLEDGED`. X34 runs R2Gen again alone and times R2GenCMN on 16 studies.
 - **Evidence:** `runs/baselines-r2gen/`: the log and the reports (the annotation file, which holds the dataset's
   reports, stays local), kernel `baselines-r2gen` version 2.
@@ -525,16 +525,16 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Why a canary:** the full test set needs a GPU for an estimated 1–2 hours (not measured). This week's quota is
   kept for the full run's second session, so the full CheXagent run waits for the refresh on 2026-12-19.
 - **Result:**
-  - Attempt 1 (953c452, transformers 4.46.3): stopped while loading, at CheXagent's own
+  - Attempt 1 (302d31f, transformers 4.46.3): stopped while loading, at CheXagent's own
     `assert transformers.__version__ == "4.40.0"` (`modeling_visual.py` line 25, `modeling_chexagent.py` line 52).
     The earlier look at its code had read its imports, not its module-level asserts.
-  - Attempt 2 (14221a1, the authors' versions in a Python 3.10 virtual environment): ran. Three sensible reports of
+  - Attempt 2 (116766c, the authors' versions in a Python 3.10 virtual environment): ran. Three sensible reports of
     24–39 words, in its structured format, for example "[Breathing: Lungs] The lungs are clear. [Breathing:
     Pleura] There is no pleural effusion or pneumothorax. [Cardiac: Heart Size] The heart size is normal.
     [Everything else: Mediastinal] \*\*Calcified mediastinal lymph nodes are noted.\*\*" `status.json`: "partial: 3
     of 590 test studies, so no external file", as designed.
 - **Verdict:** works. The full test set runs on a GPU (WORKFLOW).
-- **Changed:** 14221a1, the environment; the pinned set resolves for Linux on Python 3.10 (`uv pip compile`, run
+- **Changed:** 116766c, the environment; the pinned set resolves for Linux on Python 3.10 (`uv pip compile`, run
   locally). Then the bracketed section labels and markdown bold are removed before scoring
   (`plain_text`), so the format does not cost it BLEU; the sentences are kept as written.
 - **Evidence:** `runs/baselines-chexagent/canary-attempt2/`.
@@ -616,7 +616,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   - Cause, read in KerasHub 0.34.1's source: `CausalLM.generate` makes a bare prompt string a batch of one but
     leaves the image array as it is, so the preprocessor took the (2, 896, 896, 3) array as 2 prompts of one image
     each and padded each to `max_images_per_prompt` = 2. Fix: images `[None]`, prompt `[prompt]`, output `[0]`.
-  - Attempt 3 (version 3, dd695d6) ran: 22 minutes on the CPU (1,345 s), the first report at 639 s, then about
+  - Attempt 3 (version 3, c85ab58) ran: 22 minutes on the CPU (1,345 s), the first report at 639 s, then about
     6 minutes per study. `status.json`: "partial: 3 of 590 test studies, so no external file", as designed.
   - KerasHub returns the prompt with the answer. The answer follows `<start_of_turn>model`, and each generation
     stopped at `<end_of_turn>` (read in the printed text), so the runner's split is right.
@@ -628,7 +628,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Verdict:** works. The full test set runs on a T4 after the quota refresh; no GPU canary this week, since
   20.39 GPU-hours were left at 09:35 UTC and sessions 1 and 2 need about 20 of them.
 - **Changed:**
-  - `kaggle_push.py MODEL_FROM=` (e3d2a82); the runner's batched input (dd695d6).
+  - `kaggle_push.py MODEL_FROM=` (38112bc); the runner's batched input (c85ab58).
   - After attempt 3: `plain_text` scores only the findings section, without its label, and keeps an impression
     alone rather than an empty report. The whole text stays in `medgemma_reports.json`. Test:
     `test_medgemma_text_keeps_the_findings_section_only`.
@@ -641,8 +641,8 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Tried:** the check owed in TODO §4: did the `check` workflow run after the pushes to GitHub?
 - **Setup:** `gh run list` and `gh run view --log-failed`, 2026-12-15 10:00 UTC.
 - **Result:**
-  - It ran on both pushes to `main` that day (dd695d6 at 08:37 UTC, 9de3efa at 08:42 UTC) and failed both times in
-    its first step: `actions/checkout@v4` answered "couldn't find remote ref 9de3efa13f9…", so no test ran.
+  - It ran on both pushes to `main` that day (c85ab58 at 08:37 UTC, f9258e7 at 08:42 UTC) and failed both times in
+    its first step: `actions/checkout@v4` answered "couldn't find remote ref f9258e749e3…", so no test ran.
   - Cause: the repository uses SHA-256 object IDs (`git rev-parse --show-object-format`). The checkout action
     starts a SHA-1 repository, where a 64-character commit ID is not an object ID. Reproduced locally: a SHA-1
     `git init` then `git fetch --depth 1 origin <commit>` fails with the same message, and the same fetch into
@@ -721,7 +721,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   scratch files and were not kept.
 
 ### X32 · 2026-12-15 · The workflow's first run past the checkout
-- **Tried:** the push of 1cb0c48 to `main` (X29's fix in it) and the `check` workflow it started.
+- **Tried:** the push of ab4115d to `main` (X29's fix in it) and the `check` workflow it started.
 - **Setup:** run 49518011864 on GitHub; then a local venv with the workflow's exact install list.
 - **Result:**
   - The SHA-256 checkout step passed (X29 confirmed), then `./gate.sh` failed: ruff passed and 2 of 66 tests failed
@@ -736,9 +736,9 @@ unigram reward. They check that every code path runs, not that anything learns.
 ### X33 · 2026-12-16 · Full run, seed 0, session 2 of 3
 - **Tried:** the 12 variants session 1 did not reach (X19), and the other methods' reports as `ext_` rows (E51).
 - **Setup:**
-  - Kernel `chexreport-v2-full-part2`, code of 70874c9, `RUN=full`, pushed at 00:51 UTC with
+  - Kernel `chexreport-v2-full-part2`, code of b8f90ed, `RUN=full`, pushed at 00:51 UTC with
     `RESUME_FROM=chexreport-v2-full EXTERNAL_FROM=rl-acrgnet-r2gen,baselines-chexagent`. The notebook's code differs
-    from session 1's (8fc5332) only by additions: `EXTERNAL`, `HOURS` (11.5), `mounted()` and the saved `strata`.
+    from session 1's (09ea8e4) only by additions: `EXTERNAL`, `HOURS` (11.5), `mounted()` and the saved `strata`.
   - The probe before it (C40, a CPU minute): session 1's output is at `/kaggle/input/chexreport-v2-full/v2`, the
     older place, so X30's path alone would have failed; `mounted()` finds it. v1 and CheXagent are under
     `/kaggle/input/notebooks/sumitjha57/`. `baselines-r2gen` is at `/kaggle/input/baselines-r2gen` but holds X22's
@@ -768,7 +768,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 ### X34 · 2026-12-16 · Released baselines, attempt 3: R2Gen alone, R2GenCMN timed on 16 studies (CPU)
 - **Tried:** R2Gen again, alone, so that a finished version holds `external_r2gen.json` for session 3; and R2GenCMN
   on the first 16 test studies (one batch), timed by the runner's new progress lines (X23).
-- **Setup:** code of 5ac8e28, `GPU=0`: kernel `baselines-r2gen` version 3 with `ONLY=r2gen`, and the new kernel
+- **Setup:** code of a85ead5, `GPU=0`: kernel `baselines-r2gen` version 3 with `ONLY=r2gen`, and the new kernel
   `baselines-r2gencmn` with `ONLY=r2gencmn LIMIT=16`.
 - **Result:**
   - R2Gen: 590 reports in 71 min (about 116 s per batch of 16), the same 590 reports as X23 word for word.
@@ -816,7 +816,7 @@ unigram reward. They check that every code path runs, not that anything learns.
     28,965, no test split; 95% of studies have one image. CheXpert Plus (Findings studies): 48,148 studies, train
     48,086 and valid 62, no test split. Findings median 60 words (FORA), 54 (CheXpert Plus).
 - **Verdict:** both sets usable at 52 GB together; quota 87 of 200 GB.
-- **Changed:** `IncompleteRead` is now retried in place (0da3c28). The RAD-DINO feature cache (442 KB a study), not
+- **Changed:** `IncompleteRead` is now retried in place (437aeaf). The RAD-DINO feature cache (442 KB a study), not
   the images, is the space risk: FORA cached whole would be ~127 GB (PLAN §5).
 - **Evidence:** `docs/hpc/LOG.md` (2026-12-17, 12-18); cluster logs `~/setup_logs/dl_shrink_{fora,cxp}.log`.
 
@@ -940,7 +940,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   ones are dropped, a fresh session's rows are labelled `[folder]`, and files with other test studies or another order
   are refused (test added). Before merging: the test studies and their order, the 4 floor rows and the template row are
   identical to the last digit in sessions 2 and 3 (one scorer, one test set); the settings differ only in VARIANTS,
-  EXTERNAL, GIT_COMMIT, RESUME; the notebook is the same at both commits (70874c9, 2024387).
+  EXTERNAL, GIT_COMMIT, RESUME; the notebook is the same at both commits (b8f90ed, e77e7bd).
 - **Result:** `docs/reports/comparison.md` (`python scripts/comparison_table.py runs/full/v2/results.json
   runs/full-part2/v2/results.json runs/kaggle-full-part3/v2/results.json docs/reports/comparison.md`): 17 variants, 2
   SFT and 2 teacher rows, floors, 4 external rows, then the quoted rows. Every variant writes 2-25 distinct reports for
@@ -958,7 +958,7 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Why:** no GPU node of the IITGN cluster has responded since 2026-12-21 20:08 (`docs/hpc/LOG.md`); the user: run
   things on Kaggle separately. Neither account has run anything since 2026-12-16, so both have this week's quota
   (reset 2026-12-19). Seeds 1 and 2 still wait for the talk with Yogesh sir (TODO §2).
-- **Setup:** pushed 00:08-00:11 IST from commit 03d9e82, T4. `KAGGLE_API_TOKEN` may name a token file, so the first
+- **Setup:** pushed 00:08-00:11 IST from commit 6812713, T4. `KAGGLE_API_TOKEN` may name a token file, so the first
   account runs with `KAGGLE_USER=sumitjha57 KAGGLE_API_TOKEN=~/.kaggle/access_token2057` and no token in a command.
   1. `sumitjha57/chexreport-v2-full-part4`: `kaggle_push.py full chexreport-v2-full-part4
      RESUME_FROM=chexreport-v2-full-part2 VARIANTS=distill_only,privileged,g2,vcrl,abnormal`. Session 3's 5 variants
@@ -995,13 +995,13 @@ unigram reward. They check that every code path runs, not that anything learns.
 
 - **Why:** the user's go-ahead (2026-12-22): start seeds 1 and 2 now on Kaggle, both from session 1's SFT, without
   waiting for the talk with Yogesh sir (TODO §2). The cluster's GPUs are down (X42), so ROADMAP H3 moves here.
-- **Setup:** `sumitjha57/chexreport-v2-seeds-a`, pushed 00:16 IST from 546a554: `KAGGLE_USER=sumitjha57
+- **Setup:** `sumitjha57/chexreport-v2-seeds-a`, pushed 00:16 IST from f48df17: `KAGGLE_USER=sumitjha57
   KAGGLE_API_TOKEN=~/.kaggle/access_token2057 kaggle_push.py full chexreport-v2-seeds-a
   RESUME_FROM=chexreport-v2-full-part2 SEEDS=1,2`. RESUME copies session 2's output (its rows, session 1's SFT and
   teacher) into the new output, so every session of the chain keeps that one SFT, and the seeds measure RL's spread,
   not SFT's (X41). All 17 variants a seed in the default order, seed 1 first; ~7 a session within `HOURS=11.5`, so ~5
   sessions (~54 T4-hours), each resuming from the one before (-b, -c, ...). The notebook differs from session 2's
-  (70874c9) only in atomic file writes and table captions (6bd1427). Only the first account can run them: session 1's
+  (b8f90ed) only in atomic file writes and table captions (53b7446). Only the first account can run them: session 1's
   SFT is private to it, so its ~30 GPU-hours a week set the pace.
 - **Result:** seeds-a COMPLETE 10:05 IST (9.8 h; rows done at 9.77 h): seed 1's first 7 variants (dapo to ref); the
   time budget skipped the rest. SFT not retrained: the log goes from the probe straight to dapo, and its `sft` row
@@ -1010,7 +1010,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   align_sentence 0.540/0.540, ref 0.543/0.578. The same variant moves up to 0.039 between seeds, as much as most
   gaps between variants. Still 1 to 17 distinct reports of 590 (align_sentence_s1: 1, dapo_s1: 2). Report
   `docs/reports/2026-12-22-seeds-a.md`; `comparison.md` rebuilt (no session labels).
-  seeds-b pushed 10:09 IST from 309e3ce: `... full chexreport-v2-seeds-b RESUME_FROM=chexreport-v2-seeds-a SEEDS=1,2
+  seeds-b pushed 10:09 IST from 23513da: `... full chexreport-v2-seeds-b RESUME_FROM=chexreport-v2-seeds-a SEEDS=1,2
   EXTERNAL_FROM=baselines-r2gencmn HOURS=9`. HOURS=9: part4 (7.5 h) and seeds-a (9.8 h) leave ~12.6 h of the first
   account's ~30 this week; at seed 0's speeds (training minutes + ~13 min scoring a row) 9 h fits 6 variants
   (clipcov to distill_only), and 10 h no more. seeds-b COMPLETE 18:55 IST (8.7 h): seed 1's next 6 variants and
@@ -1024,7 +1024,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   RadGraph-F1-partial 0.359, 24 distinct reports. Report `docs/reports/2026-12-22-seeds-b.md`; `comparison.md`
   rebuilt from part4, seeds-b and `ext:` part3-ext. 13 of seed 1's 17 variants done; 21 left (privileged, g2, vcrl,
   abnormal, all of seed 2).
-  seeds-c pushed 18:59 IST from b65f788 (the notebook as in 309e3ce): `... full chexreport-v2-seeds-c
+  seeds-c pushed 18:59 IST from 9409cce (the notebook as in 23513da): `... full chexreport-v2-seeds-c
   RESUME_FROM=chexreport-v2-seeds-b SEEDS=1,2 HOURS=3.5`. ~3.8 h of the week's ~30 GPU-hours left; 3.5 h fits
   privileged and g2 (~2.5 h), and vcrl would not start. seeds-c COMPLETE ~21:15 IST (2.3 h): SFT not retrained
   (`sft` row 0.176), seeds-b's 46 rows unchanged. CheXbert-F1-micro-14, seed 1 / seed 0: privileged 0.540/0.540 (the
@@ -1036,7 +1036,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   this): seeds-c's output (`runs/kaggle-seeds-c/v2`, 2.6 GB: session 1's SFT, teacher, features, 48 rows) uploaded
   as the private dataset `sumitjhaa/chexreport-v2-seeds-c-out`. Kaggle unzips it at its top level, mounted at
   `/kaggle/input/datasets/sumitjhaa/chexreport-v2-seeds-c-out` (CPU probe `sumitjhaa/seeds-dataset-probe`, 1 min).
-  Pushed 01:45 IST from 43a0ce6, both with `KAGGLE_USER=sumitjhaa ... DATA_FROM=sumitjhaa/chexreport-v2-seeds-c-out
+  Pushed 01:45 IST from 4b83356, both with `KAGGLE_USER=sumitjhaa ... DATA_FROM=sumitjhaa/chexreport-v2-seeds-c-out
   RESUME=/kaggle/input/datasets/sumitjhaa/chexreport-v2-seeds-c-out`, side by side: `chexreport-v2-seeds-d
   SEEDS=1,2 VARIANTS=vcrl,abnormal,dapo,sum,dara,value,value_sentence` (seed 1's last 2, seed 2's first 5) and
   `chexreport-v2-seeds-e SEEDS=2 VARIANTS=align_sentence,ref,clipcov,random,rft,sft_more,distill` (7 of seed 2).
@@ -1050,7 +1050,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   skipped `value_sentence_s2`. Seed 1 complete (17 of 17); seed 2: 13 of 17, left value_sentence, distill_only,
   privileged, g2. Reports `docs/reports/2026-12-23-seeds-{d,e}.md`; `comparison.md` rebuilt from part4, seeds-d,
   seeds-e and `ext:` part3-ext.
-  seeds-f pushed 13:50 IST from efbb31d on the second account (~9 of its week's GPU-hours left after -d and -e):
+  seeds-f pushed 13:50 IST from 57cca93 on the second account (~9 of its week's GPU-hours left after -d and -e):
   `KAGGLE_USER=sumitjhaa ... full seeds-f RESUME_FROM=chexreport-v2-seeds-d SEEDS=2
   VARIANTS=value_sentence,distill_only,privileged,g2 HOURS=7.5` (kernel `sumitjhaa/seeds-f`: the short name is my
   slip, harmless). ~6 h at ~1.45 h a variant, ~2026-12-23 20:00; then seed 2 is complete.
@@ -1091,7 +1091,7 @@ unigram reward. They check that every code path runs, not that anything learns.
   interval": a scorer trap, so 65% of SFT's reports carry cardiomegaly. IU-Xray masks words as XXXX in 43% of its
   3,337 findings (12% of 15,466 sentences, `indiana_reports.csv` on the cluster); this sentence is in 65 reports
   (2%) yet SFT picks it for 59%: the decoder's single most likely opening. The notebook never cleaned XXXX.
-- **Change (5f8e45e):** `CLEAN_XXXX=1` drops sentences with XXXX from train and val reports (test references as
+- **Change (59b572f):** `CLEAN_XXXX=1` drops sentences with XXXX from train and val reports (test references as
   published, so scores stay comparable); E19 reward term `findings` (over the 13 findings: found / (found + missed
   + 0.5 invented): a miss costs twice an invention) and the variant `findings` (dapo with
   `rewards=setdist+findings+radgraph`; validation still on REWARDS); per-variant `rewards` option. Self-checks
@@ -1127,13 +1127,13 @@ unigram reward. They check that every code path runs, not that anything learns.
   step in every variant, so no group is ever silent and the all-equal-group fallbacks (OraPO, E29, E31) are dropped;
   entropy 1.28 -> 0.35-0.64 over 150 steps (dapo 0.42, vcrl 0.35, value 0.64), with 1-41 distinct test reports.
   Search of 2026 papers (LITERATURE Part 9): UCPO (R730) and positive-advantage collapse (R736, with NSR R177).
-- **Change (7d4da3c):** variants `ucpo` (E80, M34) and `nsr` (E81, M35), both vs `sum` (the best on abnormal
+- **Change (db8201c):** variants `ucpo` (E80, M34) and `nsr` (E81, M35), both vs `sum` (the best on abnormal
   studies, X43), plus `findings` (E19, M33, X45). The scorer now loads what the chosen variants' rewards need.
 - **Ladder:** (1) self-checks + gate 69 passed; (2) CPU smoke, `RUN=smoke VARIANTS=sum,ucpo,nsr` (all cells run
   with a no-jupyter runner): passed; nsr's advantage RMS 0.50 vs sum's 0.71, ucpo = sum as expected at G=2;
   (3) IU canary on a T4, `sumitjha57/chexreport-v2-canary-new` (`VARIANTS=sum,findings,ucpo,nsr HOURS=1.2`,
-  from 7d4da3c): trained nothing: with `HOURS=1.2` the time rule (no row may start that would end past HOURS,
-  1.5 h assumed before a row has run) skipped all four (~10 min of GPU used). Re-pushed with `HOURS=3` from ea281a1
+  from db8201c): trained nothing: with `HOURS=1.2` the time rule (no row may start that would end past HOURS,
+  1.5 h assumed before a row has run) skipped all four (~10 min of GPU used). Re-pushed with `HOURS=3` from b785ad5
   16:50: passed (0.51 h, exit 0; `runs/kaggle-canary-new/`): all four rows trained and scored with no error; the canary's
   test set is too small to rank them (every row ties the floor at 0.538). (4) IU full, 3 seeds, from session 1's SFT so the rows join `seeds-summary.md` (after the
   Kaggle reset 12-26); (5) the winners into FORA (X46's next run).
@@ -1150,13 +1150,13 @@ Bugs that have a run entry are not repeated here.
 | Log-ratios exponentiated before masking | review | overflow on padding | mask first; KL masked |
 | MPS cannot pool 37 → 12 | local run | crash on the Mac | pool on the CPU there |
 | Floors and seeing checks put large tensors on the GPU | review | memory | pool on the CPU; move batches to the device |
-| `int(uid)` in the random reward | review | breaks string uids (MIMIC-CXR) | crc32 of the uid (a1e7c6a) |
-| The download monitor ran `du -sb` on every `~/data/*/` each 10 s, so also on the new 300k-file `*_1024` folders it does not track | a converter stuck at its imports for 25 min (X37) | a day of metadata sweeps on the shared disk; slow imports for me and others | `du` only on tracked datasets (dd8a9f3) |
+| `int(uid)` in the random reward | review | breaks string uids (MIMIC-CXR) | crc32 of the uid (8b87097) |
+| The download monitor ran `du -sb` on every `~/data/*/` each 10 s, so also on the new 300k-file `*_1024` folders it does not track | a converter stuck at its imports for 25 min (X37) | a day of metadata sweeps on the shared disk; slow imports for me and others | `du` only on tracked datasets (b8b2fb2) |
 | `kaggle_push` inserted settings before `import os` | test | NameError on Kaggle | insert before the `RUN` line |
 | Seeds as strings in the row keys | review | rows never found again on resume | `map(int, ...)` |
-| SFT's seconds per report counted its checks | review | wrong cost table | timed before the checks (c4a91c3) |
-| The search table printed the deferral dict | smoke | unreadable table | excluded (c4a91c3) |
-| The guard's description did not match its code | review | wrong methods text | text fixed (c4a91c3) |
+| SFT's seconds per report counted its checks | review | wrong cost table | timed before the checks (ff87755) |
+| The search table printed the deferral dict | smoke | unreadable table | excluded (ff87755) |
+| The guard's description did not match its code | review | wrong methods text | text fixed (ff87755) |
 
 ## 4. Literature checks that changed the plan
 
@@ -1169,7 +1169,7 @@ Bugs that have a run entry are not repeated here.
   hence the attention probe.
 - **PiSSA rejected:** it changes the base weights, so turning the adapter off no longer gives the KL reference.
 - **A reading list given on 2026-12-14 had wrong arXiv IDs:** cite from the cards only (LITERATURE, Warnings).
-- **Mislabelled or unrelated cards:** R558, R622 and R623 (45aee4c). R269 and R292 were titled "CheXagent" but are
+- **Mislabelled or unrelated cards:** R558, R622 and R623 (59c01a9). R269 and R292 were titled "CheXagent" but are
   a report judge (Jev) and ReEvalMed (fixed 2026-12-15); the original CheXagent (arXiv 2401.12208) has no card.
 - **Novelty is unconfirmed.** No report-generation paper was found using value-guided decoding, but the search was
   narrow (§6).
@@ -1183,7 +1183,7 @@ Bugs that have a run entry are not repeated here.
 | SmolLM2-360M writer | 2026-12-09 | X04, X08 | facts cell |
 | RadGraph-XL | 2026-12-09 | X09 | – |
 | METEOR inside the bootstrap | 2026-12-14 | X10 | – |
-| A multi-file engine (`smallrl.py`, the `v2/` package) | 2026-12-15 | replaced by one notebook, as asked | git a1e7c6a |
+| A multi-file engine (`smallrl.py`, the `v2/` package) | 2026-12-15 | replaced by one notebook, as asked | git 8b87097 |
 | DAPO's overlong filtering; PiSSA | 2026-12-14/15 | X14, §4 | METHODS §12 |
 
 ## 6. Open checks before writing the results

@@ -720,7 +720,7 @@ Qwen3-0.6B      6,444  |###|                                         fits
 
 - **What:** the smallest candidate writer, to show RL working under 1B parameters.
 - **Why it was tried:** small enough for a T4, with a tokenizer shared with a larger teacher.
-- **How:** the M0 spike (`m0_spike.py`), then the T4 probe (`fp16_probe.py`); both in git at a1e7c6a.
+- **How:** the M0 spike (`m0_spike.py`), then the T4 probe (`fp16_probe.py`); both in git at 8b87097.
 - **Who, when, where:** SmolLM2 (Hugging Face); Kaggle T4s, 2026-12-08 and 2026-12-09.
 - **What happened:** NaN while sampling on a T4 (X04). After the image prefix its activations reached 83,047 in
   layers 30–31, above fp16's 65,504 (X08).
@@ -759,7 +759,7 @@ the canary: nearly all of its 476 minutes went here;  now only BLEU runs inside 
 - **Who, when, where:** the v1 canary `smallrl-v2-canary-dapo` on a T4, 2026-12-09 to 2026-12-14 (X10).
 - **What happened:** nearly all of the canary's 476 minutes went to evaluation: the bootstrap re-ran METEOR's Java
   process for each of the 1,000 resamples.
-- **Lesson:** never run a heavy scorer inside the bootstrap loop. Since a1e7c6a the bootstrap computes BLEU only.
+- **Lesson:** never run a heavy scorer inside the bootstrap loop. Since 8b87097 the bootstrap computes BLEU only.
 
 ### F6 · DARA as first coded · failed without an error, found 2026-12-14
 
@@ -776,7 +776,7 @@ fix: normalise the mix once over the batch; no division by the group's spread af
 - **Who, when, where:** DARA (R078, 2610.00574); found while writing METHODS §5.5, 2026-12-14.
 - **What happened:** dividing by the group's standard deviation after the mix cancelled the weights, so DARA equalled
   GDPO. The engine's check had tested the mix, not the advantages (X11).
-- **Lesson:** test the quantity the gradient sees. The mix is now normalised over the batch (a1e7c6a).
+- **Lesson:** test the quantity the gradient sees. The mix is now normalised over the batch (8b87097).
 
 ### F7 · Image embeddings started at N(0, 1) · failed (fp16 overflow)
 
