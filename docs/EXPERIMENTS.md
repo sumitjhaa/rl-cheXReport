@@ -1047,6 +1047,10 @@ unigram reward. They check that every code path runs, not that anything learns.
   skipped `value_sentence_s2`. Seed 1 complete (17 of 17); seed 2: 13 of 17, left value_sentence, distill_only,
   privileged, g2. Reports `docs/reports/2026-12-23-seeds-{d,e}.md`; `comparison.md` rebuilt from part4, seeds-d,
   seeds-e and `ext:` part3-ext.
+  seeds-f pushed 13:50 IST from efbb31d on the second account (~9 of its week's GPU-hours left after -d and -e):
+  `KAGGLE_USER=sumitjhaa ... full seeds-f RESUME_FROM=chexreport-v2-seeds-d SEEDS=2
+  VARIANTS=value_sentence,distill_only,privileged,g2 HOURS=7.5` (kernel `sumitjhaa/seeds-f`: the short name is my
+  slip, harmless). ~6 h at ~1.45 h a variant, ~2026-12-23 20:00; then seed 2 is complete.
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 
