@@ -1,16 +1,16 @@
 # IU X-Ray: seeds 0-2 per variant
 
-From `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-d/v2/results.json`, `runs/kaggle-seeds-e/v2/results.json`. All rows from session 1's SFT (the `sft` row is the same in every file). Test: 590 studies. CheXbert-F1-micro-14 is a corpus score, so only its spread over seeds is shown; the CIs are on the per-study CheXbert example F1, averaged over the variant's seeds, paired by study (10,000 resamples; * = the CI excludes 0). **Abnormal**: the same, on the 171 studies whose reference names any of the 12 pathologies, where a normal template scores 0: the headline, since it cannot be met by always writing a normal report.
+From `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-d/v2/results.json`, `runs/kaggle-seeds-e/v2/results.json`, `runs/kaggle-seeds-f/v2/results.json`. All rows from session 1's SFT (the `sft` row is the same in every file). Test: 590 studies. CheXbert-F1-micro-14 is a corpus score, so only its spread over seeds is shown; the CIs are on the per-study CheXbert example F1, averaged over the variant's seeds, paired by study (10,000 resamples; * = the CI excludes 0). **Abnormal**: the same, on the 171 studies whose reference names any of the 12 pathologies, where a normal template scores 0: the headline, since it cannot be met by always writing a normal report.
 
 Floors: always-normal CheXbert-F1-micro-14 0.540, example F1 0.538; SFT 0.176 / 0.161.
 
 | Variant | seeds | example F1, abnormal | abnormal vs dapo | F1-micro-5 | F1-micro-14 mean ± sd (min-max) | distinct reports | RadGraph | example F1 | vs floor | vs dapo | vs own control |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `sum` | 3 | 0.129 | +0.065 [+0.042, +0.091] * | 0.313 | 0.584 ± 0.005 (0.579-0.589) | 12/13/12 | 0.346 | 0.565 | +0.027 [+0.012, +0.043] * | +0.014 [+0.005, +0.023] * | – |
-| `value_sentence` | 2 | 0.120 | +0.056 [+0.036, +0.078] * | 0.311 | 0.582 ± 0.003 (0.579-0.584) | 9/17 | 0.347 | 0.563 | +0.026 [+0.011, +0.040] * | +0.012 [+0.005, +0.019] * | +0.007 [+0.003, +0.012] * (value) |
+| `value_sentence` | 3 | 0.119 | +0.055 [+0.035, +0.077] * | 0.312 | 0.581 ± 0.003 (0.579-0.584) | 9/17/14 | 0.346 | 0.563 | +0.025 [+0.010, +0.040] * | +0.011 [+0.004, +0.019] * | +0.007 [+0.002, +0.011] * (value) |
 | `rft` | 3 | 0.124 | +0.060 [+0.041, +0.081] * | 0.241 | 0.579 ± 0.003 (0.577-0.583) | 21/14/24 | 0.321 | 0.563 | +0.025 [+0.010, +0.040] * | +0.012 [+0.001, +0.022] * | – |
 | `abnormal` | 3 | 0.100 | +0.036 [+0.021, +0.052] * | 0.289 | 0.577 ± 0.005 (0.571-0.579) | 17/4/4 | 0.353 | 0.560 | +0.022 [+0.009, +0.034] * | +0.008 [+0.003, +0.014] * | – |
-| `g2` | 2 | 0.094 | +0.029 [+0.016, +0.045] * | 0.271 | 0.575 ± 0.009 (0.569-0.582) | 12/13 | 0.345 | 0.559 | +0.021 [+0.010, +0.033] * | +0.008 [+0.003, +0.013] * | – |
+| `g2` | 3 | 0.086 | +0.021 [+0.007, +0.036] * | 0.254 | 0.573 ± 0.007 (0.569-0.582) | 12/13/18 | 0.343 | 0.558 | +0.020 [+0.010, +0.030] * | +0.006 [+0.001, +0.011] * | – |
 | `value` | 3 | 0.086 | +0.022 [+0.010, +0.037] * | 0.209 | 0.570 ± 0.026 (0.540-0.590) | 7/12/13 | 0.352 | 0.556 | +0.018 [+0.008, +0.029] * | +0.005 [+0.000, +0.009] * | -0.009 [-0.014, -0.004] * (sum) |
 | `dara` | 3 | 0.063 | -0.001 [-0.013, +0.010] | 0.198 | 0.565 ± 0.016 (0.547-0.580) | 3/5/15 | 0.352 | 0.552 | +0.014 [+0.007, +0.022] * | +0.001 [-0.003, +0.005] | – |
 | `dapo` | 3 | 0.065 | – | 0.189 | 0.564 ± 0.020 (0.540-0.576) | 7/2/4 | 0.365 | 0.551 | +0.014 [+0.005, +0.023] * | – | – |
@@ -19,7 +19,7 @@ Floors: always-normal CheXbert-F1-micro-14 0.540, example F1 0.538; SFT 0.176 / 
 | `distill` | 3 | 0.040 | -0.025 [-0.057, +0.007] | 0.010 | 0.553 ± 0.007 (0.547-0.561) | 11/8/16 | 0.272 | 0.546 | +0.008 [+0.001, +0.016] * | -0.005 [-0.016, +0.005] | – |
 | `vcrl` | 3 | 0.021 | -0.043 [-0.064, -0.025] * | 0.085 | 0.551 ± 0.013 (0.540-0.566) | 2/2/5 | 0.354 | 0.543 | +0.006 [+0.002, +0.009] * | -0.008 [-0.015, -0.001] * | – |
 | `align_sentence` | 3 | 0.000 | -0.065 [-0.090, -0.041] * | 0.000 | 0.540 ± 0.000 (0.540-0.540) | 2/1/1 | 0.386 | 0.538 | +0.000 [+0.000, +0.000] | -0.014 [-0.023, -0.005] * | – |
-| `privileged` | 2 | 0.000 | -0.065 [-0.090, -0.041] * | 0.000 | 0.540 ± 0.000 (0.540-0.540) | 1/2 | 0.369 | 0.538 | +0.000 [+0.000, +0.000] | -0.014 [-0.023, -0.005] * | – |
+| `privileged` | 3 | 0.000 | -0.065 [-0.090, -0.041] * | 0.000 | 0.540 ± 0.000 (0.540-0.540) | 1/2/2 | 0.366 | 0.538 | +0.000 [+0.000, +0.000] | -0.014 [-0.023, -0.005] * | – |
 | `sft_more` | 3 | 0.064 | -0.000 [-0.031, +0.030] | 0.076 | 0.540 ± 0.036 (0.500-0.568) | 25/41/10 | 0.314 | 0.531 | -0.006 [-0.027, +0.014] | -0.020 [-0.041, +0.001] | – |
-| `distill_only` | 2 | 0.010 | -0.054 [-0.082, -0.028] * | 0.008 | 0.537 ± 0.003 (0.535-0.539) | 11/14 | 0.273 | 0.536 | -0.002 [-0.009, +0.003] | -0.016 [-0.027, -0.005] * | – |
+| `distill_only` | 3 | 0.007 | -0.058 [-0.084, -0.032] * | 0.005 | 0.538 ± 0.002 (0.535-0.539) | 11/14/5 | 0.272 | 0.536 | -0.002 [-0.007, +0.002] | -0.016 [-0.026, -0.006] * | – |
 | `random` | 3 | 0.120 | +0.056 [+0.027, +0.088] * | 0.103 | 0.297 ± 0.175 (0.182-0.498) | 12/9/25 | 0.256 | 0.286 | -0.252 [-0.284, -0.221] * | -0.266 [-0.296, -0.236] * | – |

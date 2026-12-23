@@ -1100,7 +1100,12 @@ unigram reward. They check that every code path runs, not that anything learns.
   across runs, X41, so each arm trains its own): `RUN=full DATA=iu VARIANTS=dapo,sum,findings,abnormal SEEDS=0
   HOURS=20`, OUT `runs/iu-clean1` (job 296457) and `runs/iu-clean0` (296459), submitted 15:55 with `hpc_submit.sh`
   (1 day). One GPU per user (QOSMaxGRESPerUser), so they run one after the other behind 296452.
-- **Result:** pending.
+- **Result, clean arm (296457, 15:53-22:42, exit 0; `runs/hpc-iu-clean1/`):** this arm's own SFT scores
+  CheXbert-F1-micro-14 0.576 / micro-5 0.332 / example F1 0.561, against the floor's 0.540 / 0.000 / 0.538 (session 1's
+  SFT: 0.176). `findings` 0.578 / 0.333 / 0.560, RadGraph 0.377 (SFT 0.263), BLEU-4 0.083; `abnormal` 0.576 / 0.332 /
+  0.558; `sum` 0.561 / 0.171; `dapo` 0.540 / 0.000 (collapsed to the normal template). One seed: SFT does not
+  reproduce across runs (X41), so whether the clean data or this SFT's luck lifted it waits for the control arm
+  (296459, started 22:42).
 
 ### X46 · 2026-12-23 · FORA at 30,000 training studies (the first run past a canary)
 
@@ -1129,7 +1134,8 @@ unigram reward. They check that every code path runs, not that anything learns.
   (3) IU canary on a T4, `sumitjha57/chexreport-v2-canary-new` (`VARIANTS=sum,findings,ucpo,nsr HOURS=1.2`,
   from 7d4da3c): trained nothing: with `HOURS=1.2` the time rule (no row may start that would end past HOURS,
   1.5 h assumed before a row has run) skipped all four (~10 min of GPU used). Re-pushed with `HOURS=3` from ea281a1
-  16:50: running; (4) IU full, 3 seeds, from session 1's SFT so the rows join `seeds-summary.md` (after the
+  16:50: passed (0.51 h, exit 0; `runs/kaggle-canary-new/`): all four rows trained and scored with no error; the canary's
+  test set is too small to rank them (every row ties the floor at 0.538). (4) IU full, 3 seeds, from session 1's SFT so the rows join `seeds-summary.md` (after the
   Kaggle reset 12-26); (5) the winners into FORA (X46's next run).
 - **Result:** pending.
 
