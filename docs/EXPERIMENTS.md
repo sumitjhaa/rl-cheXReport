@@ -1127,7 +1127,9 @@ unigram reward. They check that every code path runs, not that anything learns.
 - **Ladder:** (1) self-checks + gate 69 passed; (2) CPU smoke, `RUN=smoke VARIANTS=sum,ucpo,nsr` (all cells run
   with a no-jupyter runner): passed; nsr's advantage RMS 0.50 vs sum's 0.71, ucpo = sum as expected at G=2;
   (3) IU canary on a T4, `sumitjha57/chexreport-v2-canary-new` (`VARIANTS=sum,findings,ucpo,nsr HOURS=1.2`,
-  from 7d4da3c): running; (4) IU full, 3 seeds, from session 1's SFT so the rows join `seeds-summary.md` (after the
+  from 7d4da3c): trained nothing: with `HOURS=1.2` the time rule (no row may start that would end past HOURS,
+  1.5 h assumed before a row has run) skipped all four (~10 min of GPU used). Re-pushed with `HOURS=3` from ea281a1
+  16:50: running; (4) IU full, 3 seeds, from session 1's SFT so the rows join `seeds-summary.md` (after the
   Kaggle reset 12-26); (5) the winners into FORA (X46's next run).
 - **Result:** pending.
 
