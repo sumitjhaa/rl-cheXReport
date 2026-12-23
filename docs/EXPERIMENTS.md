@@ -916,6 +916,17 @@ unigram reward. They check that every code path runs, not that anything learns.
   0.36-0.38, at or under SFT. Unlike IU X-Ray, 35-58 distinct reports of 2000 and 5 rows clear the floor by 0.07-0.09,
   but RadGraph-F1-partial sits at 0.52-0.55 for every row, as nearest-neighbour's 0.539 (copied-train-report rate
   ~0.6). CheXpert Plus started 00:27 in the same job; ~12 h at FORA's pace.
+  CheXpert Plus done 2026-12-23 11:36 IST, notebook exit 0 after 11.1 h, but **job exit 3**: `hpc_check.py post`
+  found 17 of 18 rows, `abnormal_s0` missing. Not a crash: the notebook's time budget (`CFG["HOURS"]`, sized for
+  Kaggle's 12 h) skipped it ("time budget reached; skipping abnormal_s0"), as the slowest-row estimate no longer fit.
+  Local copy `runs/hpc-canary-chexpert_plus/`. Timing as FORA: an RL row ~7.6 min of training (sft_more 9.6, rft 4.5);
+  peak 7.5 GB; reports ~45 words (SFT 44, teacher 32; references' floor rows ~60). CheXbert-F1-micro-14: most-common
+  floor 0.032 (its report is 1 word long, worth a look: unconfirmed why), nearest-neighbour 0.458, wrong-patient
+  0.368, template 0.576, SFT 0.292, teacher 0.355; RL rows 0.24-0.33 (best ref 0.330, value_sentence 0.307, sft_more
+  0.308; worst rft 0.242), all under the template and nearest-neighbour floors. RadGraph-F1-partial 0.16-0.17 for
+  every row (floors 0.12-0.16). 129-275 distinct reports of 2000; copied-train-report rate 0 for every RL row but
+  sft_more (0.17); 42-53% of reports repeat a 4-word phrase (the post check's WARNs). To finish: `abnormal_s0` alone,
+  resuming this folder (~40 min on the V100), only with the user's go-ahead.
 
 ### X41 · 2026-12-21 · Seed 0 complete: session 3, and the comparison table
 
