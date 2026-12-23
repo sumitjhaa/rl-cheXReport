@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RL-ACRGNet v2: pipeline, progress and ETA</title>
+<style>
+@page { size: A4; margin: 13mm 15mm 13mm 15mm; }
+body { font: 10.2pt/1.36 Georgia, "Times New Roman", serif; color: #1a1a1a; }
+h1 { font-size: 17pt; margin: 0 0 2pt; }
+.meta { color: #555; margin-bottom: 12pt; }
+h2 { font-size: 12pt; margin: 11pt 0 3pt; border-bottom: 1px solid #ccc; padding-bottom: 2pt; }
+ul, ol { margin: 3pt 0 3pt 18pt; padding: 0; } li { margin: 2pt 0; }
+table { border-collapse: collapse; width: 100%; margin: 5pt 0; font-size: 9.5pt; }
+th, td { border: 1px solid #bbb; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { background: #f0f0f0; }
+code { font: 9pt Menlo, monospace; }
+.note { color: #555; font-size: 9pt; }
+h2, table { break-inside: avoid; }
+</style></head><body>
+
+<h1>RL-ACRGNet v2: pipeline, progress and ETA</h1>
+<div class="meta">Sumit Jha, for Yogesh sir · 23 December 2026, status at 09:38 IST</div>
+
+<h2>1. Summary</h2>
+<ul>
+<li>IU X-Ray: seed 0 has all 17 RL variants done, and seed 1 has 15 of 17. Seed 2 is running and should be done today, about 20:00.</li>
+<li>On IU X-Ray every variant writes only 2–41 distinct reports for 590 test studies. Most score close to the "always write the most common report" floor (CheXbert-F1-micro-14 0.540).</li>
+<li>Seed-to-seed spread (up to ~0.04) is as large as most gaps between variants, so more seeds are needed before ranking variants.</li>
+<li>On the IITGN cluster, the FORA canary (2,000 studies per split) is done. There the method learns clearly more: the best variants reach 0.455 against a floor of 0.362. CheXpert Plus finishes today, about 12:30.</li>
+<li>I need your decisions on six points (section 6) to plan the full runs and MIMIC-CXR.</li>
+</ul>
+
+<h2>2. Pipeline and process</h2>
+<p>One notebook (<code>smallrl/chexreport_v2.ipynb</code>), the same code on every machine. The writer is Qwen3-0.6B with LoRA on frozen image features. It is first trained by supervised fine-tuning (SFT), then refined by reinforcement learning (RL) with clinical rewards (CheXbert labels, RadGraph and a set-distance term).</p>
+<ol>
+<li>Image features from a frozen encoder, plus an image probe.</li>
+<li>Floors for reference: most-common report, nearest-neighbour report, wrong-patient report, template.</li>
+<li>The SFT writer, plus a teacher SFT for the distillation variants.</li>
+<li>Each RL variant × seed: 150 RL steps, then scored on the test set by one scorer.</li>
+<li>The run report and comparison table are written from the saved results. External baselines (R2Gen, R2GenCMN, MedGemma, CheXagent) are scored the same way.</li>
+</ol>
+<p><b>Safeguards:</b> a stopped run resumes from its saved rows; a time budget stops new variants before a session's limit; cluster jobs pass a pre-flight check, and a guard resubmits a job that SLURM fails at launch.</p>
+<table>
+<tr><th>Where</th><th>Hardware and limits</th><th>Used for</th></tr>
+<tr><td>Kaggle (two accounts)</td><td>T4 GPU; ~30 GPU-hours a week per account, 12 h a session; resets Saturday 05:30 IST</td><td>IU X-Ray, all seeds</td></tr>
+<tr><td>IITGN cluster (SLURM)</td><td>V100 32 GB / P100; one GPU for me; ~2.7× a T4</td><td>FORA, CheXpert Plus; later MIMIC-CXR and the 10-seed runs</td></tr>
+</table>
+<p class="note">SFT does not reproduce across Kaggle sessions even with the same seed (CheXbert example F1 0.16 vs 0.56), probably fp16 GPU non-determinism (not yet confirmed). So every seed starts from the same saved SFT (session 1's), and the seeds measure RL's spread, not SFT's.</p>
+
+<h2>3. Results so far</h2>
+<ul>
+<li><b>IU X-Ray, seed 0 (17 variants):</b> CheXbert-F1-micro-14 mostly 0.50–0.59 against the most-common floor's 0.540. With a random reward, 0.182.</li>
+<li><b>Seed 1 vs seed 0:</b> the same variant moves by up to ~0.04 between seeds. sft_more moves by 0.068, and random by 0.316 (0.498 vs 0.182).</li>
+<li><b>Baselines on the same 590 studies:</b> R2GenCMN has the best BLEU-4 (0.138) and CIDEr (0.530) of all rows, but its CheXbert-F1-micro-14 (0.543) is at the floor.</li>
+<li><b>FORA canary (V100, 11.4 h for all 17 variants):</b> floor 0.362, SFT 0.388; best are vcrl 0.455, value 0.454, sft_more 0.441 and distill_only 0.433. Variants write 35–58 distinct reports of 2,000. But RadGraph is flat (0.52–0.55) for every row, equal to the nearest-neighbour floor (0.539), and ~60% of reports copy a training report.</li>
+<li><b>Cost per FORA run on a V100:</b> SFT ~52 min; teacher ~38 min; each RL variant ~34 min (7.4 min of training, the rest scoring 2,000 test studies); peak memory 7.5 GB.</li>
+</ul>
+
+<h2>4. Running now</h2>
+<table>
+<tr><th>Job</th><th>Where</th><th>What</th><th>ETA (IST)</th></tr>
+<tr><td>CheXpert Plus canary (job 293127, after FORA)</td><td>Cluster, V100</td><td>12 of 17 variants done</td><td>today ~12:30</td></tr>
+<tr><td>seeds-d</td><td>Kaggle, 2nd account</td><td>seed 1's last 2 + seed 2's first 5</td><td>today ~12:00</td></tr>
+<tr><td>seeds-e</td><td>Kaggle, 2nd account</td><td>7 more of seed 2</td><td>today ~12:00</td></tr>
+</table>
+
+<h2>5. ETA</h2>
+<table>
+<tr><th>Item</th><th>Status</th><th>ETA</th></tr>
+<tr><td>Seed 0, IU X-Ray</td><td>17 / 17</td><td>done</td></tr>
+<tr><td>Seed 1, IU X-Ray</td><td>15 / 17</td><td>today ~12:00</td></tr>
+<tr><td>Seed 2, IU X-Ray</td><td>12 running, then 5 more (~7 h)</td><td>today ~20:00 (Dec 26 midday if the 2nd account's weekly GPU hours run out)</td></tr>
+<tr><td>IU X-Ray table with 3 seeds</td><td>after seed 2</td><td>~Dec 24–26</td></tr>
+<tr><td>CheXpert Plus canary</td><td>12 / 17</td><td>today ~12:30</td></tr>
+<tr><td>10 seeds for the final two rows, sensitivity sweeps</td><td>needs the choice of rows</td><td>~1–2 days of compute after it (~17 V100-hours)</td></tr>
+<tr><td>Full FORA and CheXpert Plus runs</td><td>needs the scale decision</td><td>after our discussion</td></tr>
+<tr><td>MIMIC-CXR</td><td>needs PhysioNet access</td><td>January 2027 at the earliest; ~63 V100-hours (minimum plan) to ~150 (full)</td></tr>
+</table>
+<p class="note">All times are estimates until the run named has finished.</p>
+
+<h2>6. Decisions I need from you</h2>
+<ol>
+<li>Is starting all seeds from one saved SFT the right choice (the seeds then measure RL's spread, not SFT's)?</li>
+<li>Which two variants get 10 seeds?</li>
+<li>The full scale for FORA and CheXpert Plus: number of studies, the RL subset, the test sets.</li>
+<li>Could you be my PhysioNet reference for MIMIC-CXR? Does the lab already have MIMIC at IITGN, and may I store it on the cluster?</li>
+<li>The target journal.</li>
+<li>The external test: ReXrank or CheXpert Plus.</li>
+</ol>
+<p>Sumit Jha</p>
+</body></html>
