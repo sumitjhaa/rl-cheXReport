@@ -6,7 +6,7 @@
 # the END report adds what hpc_submit.sh's guard logged about the job. Silent otherwise. Off campus the
 # cluster is unreachable: it keeps trying, and catches up on the log when it can. Run it in the background, and again
 # after each report: its state file remembers what was reported. The last report starts with "END".
-#   bash scripts/hpc_watch.sh 290992 runs/slurm-chex-canaries-290992.out
+#   bash scripts/hpc_watch.sh 290992 runs/slurm-chex-canaries-290992.out   # FETCH=0: do not copy the results each report
 J=${1:?job id}; LOG=${2:?the job log, relative to ~/CheXReport on the cluster}
 EVERY=${EVERY:-300}; HOST=${HOST:-sumitjha@10.0.138.33}
 STATE=${STATE:-$(cd "$(dirname "$0")/.." && pwd)/runs/hpc_watch/$J.state}
@@ -45,8 +45,10 @@ REMOTE
   printf 'seen=%s\nlast=%q\nlow=%s\nups=%q\n' "$n" "$key" "$low" "$ups" > "$STATE"
   seen=$n
   guard=$(sed -n 's/^GUARD /guard: /p' <<<"$out")   # it may log a few seconds after the job ends: runs/hpc_guard.log
-  if [ "$st" = GONE ]; then printf 'END %s job %s left the queue: %s\n%s%s' "$(date '+%F %T')" "$J" "${ctrl:-gone}" "$ev" "${guard:+$guard$'\n'}"; exit 0; fi
-  [ -n "$ev" ] && { printf '%s job %s (%s):\n%s' "$(date '+%F %T')" "$J" "$state" "$ev"; exit 0; }
+  # every report brings the run's light files to this Mac (runs/hpc-<OUT>/, runs/hpc-logs/): rows saved so far, too
+  fetch() { FETCH=${FETCH:-1}; [ "$FETCH" = 1 ] && bash "$(dirname "$0")/fetch_results.sh" hpc "$LOG" 2>&1 | tail -4; }
+  if [ "$st" = GONE ]; then printf 'END %s job %s left the queue: %s\n%s%s' "$(date '+%F %T')" "$J" "${ctrl:-gone}" "$ev" "${guard:+$guard$'\n'}"; fetch; exit 0; fi
+  [ -n "$ev" ] && { printf '%s job %s (%s):\n%s' "$(date '+%F %T')" "$J" "$state" "$ev"; fetch; exit 0; }
   last=$key
   sleep "$EVERY"
 done

@@ -13,6 +13,7 @@ KAGGLE="${KAGGLE:-$HOME/.venvs/kaggle/bin/kaggle}"
 START=$(date +%s)
 LAST=""
 
+fetch() { [ "${FETCH:-1}" = 1 ] && bash "$(dirname "$0")/fetch_results.sh" kaggle "$KERNEL"; }   # light files -> runs/kaggle-<slug>/
 status() { "$KAGGLE" kernels status "$KERNEL" 2>&1 | tail -1; }
 
 while :; do
@@ -24,8 +25,8 @@ while :; do
   fi
   S=$(status)
   case "$S" in
-    *COMPLETE*) echo "[$(date +%H:%M)] complete"; exit 0 ;;
-    *ERROR*|*CANCEL*) echo "[$(date +%H:%M)] $S"; exit 1 ;;
+    *COMPLETE*) echo "[$(date +%H:%M)] complete"; fetch; exit 0 ;;
+    *ERROR*|*CANCEL*) echo "[$(date +%H:%M)] $S"; fetch; exit 1 ;;   # a failed session's saved rows are kept too
   esac
   if [ "$S" != "$LAST" ]; then
     echo "[$(date +%H:%M)] $S"
