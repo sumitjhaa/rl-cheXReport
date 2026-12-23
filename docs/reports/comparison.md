@@ -1,6 +1,6 @@
 # Comparison table (E51)
 
-Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-c/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
+Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-d/v2/results.json`, `runs/kaggle-seeds-e/v2/results.json`, `ext:runs/kaggle-full-part3-ext/v2/results.json`. Quoted: `data/quoted_iu_xray.json` (2026-12-15: each row found, in this order, in the table named, in the paper's arXiv HTML text; splits and sections from the papers' dataset paragraphs). `ext:` before a file: only its `ext_` rows.
 
 ## Measured on v2's test split, one scorer; abnormal: the 171 studies whose reference has any of the 12 pathologies
 
@@ -49,6 +49,21 @@ Measured: `runs/kaggle-full-part4/v2/results.json`, `runs/kaggle-seeds-c/v2/resu
 | ext_r2gencmn | 0.395 | 0.138 | 0.174 | 0.305 | 0.530 | 0.543 | 0.061 | 0.035 | 0.359 |
 | privileged_s1 | 0.156 | 0.045 | 0.113 | 0.272 | 0.252 | 0.540 | 0.000 | 0.000 | 0.380 |
 | g2_s1 | 0.275 | 0.078 | 0.148 | 0.266 | 0.305 | 0.582 | 0.314 | 0.125 | 0.350 |
+| vcrl_s1 | 0.112 | 0.026 | 0.103 | 0.244 | 0.169 | 0.540 | 0.000 | 0.000 | 0.359 |
+| abnormal_s1 | 0.188 | 0.049 | 0.132 | 0.275 | 0.225 | 0.579 | 0.314 | 0.117 | 0.367 |
+| vcrl_s2 | 0.246 | 0.074 | 0.146 | 0.298 | 0.336 | 0.566 | 0.208 | 0.056 | 0.344 |
+| abnormal_s2 | 0.133 | 0.037 | 0.108 | 0.256 | 0.216 | 0.571 | 0.239 | 0.067 | 0.358 |
+| dapo_s2 | 0.161 | 0.044 | 0.130 | 0.280 | 0.215 | 0.576 | 0.291 | 0.101 | 0.373 |
+| sum_s2 | 0.382 | 0.113 | 0.171 | 0.280 | 0.294 | 0.585 | 0.314 | 0.130 | 0.351 |
+| dara_s2 | 0.190 | 0.044 | 0.116 | 0.245 | 0.121 | 0.580 | 0.312 | 0.118 | 0.339 |
+| value_s2 | 0.272 | 0.074 | 0.143 | 0.266 | 0.312 | 0.590 | 0.314 | 0.142 | 0.346 |
+| align_sentence_s2 | 0.205 | 0.054 | 0.127 | 0.244 | 0.209 | 0.540 | 0.000 | 0.000 | 0.386 |
+| ref_s2 | 0.181 | 0.055 | 0.098 | 0.234 | 0.325 | 0.564 | 0.078 | 0.096 | 0.276 |
+| clipcov_s2 | 0.267 | 0.073 | 0.142 | 0.266 | 0.318 | 0.576 | 0.292 | 0.102 | 0.348 |
+| random_s2 | 0.214 | 0.063 | 0.100 | 0.223 | 0.319 | 0.211 | 0.160 | 0.190 | 0.250 |
+| rft_s2 | 0.389 | 0.104 | 0.157 | 0.291 | 0.295 | 0.577 | 0.265 | 0.084 | 0.347 |
+| sft_more_s2 | 0.237 | 0.073 | 0.120 | 0.256 | 0.386 | 0.553 | 0.085 | 0.026 | 0.312 |
+| distill_s2 | 0.175 | 0.053 | 0.097 | 0.231 | 0.324 | 0.561 | 0.016 | 0.069 | 0.274 |
 | ext_medgemma | 0.342 | 0.084 | 0.156 | 0.276 | 0.253 | 0.582 | 0.269 | 0.102 | 0.371 |
 
 ## Quoted, R2Gen's 7:1:2 split

@@ -1040,6 +1040,13 @@ unigram reward. They check that every code path runs, not that anything learns.
   ~10 h each at seeds-b's ~1.45 h a variant. Left after them: seed 2's distill_only, privileged, g2, vcrl, abnormal.
   Note: in zsh an unquoted `$VAR` holding several KEY=value words stays one argument; the first push sent the
   RESUME path inside DATA_FROM and Kaggle refused it as a model source.
+  seeds-d COMPLETE 11:49 IST (658 min), seeds-e 13:33 (605 min); neither retrained SFT (`sft`, `teacher_sft`, floors
+  identical to seeds-c). CheXbert-F1-micro-14: seed 1 vcrl 0.540 (the floor, 2 distinct reports), abnormal 0.579;
+  seed 2 vcrl 0.566, abnormal 0.571, dapo 0.576, sum 0.585, dara 0.580, value 0.590, align_sentence 0.540 (1
+  distinct), ref 0.564, clipcov 0.576, random 0.211, rft 0.577, sft_more 0.553, distill 0.561. seeds-d's time budget
+  skipped `value_sentence_s2`. Seed 1 complete (17 of 17); seed 2: 13 of 17, left value_sentence, distill_only,
+  privileged, g2. Reports `docs/reports/2026-12-23-seeds-{d,e}.md`; `comparison.md` rebuilt from part4, seeds-d,
+  seeds-e and `ext:` part3-ext.
 
 ### X44 · 2026-12-22 · A guard for jobs that SLURM fails at launch (cluster test)
 
